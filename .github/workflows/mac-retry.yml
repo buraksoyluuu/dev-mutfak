@@ -13,6 +13,8 @@ jobs:
     steps:
       - env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}" }
         run: |
-          j=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq '.jobs[]|select(.name=="testflight" and .conclusion=="cancelled" and (.steps|length)==0)|.id')
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq '[.jobs[]|select(.name|startswith("testflight"))]')
+          [ "$(jq '[.[]|select(.conclusion=="success" and (.steps|length)>6 and ([.steps[]|select(.name=="Run fastlane ios beta" and .conclusion=="success")]|length)>0)]|length' <<<"$jobs")" = 0 ] || { echo "zaten yüklendi"; exit 0; }
+          j=$(jq -r '[.[]|select(.conclusion=="cancelled" and (.steps|length)==0)|.id][0] // empty' <<<"$jobs")
           [ -n "$j" ] || { echo "Mac kaynaklı değil, dokunma"; exit 0; }
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$j/rerun"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
