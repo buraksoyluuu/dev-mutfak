@@ -37,8 +37,23 @@ namespace DevMutfak.EditorTools
             PlayerSettings.SplashScreen.show = false; PlayerSettings.colorSpace = ColorSpace.Gamma; PlayerSettings.statusBarHidden = true;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait; PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24; PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
-            PlayerSettings.iOS.targetOSVersionString = "14.0"; PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; PlayerSettings.iOS.appleEnableAutomaticSigning = true; PlayerSettings.iOS.appleDeveloperTeamID = Env("APPLE_TEAM_ID", "3UTU4G8NGA");
-            LegacyInput(); Scene(); AssetDatabase.SaveAssets(); Debug.Log("[DM] Proje ayarları uygulandı");
+            PlayerSettings.iOS.targetOSVersionString = "15.0"; PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; PlayerSettings.iOS.appleEnableAutomaticSigning = true; PlayerSettings.iOS.appleDeveloperTeamID = Env("APPLE_TEAM_ID", "3UTU4G8NGA");
+            Icons(); LegacyInput(); Scene(); AssetDatabase.SaveAssets(); Debug.Log("[DM] Proje ayarları uygulandı");
+        }
+        /// <summary>Uygulama ikonu (Tools/Icon/icon.py çizer). iOS 1024 px kare ikon ister, yoksa TestFlight yüklemesi reddedilir; Android'de ayrıca uyarlanabilir ikon.</summary>
+        private static void Icons()
+        {
+            var icon = Icon("icon"); PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+#if UNITY_ANDROID
+            var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive; var set = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind); var bg = Icon("icon_bg"); var fg = Icon("icon_fg");
+            foreach (var i in set) i.SetTextures(bg, fg); PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, set);
+#endif
+        }
+        private static Texture2D Icon(string n)
+        {
+            var path = "Assets/DevMutfak/Icon/" + n + ".png"; AssetDatabase.ImportAsset(path);
+            if (AssetImporter.GetAtPath(path) is TextureImporter t) { t.textureCompression = TextureImporterCompression.Uncompressed; t.mipmapEnabled = false; t.npotScale = TextureImporterNPOTScale.None; t.maxTextureSize = 1024; t.alphaIsTransparency = n == "icon_fg"; t.SaveAndReimport(); }
+            var x = AssetDatabase.LoadAssetAtPath<Texture2D>(path); if (x == null) throw new Exception("İkon yok: " + path); return x;
         }
         /// <summary>Oyun Input.touches kullanıyor: eski giriş sistemi açık kalmalı (0).</summary>
         private static void LegacyInput()
