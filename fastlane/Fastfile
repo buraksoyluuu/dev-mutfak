@@ -63,20 +63,9 @@ platform :ios do
     stored = ENV["APPLE_DIST_CERT"].to_s.strip
     prev = File.expand_path("../dist-cert-in/APPLE_DIST_CERT.txt", __dir__)
     stored = File.read(prev).strip if stored.empty? && File.exist?(prev)
-    if stored.empty?
-      # İlk kurulum: sertifikayı bir kez üret; sertifika + anahtar base64 metin olarak artifact'a yazılır,
-      # o metin APPLE_DIST_CERT secret'ına yapıştırılınca sonraki çalıştırmalar aynı sertifikayı kullanır.
-      get_certificates(api_key: api_key, development: false, generate_apple_certs: true,
-                       keychain_path: keychain, keychain_password: "", output_path: "/tmp/cert")
-      cer = Dir["/tmp/cert/*.cer"].first
-      key = Dir["/tmp/cert/*.p12"].first || Dir["/tmp/cert/*.pem"].first
-      UI.user_error!("Sertifika dosyaları bulunamadı: #{Dir['/tmp/cert/*'].join(', ')}") unless cer && key
-      blob = { "cer" => Base64.strict_encode64(File.binread(cer)), "key" => Base64.strict_encode64(File.binread(key)) }
-      out = File.expand_path("../dist-cert/APPLE_DIST_CERT.txt", __dir__)
-      FileUtils.mkdir_p(File.dirname(out))
-      File.write(out, Base64.strict_encode64(JSON.generate(blob)))
-      UI.important("Dağıtım sertifikası üretildi → dist-cert artifact'ındaki metni APPLE_DIST_CERT secret'ına ekleyin")
-    else
+    # Depo herkese açık: sertifika asla burada üretilip artifact'a yazılmaz.
+    UI.user_error!("APPLE_DIST_CERT secret'ı boş") if stored.empty?
+    begin
       blob = JSON.parse(Base64.decode64(stored))
       File.binwrite("/tmp/dist.cer", Base64.decode64(blob["cer"]))
       File.binwrite("/tmp/dist.key", Base64.decode64(blob["key"]))
@@ -115,13 +104,27 @@ platform :ios do
 end
 
 platform :android do
-  desc "AAB → Google Play internal test (GOOGLE_PLAY_JSON: servis hesabı JSON anahtarı)"
+  # Kurulumu bitmemiş (taslak) uygulamada Play yalnız taslak sürüm kabul eder: önce tam, olmazsa taslak.
+  def play_upload(**opts)
+    base = { package_name: ANDROID_ID, json_key_data: ENV.fetch("GOOGLE_PLAY_JSON"),
+             skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true, skip_upload_changelogs: true }.merge(opts)
+    upload_to_play_store(**base, release_status: "completed")
+  rescue => e
+    raise unless e.message.include?("draft")
+    UI.important("Uygulama henüz taslak: sürüm taslak olarak yükleniyor")
+    upload_to_play_store(**base, release_status: "draft")
+  end
+
+  desc "AAB → dahili test, ardından kapalı test (varsa)"
   lane :internal do
     aab = Dir[File.expand_path("../build/Android/*.aab", __dir__)].first
     UI.user_error!("AAB bulunamadı") unless aab
-    upload_to_play_store(package_name: ANDROID_ID, track: "internal", aab: aab,
-                         json_key_data: ENV.fetch("GOOGLE_PLAY_JSON"), release_status: "completed",
-                         skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true)
+    play_upload(track: "internal", aab: aab, skip_upload_apk: true)
+    begin
+      play_upload(track: "internal", track_promote_to: ENV["TRACK"].to_s.empty? ? "alpha" : ENV["TRACK"],
+                  version_code: ENV.fetch("DM_BUILD").to_i, skip_upload_apk: true, skip_upload_aab: true)
+    rescue => e
+      UI.important("Kapalı teste geçirilemedi (konsol adımları bitmemiş olabilir): #{e.message}")
+    end
   end
-
 end

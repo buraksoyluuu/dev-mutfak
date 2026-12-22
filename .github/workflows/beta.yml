@@ -4,8 +4,8 @@
 # Secret'lar: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, APPSTORE_P8, APPLE_DIST_CERT, ANDROID_SIGNING,
 #             GOOGLE_PLAY_JSON (isteğe bağlı).
 # Değişkenler (vars): APPSTORE_KEY_ID (zorunlu), DM_BUNDLE_ID, DM_ANDROID_PACKAGE (boşsa BuildScript varsayılanı).
-# ANDROID_SIGNING yalnız AAB için gerekir (4. aşama). APPLE_DIST_CERT boşsa ilk iOS çalıştırması üretir
-# (dist-cert artifact'ı, 1 gün) — repo private olmalı.
+# ANDROID_SIGNING yalnız AAB için gerekir. Depo herkese açık: secret'lar
+# yalnız GitHub ayarlarında durur, hiçbir çalıştırma anahtar üretip artifact'a yazmaz.
 name: Beta build
 run-name: "Beta ${{ inputs.platforms || github.event_name }} · ${{ github.ref_name }} @ ${{ github.sha }}"
 on:
@@ -175,7 +175,3 @@ jobs:
           APPLE_TEAM_ID: 3UTU4G8NGA
           FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"   # Intel runner'da Unity projesi yavaş açılır
           FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
-      - name: Yeni dağıtım sertifikası (yalnızca APPLE_DIST_CERT boşken üretilir)
-        if: always()
-        uses: actions/upload-artifact@v5
-        with: { name: dist-cert, path: dist-cert, retention-days: 1, if-no-files-found: ignore }
