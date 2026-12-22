@@ -10,6 +10,10 @@ namespace DevMutfak.Core
     public enum Foe { Chef, Mage, Knight, Pirate }
     /// <summary>Gün başında seçilen güç: iki karttan biri.</summary>
     public enum Perk { None, Big, Gold, Calm, Sharp, Final, Giant }
+    /// <summary>Reklamın akıştaki yeri. Double: akşam 2 kat, Both: iki gücü birden al, Extra: +15 sn, Coins: eksik jeton, Between: geçiş (yalnız 13+).</summary>
+    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool }
+    /// <summary>Satılanlar. Starter, NoAds, Skin kalıcıdır ve herkese; Bag ve Piggy yalnız 13+.</summary>
+    public enum Item { Starter, NoAds, Skin, Bag, Piggy }
     public enum Twist { None, Armor, Bomb, Pinata }
     public enum Station { Knife, Cook, Serve }
     public enum AgeBand { Under13 = 0, Teen = 1, Adult = 2 }
@@ -84,7 +88,7 @@ namespace DevMutfak.Core
         public const int CrateCapacity = 320; public const double CrateRefill = 26, CrateSale = .5, SpillSale = .25;
 
         // Jokerler
-        public const int FeastDay = 3, RageDay = 4, BellDay = 5, FeastMin = 10, FeastEatMin = 4, ToolMax = 5, MercyMax = 6;
+        public const int FeastDay = 3, RageDay = 4, BellDay = 5, FeastMin = 10, FeastEatMin = 4, ToolMax = 3, MercyMax = 6;
         public const double FeastShare = .22, FeastEatShare = .08, CalledFoodCharge = 1.5, FeastAutoUnder13 = 6, FeastAutoTeen = 9, AutoPick = .6;
         public const int SecretsPerDay = 2, SeedPrice = 2, AlbumSize = 12;
 
@@ -126,6 +130,8 @@ namespace DevMutfak.Core
         /// <summary>Deplasman: ilk katta da gün gün başka mekân (0 sahil, 1 orman, 2 kar).</summary>
         public static int VenueOf(int abs) { var (d, f) = Locate(abs); return (f + (d % 10 == 4 || d % 10 == 5 ? 1 : d % 10 == 7 || d % 10 == 8 ? 2 : 0)) % 3; }
         public const double Star3Lead = 1.2; public const int LeagueSize = 6; // lig: biz, dört rakip, ahtapot
+        // reklam: günlük tavan, geçiş reklamı kuralları (Burak onayladı, 21 Aralık)
+        public const int BetweenFrom = 5, BetweenEvery = 3; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 5; public static int PiggyCap(int floor) => 1500 * (floor + 1);
         public const int PerkDay = 2; public const double PerkBig = 1.4, PerkFinal = 20, PerkGiantAt = .4;
         public static (Perk, Perk) PerksOf(int abs, int salt) { int k = abs * 2 + salt, a = k % 6, b = (k + 1 + abs / 3 % 2 * 2) % 6; return ((Perk)(a + 1), (Perk)(b + 1)); }
         /// <summary>Rakibin günlük formu: kimi gün zayıf, kimi gün çok iyi; fark ustalıkla açılır.</summary>

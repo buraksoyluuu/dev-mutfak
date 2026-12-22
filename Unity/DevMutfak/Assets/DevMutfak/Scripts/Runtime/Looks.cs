@@ -1,4 +1,4 @@
-using UnityEngine;
+using System; using System.Collections.Generic; using UnityEngine;
 
 namespace DevMutfak.Game
 {
@@ -50,13 +50,33 @@ namespace DevMutfak.Game
         public static string Trick(DevMutfak.Core.Foe f) => new[] { L.T("Ara ara coşar", "Goes on hot streaks"), L.T("Meyveyi zırha çevirir", "Armors your fruit"), L.T("Bomba yollar", "Sends bombs"), L.T("Bardağını çalar", "Steals your cups") }[(int)f];
         public static (string icon, string name, string text) Of(DevMutfak.Core.Perk p) { switch (p) { case DevMutfak.Core.Perk.Big: return ("food0", L.T("Dev meyve", "Giant fruit"), L.T("Her meyveden 1,4 kat su", "1.4x juice from fruit")); case DevMutfak.Core.Perk.Gold: return ("star", L.T("Altın kazan", "Golden pot"), L.T("Her 3. pişirme altın bardak", "Every 3rd batch is golden")); case DevMutfak.Core.Perk.Calm: return ("serve", L.T("Sakin misafir", "Calm guests"), L.T("Misafirler çok daha uzun bekler", "Guests wait much longer")); case DevMutfak.Core.Perk.Sharp: return ("knife", L.T("Körelmez bıçak", "Ever-sharp"), L.T("Bugün bıçağın hiç körelmez", "Your knife never dulls")); case DevMutfak.Core.Perk.Final: return ("rage", L.T("Uzun final", "Long finale"), L.T("x2 bardak son 20 saniye", "x2 cups for the last 20 s")); default: return ("bell", L.T("Dev dost", "Giant friend"), L.T("Gün ortasında dev gelir", "A giant drops by midday")); } }
         // bıçak kademeleri: gözle görülür
-        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static Color BladeColor(int l) => Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
+        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static bool Skin; public static Color BladeColor(int l) => Skin ? Art.Hex("#7dff5a") : Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
     }
 
-    /// <summary>İki dilli kısa metin. Tam yerelleştirme akşam ekranıyla gelecek.</summary>
+    /// <summary>Kısa metin: Türkçe ve İngilizce kodda, öbür diller Resources/lang/kod.txt içinde (İngilizce metin = çeviri; # sayı). Listede olmayan telefon dili İngilizce görür; Türkçe yalnız Türkçe telefonda.</summary>
     public static class L
     {
-        public static bool Turkish = true;
-        public static string T(string tr, string en) => Turkish ? tr : en;
+        public static readonly string[] Codes = { "tr", "en", "de", "es", "fr", "pt" }; public static string Code { get; private set; } = "tr"; public static bool Turkish => Code == "tr";
+        public static readonly HashSet<string> Missing = new HashSet<string>(); private static readonly Dictionary<string, string> Map = new Dictionary<string, string>();
+        public static void Use(string code)
+        {
+            Code = Array.IndexOf(Codes, code) < 0 ? "en" : code; Map.Clear(); if (Code == "tr" || Code == "en") return; var t = Resources.Load<TextAsset>("lang/" + Code); if (!t) return;
+            foreach (var l in System.Text.Encoding.UTF8.GetString(t.bytes).Split('\n')) { int i = l.IndexOf(" = ", StringComparison.Ordinal); if (i > 0) Map[l.Substring(0, i)] = l.Substring(i + 3).TrimEnd('\r'); }
+        }
+        public static string Phone() { switch (Application.systemLanguage) { case SystemLanguage.Turkish: return "tr"; case SystemLanguage.German: return "de"; case SystemLanguage.Spanish: return "es"; case SystemLanguage.French: return "fr"; case SystemLanguage.Portuguese: return "pt"; default: return "en"; } }
+        public static string T(string tr, string en)
+        {
+            if (Code == "tr") return tr; if (Code == "en") return en; var n = new List<string>(); var k = new System.Text.StringBuilder(); for (int i = 0; i < en.Length;) { if (!char.IsDigit(en[i])) { k.Append(en[i++]); continue; } int j = i; while (j < en.Length && char.IsDigit(en[j])) j++; n.Add(en.Substring(i, j - i)); k.Append('#'); i = j; }
+            if (!Map.TryGetValue(k.ToString(), out var v)) { Missing.Add(k.ToString()); return en; } if (n.Count == 0) return v; var o = new System.Text.StringBuilder(); int q = 0; foreach (char c in v) if (c == '#' && q < n.Count) o.Append(n[q++]); else o.Append(c); return o.ToString();
+        }
+        /// <summary>Ondalık ayracı: İngilizce nokta, öbürleri virgül.</summary>
+        public static string Comma => Code == "en" ? "." : ",";
+    }
+
+    /// <summary>Fiyatlar mağazadan yerel para birimiyle gelir. Mağaza bağlanana kadar temsili fiyat gösterilir; Türkiye'de her zaman TL.</summary>
+    public static class Store
+    {
+        public static Func<DevMutfak.Core.Item, string> Live; private static readonly string[] Usd = { "1.99", "4.99", "0.99", "0.99", "2.99" }, Try = { "79,99", "199,99", "39,99", "39,99", "119,99" };
+        public static string Price(DevMutfak.Core.Item i) { var p = Live?.Invoke(i); if (!string.IsNullOrEmpty(p)) return p; int k = (int)i; return L.Turkish ? "\u20BA" + Try[k] : L.Code == "en" ? "$" + Usd[k] : L.Code == "pt" ? "US$ " + Usd[k].Replace('.', ',') : Usd[k].Replace('.', ',') + " \u20AC"; }
     }
 }

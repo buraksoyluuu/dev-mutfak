@@ -36,7 +36,7 @@ namespace DevMutfak.Core
         /// <summary>Meyvenin inmesine kalan süre (yalnız çizim için).</summary>
         /// <summary>Rakibin sattığı bardak. Gün bitince ondan fazla satan kazanır (Sprint'te Goal'e ilk varan).</summary>
         public int Rival => (int)_rival; public double RivalStun { get; private set; } public bool Ahead => Score > Rival; public int Score => Result.Score; public bool Surging { get; private set; } public bool FinalRush { get; private set; }
-        public Foe Foe { get; } public Perk Perk; private double FinalAt => Perk == Perk.Final ? Config.PerkFinal : Config.FinalSeconds; private int _spell, _bombIn, _cooked; private bool _guest;
+        public Foe Foe { get; } public Perk Perk, Perk2; private bool Has(Perk p) => Perk == p || Perk2 == p; private double FinalAt => Has(Perk.Final) ? Config.PerkFinal : Config.FinalSeconds; private int _spell, _bombIn, _cooked; private bool _guest;
         public Twist Twist { get; private set; } public int Shell { get; private set; }
         /// <summary>Hırsız rakip: 0 yok, 0–1 bardağa yürüyor, 1–2 geri kaçıyor.</summary>
         public double Thief { get; private set; } public bool ThiefHolds { get; private set; }
@@ -91,7 +91,7 @@ namespace DevMutfak.Core
                 if (big == null || !Run(n, n.Dot(big.Center) + n.Dot(big.Offset), blades)) return false;
             }
             _lastCut = Clock; Cuts++; Emit(Ev.Cut, blades);
-            if (Frenzy <= 0 && Perk != Perk.Sharp) { Sharp = Math.Max(0, Sharp - 1 / Config.Wear(_knife)); if (Sharp < 1e-9) Sharp = 0; }
+            if (Frenzy <= 0 && !Has(Perk.Sharp)) { Sharp = Math.Max(0, Sharp - 1 / Config.Wear(_knife)); if (Sharp < 1e-9) Sharp = 0; }
             double lim = Config.BurstVolume(_knife) + Cuts * .018;
             foreach (var c in Chunks) if (c.DieIn <= 0 && c.Share < lim) c.DieIn = _r.Range(.2, .34);
             var left = Chunks.Where(c => c.DieIn <= 0).ToList();
@@ -189,7 +189,7 @@ namespace DevMutfak.Core
 
         private void CookNow(bool gold)
         {
-            int best = CookSlot; CookProgress = Foam = 0; if (best < 0 || CookBatch < 1) return; if (_first != null && _first.Want == Foods[best]) _first = null; gold |= Perk == Perk.Gold && ++_cooked % 3 == 0;
+            int best = CookSlot; CookProgress = Foam = 0; if (best < 0 || CookBatch < 1) return; if (_first != null && _first.Want == Foods[best]) _first = null; gold |= Has(Perk.Gold) && ++_cooked % 3 == 0;
             for (int i = 0; i < CookBatch; i++)
             {
                 Pot[best] -= Config.PerGlass; bool called = _called[best] >= Config.PerGlass / 2.0; _called[best] = Math.Max(0, _called[best] - Config.PerGlass);
@@ -334,7 +334,7 @@ namespace DevMutfak.Core
         {
             if (_secretChunk == c.Id) { _secretChunk = -1; SecretPos = null; Emit(Ev.SecretLost); }
             int n = Math.Max(3, Config.Round(c.Share * Config.PiecesPerFood)); Chunks.Remove(c); Emit(Ev.ChunkBurst, c.Id, n);
-            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = (Perk == Perk.Big ? Config.PerkBig : 1) * _foodValue * (_perfect ? Config.PerfectMul : 1), Called = _foodCalled });
+            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = (Has(Perk.Big) ? Config.PerkBig : 1) * _foodValue * (_perfect ? Config.PerfectMul : 1), Called = _foodCalled });
         }
 
         private void StepPieces(double dt)
@@ -418,7 +418,7 @@ namespace DevMutfak.Core
         {
             DayTime += dt; double f = DayTime / Config.DaySeconds; bool rush = f > Config.RushFrom && f < Config.RushTo;
             if (_mercy > 0 && f >= _mercyAt && !GiantHere) { _mercy--; _mercyAt += .14; CallGiant(); }
-            if (Perk == Perk.Giant && !_guest && f >= Config.PerkGiantAt && !GiantHere) { _guest = true; CallGiant(); }
+            if (Has(Perk.Giant) && !_guest && f >= Config.PerkGiantAt && !GiantHere) { _guest = true; CallGiant(); }
             if (Queue.Count == 0 && Customers.Count == 0 && _arrive < 1) _arrive = Math.Min(1, _arrive + dt * 1.5); // iskele boş kalmasın
             if (rush && !_rush) { _rush = true; Emit(Ev.RushStart); }
             _arrive += Demand / Config.DaySeconds * (rush ? Config.RushRate : Config.CalmRate) * dt; while (_arrive >= 1) { _arrive--; Queue.Add(Config.Patience); }
@@ -442,7 +442,7 @@ namespace DevMutfak.Core
             }
             foreach (var c in Customers.ToArray())
             {
-                c.WalkIn -= dt; if ((c.Patience -= Perk == Perk.Calm ? dt * .4 : dt) > 0) continue;
+                c.WalkIn -= dt; if ((c.Patience -= Has(Perk.Calm) ? dt * .4 : dt) > 0) continue;
                 if (c.Fill > 0) Glasses.Add(new Glass { Food = Slot(c.Want), Called = c.Called, Gold = c.Gold, FlyIn = .42 }); // yarım bardak tezgâha döner
                 Customers.Remove(c); if (_first == c) _first = null; Miss(); Emit(Ev.Missed, c.Id);
             }

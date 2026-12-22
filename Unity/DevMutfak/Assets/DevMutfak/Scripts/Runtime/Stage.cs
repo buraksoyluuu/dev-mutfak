@@ -174,7 +174,7 @@ namespace DevMutfak.Game
 
         public void Fit()
         {
-            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 3.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
+            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 4.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
         }
         public void Look(bool away) { Away = away; Fit(); }
         public void Shake(float s, float time) { if (Away) return; Cam.transform.position = Art.V(Mathf.Sin(time * 71) * s, 14.5f + Mathf.Sin(time * 93) * s, 14); }
