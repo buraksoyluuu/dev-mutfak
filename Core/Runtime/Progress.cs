@@ -10,7 +10,7 @@ namespace DevMutfak.Core
     /// <summary>Kalıcı ilerleme ve kuralları. Jeton harcanır, yıldız kilit açar; her katın mutfağı ve kasası ayrıdır.</summary>
     public sealed class Progress
     {
-        public int Coins, Floor, Lose, FailDay, FailCount, Streak, Giants, Secrets, Album, LastEarn;
+        public int Coins, Floor, Lose, FailDay, FailCount, Streak, Giants, Secrets, Album, LastEarn, ExtraShown, ExtraTaken;
         public AgeBand? Age;                     // yalnız yaş grubu saklanır, doğum yılı saklanmaz
         public double Feast; public long SeenUnix, Seq;
         public string AdDay = ""; public int AdCount;
@@ -96,7 +96,7 @@ namespace DevMutfak.Core
         public Dictionary<string, object> ToJson() => new Dictionary<string, object>
         {
             ["v"] = 1, ["seq"] = Seq, ["coins"] = Coins, ["floor"] = Floor, ["lose"] = Lose, ["failDay"] = FailDay, ["failCount"] = FailCount,
-            ["streak"] = Streak, ["giants"] = Giants, ["secrets"] = Secrets, ["album"] = Album, ["last"] = LastEarn, ["age"] = Age == null ? -1 : (int)Age,
+            ["streak"] = Streak, ["giants"] = Giants, ["secrets"] = Secrets, ["album"] = Album, ["last"] = LastEarn, ["exS"] = ExtraShown, ["exT"] = ExtraTaken, ["age"] = Age == null ? -1 : (int)Age,
             ["feast"] = Feast, ["seen"] = SeenUnix, ["adDay"] = AdDay, ["adCount"] = AdCount, ["tag"] = Tag == null ? -1 : (int)Tag,
             ["stars"] = Stars.Select(a => (object)string.Concat(a)).ToList(), ["levels"] = Levels.Select(a => (object)a.Select(x => (object)x).ToList()).ToList(),
             ["tills"] = Tills.Select(x => (object)x).ToList(), ["tools"] = Tools.Select(x => (object)x).ToList(), ["taught"] = Taught.OrderBy(x => x).Select(x => (object)x).ToList(),
@@ -109,7 +109,7 @@ namespace DevMutfak.Core
             List<object> A(string k) => j.TryGetValue(k, out var v) && v is List<object> l ? l : new List<object>();
             p.Seq = (long)N("seq"); p.Coins = (int)N("coins"); p.Floor = Math.Max(0, Math.Min(Config.Floors.Length - 1, (int)N("floor"))); p.Lose = (int)N("lose");
             p.FailDay = (int)N("failDay"); p.FailCount = (int)N("failCount"); p.Streak = (int)N("streak"); p.Giants = (int)N("giants"); p.Secrets = (int)N("secrets");
-            p.Album = (int)N("album"); p.LastEarn = (int)N("last"); int a = (int)N("age", -1); p.Age = a < 0 ? (AgeBand?)null : (AgeBand)a;
+            p.Album = (int)N("album"); p.LastEarn = (int)N("last"); p.ExtraShown = (int)N("exS"); p.ExtraTaken = (int)N("exT"); int a = (int)N("age", -1); p.Age = a < 0 ? (AgeBand?)null : (AgeBand)a;
             p.Feast = N("feast"); p.SeenUnix = (long)N("seen"); p.AdDay = j.TryGetValue("adDay", out var ad) ? ad as string ?? "" : ""; p.AdCount = (int)N("adCount");
             int t = (int)N("tag", -1); p.Tag = t < 0 ? (Station?)null : (Station)t;
             var st = A("stars"); for (int f = 0; f < p.Stars.Length && f < st.Count; f++) { var s = st[f] as string ?? ""; for (int i = 0; i < p.Stars[f].Length && i < s.Length; i++) p.Stars[f][i] = Math.Max(0, Math.Min(3, s[i] - '0')); }

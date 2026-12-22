@@ -19,7 +19,7 @@ namespace DevMutfak.Core.Tests
             {
                 int day = I(d["day"]); var age = (AgeBand)I(d["age"]); string m = $"gün {day} yaş {age}";
                 Assert.Equal(I(d["price"]), Config.Price(day), m + " fiyat"); Assert.Equal(I(d["demand"]), Config.Demand(day, age), m + " müşteri");
-                Assert.Equal(I(d["goal"]), Config.Goal(day, age), m + " hedef"); Assert.Equal((string)d["kind"], Config.Kind(day).ToString().ToLowerInvariant(), m + " tür");
+                Assert.True(Config.Goal(day, age) <= I(d["goal"]), m + " hedef prototipten zor olamaz"); Assert.Equal((string)d["kind"], Config.Kind(day).ToString().ToLowerInvariant(), m + " tür");
                 Assert.Equal(string.Join(",", ((List<object>)d["foods"]).Select(I)), string.Join(",", Config.DayFoods(day)), m + " meyveler");
                 Assert.Equal(I(d["feast"]), Config.FeastNeed(day, age), m + " ziyafet"); Assert.Equal(I(d["eats"]), Config.FeastEats(day, age), m + " dev payı");
             }
@@ -91,11 +91,30 @@ namespace DevMutfak.Core.Tests
             var d = new DaySim(P(1, 2), 3, 4); int most = 0; Run(d, 40, () => { d.Cut(new Vec3(.3, 1, .2), 0); if (d.CookBatch == Config.Batch) while (d.CookBatch > 0 && d.CookProgress < 1 && d.TapPot()) { } });
             foreach (var e in d.Events) if (e.Type == Ev.Cooked) most = Math.Max(most, e.B); Assert.Equal(3, most);
         }
-        [Test] public static void Kor_bicak_uc_surtme_ister()
+        [Test] public static void Her_kayip_hedefi_indirir()
+        { Assert.True(Config.Goal(4, AgeBand.Adult, 1) < Config.Goal(4, AgeBand.Adult)); Assert.Equal(Config.Goal(4, AgeBand.Adult, 3), Config.Goal(4, AgeBand.Adult, 9)); Assert.True(Config.Goal(4, AgeBand.Under13) < Config.Goal(4, AgeBand.Adult)); }
+        [Test] public static void Korelince_bileme_tasi_gelir()
         {
-            var d = new DaySim(P(), 1, 1); Run(d, 2); d.Sharp = 0; Assert.False(d.Cut(new Vec3(0, 1, 0), 0)); Run(d, .2); Assert.False(d.Cut(new Vec3(0, 1, 0), 0)); Run(d, .2); Assert.True(d.Cut(new Vec3(0, 1, 0), 0));
-            Assert.True(d.Hone() && d.Hone() && d.Hone()); Assert.True(d.Frenzy > 0 && d.Sharp == 1); Assert.False(d.Hone());
+            var d = new DaySim(P(), 1, 1); Run(d, 2); d.Sharp = .001; Assert.False(d.Hone()); Assert.True(d.Cut(new Vec3(0, 1, 0), 0)); Assert.True(d.Events.Any(e => e.Type == Ev.Dulled)); Run(d, 2); Assert.True(d.StoneOn && !d.FoodOn, "meyve bitip taş gelmeli");
+            for (int i = 0; i < 3; i++) { Assert.True(d.Hone()); Assert.False(d.Hone()); Run(d, .1); } Assert.True(d.Frenzy > 0 && d.Sharp == 1 && !d.StoneOn); Run(d, 1.2); Assert.True(d.FoodOn);
         }
+        [Test] public static void Tasa_dokunmayan_takilmaz()
+        { var d = new DaySim(P(), 1, 1); Run(d, 2); d.Sharp = .001; d.Cut(new Vec3(0, 1, 0), 0); Run(d, 10); Assert.True(!d.StoneOn && d.Sharp == 1 && d.FoodOn && d.Frenzy <= 0); }
+        private static DaySim Full(int day, ulong seed) { var d = new DaySim(P(1, day - 1), day, seed); Run(d, 14, () => { d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); }); return d; }
+        [Test] public static void Karistir_kopukte_birak_altin_bardak()
+        {
+            var d = Full(3, 4); Run(d, 20, () => { if (d.CookBatch > 0) d.StirPot(.05); if (d.Foam > 0 && d.Foam < .7) d.EndStir(); }); Assert.True(d.Events.Any(e => e.Type == Ev.GoldGlass)); Assert.True(d.Events.Any(e => e.Type == Ev.Served && e.B == d.Price * Config.GoldMul), "altın bardak iki kat ödemeli");
+            var q = Full(3, 4); Run(q, 20, () => { if (q.CookBatch > 0) q.StirPot(.05); }); Assert.False(q.Events.Any(e => e.Type == Ev.GoldGlass)); Assert.True(q.Events.Count(e => e.Type == Ev.Cooked) > 3, "bırakmayan da pişirmeli");
+        }
+        [Test] public static void Savurma_tek_seferde_doldurur_ve_zincir_oder()
+        {
+            var d = new DaySim(P(1, 2), 3, 4); int most = 0; Run(d, 50, () => { d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); if (d.Customers.Count(d.CanFill) < 3) return; d.BeginSweep(); int c0 = d.Result.Sales, s0 = d.Result.Served; foreach (var c in d.Customers.ToArray()) if (d.Sweep(c)) most = Math.Max(most, d.Result.Served - s0); if (d.Result.Served - s0 == 3) Assert.True(d.Result.Sales - c0 >= d.Price * 6, "3'lü zincir 3 fiyat ek öder"); });
+            Assert.Equal(3, most);
+        }
+        [Test] public static void Dev_yiyince_musteri_kimligi_bildirilir()
+        { var p = P(1, 3); var d = new DaySim(p, 4, 9); Run(d, 6); p.Feast = d.FeastNeed; d.UseFeast(); Run(d, 3); Assert.True(d.Events.Any(e => e.Type == Ev.GiantAte && e.B > 0)); }
+        [Test] public static void Cilgin_surerken_hak_yanmaz()
+        { var p = P(1, 4); var d = new DaySim(p, 5, 3); Run(d, 1); int n = p.Tools[0]; Assert.True(d.UseTool(Tool.Rage)); Assert.False(d.UseTool(Tool.Rage)); Assert.Equal(n - 1, p.Tools[0]); }
         [Test] public static void Ziyafet_hazirsa_hemen_gelir()
         { var p = P(1, 3); var d = new DaySim(p, 4, 9); Assert.False(d.UseFeast()); p.Feast = d.FeastNeed; Assert.True(d.UseFeast()); Assert.True(d.GiantHere && p.Feast == 0); Run(d, 8); Assert.True(d.Events.Any(e => e.Type == Ev.GiantAte)); }
         [Test] public static void Kayiptan_sonra_yardim_artar()

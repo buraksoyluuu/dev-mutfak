@@ -8,15 +8,15 @@ namespace DevMutfak.Balance
     /// <summary>Oyuncu tipi. Act: iki hamle arası sn, CutEvery: iki kesik arası sn, Tap: kazan/müşteriye bakma olasılığı.</summary>
     public sealed class Player
     {
-        public string Name; public double Act, CutEvery, Tap, Pick, Perfect; public int FeastAt = 3, Ads; public AgeBand Age = AgeBand.Adult; public bool Rich;
+        public string Name; public double Act, CutEvery, Tap, Pick, Perfect, Sweep, Stir, Gold; public int FeastAt = 3, Ads; public AgeBand Age = AgeBand.Adult; public bool Rich;
         public static readonly Player[] All =
         {
-            new Player { Name = "Üç işi hızlı yapan", Act = .2, CutEvery = .53, Tap = .9, Pick = .85, Perfect = .7 },
-            new Player { Name = "Normal", Act = .33, CutEvery = .87, Tap = .9, Pick = .85, Perfect = .7 },
-            new Player { Name = "Yavaş ama dokunan çocuk", Act = .53, CutEvery = 1.13, Tap = .6, Pick = .3, Perfect = .3, Age = AgeBand.Under13 },
+            new Player { Name = "Üç işi hızlı yapan", Act = .2, CutEvery = .53, Tap = .9, Pick = .85, Perfect = .7, Sweep = .9, Stir = .9, Gold = .6 },
+            new Player { Name = "Normal", Act = .33, CutEvery = .87, Tap = .9, Pick = .85, Perfect = .7, Sweep = .9, Stir = .9, Gold = .6 },
+            new Player { Name = "Yavaş ama dokunan çocuk", Act = .53, CutEvery = 1.13, Tap = .6, Pick = .3, Perfect = .3, Sweep = .4, Stir = .5, Gold = .15, Age = AgeBand.Under13 },
             new Player { Name = "Yavaş, yalnız kesen çocuk", Act = .63, CutEvery = 1.26, Tap = 0, Pick = 0, Perfect = .2, FeastAt = 99, Age = AgeBand.Under13 },
-            new Player { Name = "Akşamları reklam izleyen", Act = .33, CutEvery = .87, Tap = .9, Pick = .85, Perfect = .7, Ads = 1 },
-            new Player { Name = "Sınırsız jeton", Act = .33, CutEvery = .87, Tap = .9, Pick = .85, Perfect = .7, Rich = true },
+            new Player { Name = "Akşamları reklam izleyen", Act = .33, CutEvery = .87, Tap = .9, Pick = .85, Perfect = .7, Sweep = .9, Stir = .9, Gold = .6, Ads = 1 },
+            new Player { Name = "Sınırsız jeton", Act = .33, CutEvery = .87, Tap = .9, Pick = .85, Perfect = .7, Sweep = .9, Stir = .9, Gold = .6, Rich = true },
         };
     }
 
@@ -27,10 +27,10 @@ namespace DevMutfak.Balance
     {
         public static void PlayDay(DaySim d, Player b, Rng r, Progress p)
         {
-            double act = 0, cut = 0, hone = 0, tool = 0; int seen = -1, drops = 0; const double dt = 1 / 30.0;
+            double act = 0, cut = 0, tool = 0; bool stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
             while (!d.Over)
             {
-                d.Step(dt); act += dt; cut += dt; hone += dt; tool += dt;
+                d.Step(dt); act += dt; cut += dt; tool += dt;
                 foreach (var e in d.Events) if (e.Type == Ev.FoodDropped) drops++;
                 d.Events.Clear(); if (d.OfferExtra) { d.AnswerExtra(false); break; }
                 if (d.Foods.Length > 1 && drops != seen)
@@ -47,16 +47,19 @@ namespace DevMutfak.Balance
                     }
                 }
                 if (d.FeastReady && d.Customers.Count + d.Queue.Count >= b.FeastAt) d.UseFeast();
-                if (hone > .66 && d.Sharp < .1 && d.Frenzy <= 0) { hone = 0; d.Hone(); }
                 if (tool > 2.6 && d.Customers.Count + d.Queue.Count > 5) { tool = 0; if (!d.UseTool(Tool.Rage)) d.UseTool(Tool.Bell); }
+                if (stir) { d.StirPot(dt * (b.Act < .4 ? 1.6 : 1)); if (d.Foam > 0) { stir = false; if (gold) d.EndStir(); act = 0; } else if (d.CookBatch < 1 || !d.Stirring) { stir = false; d.EndStir(); act = 0; } else if (++held > 90) { stir = false; d.EndStir(); } continue; }
                 if (act < b.Act) continue; act = 0;
                 if (r.Next() < b.Tap)
                 {
-                    var c = d.Day >= Config.ServeDay ? d.Customers.Where(d.CanFill).OrderByDescending(x => x.Fill > 0).ThenBy(x => x.Patience).FirstOrDefault() : null;
-                    if (c != null) { d.TapCustomer(c); continue; }
-                    if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && d.Glasses.Count < 4 && d.TapPot()) continue;
+                    var ready = d.Day >= Config.ServeDay ? d.Customers.Where(d.CanFill).OrderByDescending(x => x.Fill > 0).ThenBy(x => x.Patience).ToList() : null;
+                    if (ready != null && ready.Count > 0)
+                    {   // savuran oyuncu kısa bir kaydırmada hepsini, dokunan yalnız birini
+                        if (r.Next() < b.Sweep) { d.BeginSweep(); foreach (var c in ready) d.Sweep(c); act = -.12 * ready.Count; } else d.TapCustomer(ready[0]); continue;
+                    }
+                    if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && d.Glasses.Count < 4 && d.Day >= Config.CookDay) { if (r.Next() < b.Stir) { stir = true; held = 0; gold = r.Next() < b.Gold; d.StirPot(0); continue; } if (d.TapPot()) continue; }
                 }
-                if (cut < b.CutEvery) continue; cut = 0;
+                if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; }
                 bool perfect = d.GuideAngle != null && r.Next() < b.Perfect; double a = r.Range(0, Math.PI);
                 // kamera eğimi: ekrandaki çizgi, meyvede yatık bir düzlemdir
                 var n3 = new Vec3(Math.Sin(a), Math.Cos(a) * .75, Math.Cos(a) * .66).Normalized; d.Cut(n3, perfect ? 0 : r.Range(-.73, .73), perfect);

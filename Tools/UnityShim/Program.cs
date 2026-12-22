@@ -26,10 +26,15 @@ public static class Program
         Application.Dir = Path.Combine(Path.GetTempPath(), "dm-shim-" + Guid.NewGuid()); Directory.CreateDirectory(Application.Dir);
         new GameObject("DevMutfak").AddComponent<App>(); var app = App.I; EventSystem.current.Hit = p => Hit(p) != null; var seen = new Dictionary<Ev, int>(); int won = 0;
         for (int d = 0; d < days; d++) { Play(app, d + 1); if (app.Sim.Result.Won) won++; Console.WriteLine($"gün {app.Sim.Day}: {app.Sim.Result.Served}/{app.Sim.Goal} yıldız {app.Sim.Result.Stars} jeton {app.Progress.Coins} nesne {Object.All.Count}"); Evening(app); }
+        // ek süre teklifi ve ara ekranı
+        {
+            for (int i = 0; i < 40; i++) Frame(); var q = app.Sim; q.Result.Served = q.Goal - 2; q.DayTime = Config.DaySeconds - .01; for (int i = 0; i < 4 && !q.OfferExtra; i++) Frame(); if (!q.OfferExtra || !app.Hud.PanelOpen) throw new Exception("ek süre teklifi açılmadı"); if (_out != null) Shot("teklif"); int sh = app.Progress.ExtraShown; Click("+15 saniye", 2); Frame(); if (q.OfferExtra || q.Over || app.Hud.PanelOpen || app.Progress.ExtraTaken != 1 || sh < 1) throw new Exception("teklif kabul edilmedi");
+            app.Hud.OnPause(); if (_out != null) Shot("ara"); app.Hud.OnToggle(1); if (!app.Progress.Taught.Contains("off-music")) throw new Exception("müzik ayarı yazılmadı"); app.Hud.OnToggle(1); app.Hud.OnPause(); Frame();
+        }
         // kayıt yeniden açılışta aynı mı
         var again = SaveCodec.Choose(Txt("A"), Txt("B")); if (again.Coins != app.Progress.Coins || again.StarSum(0) != app.Progress.StarSum(0)) throw new Exception("kayıt tutmadı");
         if (_out != null) foreach (var (day, name) in new[] { (12, "orman"), (32, "kar") }) { foreach (int f in new[] { 0, 1 }) for (int i = 0; i < Config.Floors[f].Days; i++) app.Progress.Stars[f][i] = 3; app.Progress.Levels[0] = app.Progress.Levels[1] = app.Progress.Levels[2] = new[] { 5, 5, 5 }; app.StartDay(day); for (int i = 0; i < 540; i++) { Bot(app, i); Frame(); } Shot(name); }
-        Console.WriteLine($"TAMAM: {days} gün, {won} kazanıldı"); Directory.Delete(Application.Dir, true); return won >= days - 1 ? 0 : 1;
+        Console.WriteLine($"TAMAM: {days} gün, {won} kazanıldı · savurma {Sweeps}, altın kare {Golds}, taş kare {Stones}, teklif {Offers}"); if (days >= 4 && (Sweeps == 0 || Golds == 0 || Stones == 0)) throw new Exception("yeni hareketler çalışmadı"); Directory.Delete(Application.Dir, true); return won >= days - 1 ? 0 : 1;
     }
     private static string Txt(string s) { var f = Path.Combine(Application.Dir, "save" + s + ".txt"); return File.Exists(f) ? File.ReadAllText(f) : ""; }
 
@@ -46,20 +51,27 @@ public static class Program
     private static Vector2 _a, _b; private static int _sw = -1;
     private static void Bot(App app, int i)
     {
-        var s = app.Sim; var k = app.Kitchen; if (_sw < 0 && s.FoodOn && s.Landed && i % 14 == 0) { var c = k.FruitOnScreen(); float an = s.GuideAngle != null ? -(float)s.GuideAngle.Value : (float)R.NextDouble() * 3.14f; var u = new Vector2(MathF.Cos(an), MathF.Sin(an)) * (c.z * 1.35f); var o = new Vector2(c.x, c.y); _a = o - u; _b = o + u; if (Free(app, _a)) _sw = 0; }
+        var s = app.Sim; var k = app.Kitchen; if (_sw < 0 && ((s.FoodOn && s.Landed) || (s.StoneOn && s.StoneIn <= 0)) && i > 150 && i % 14 == 0) { var c = k.FruitOnScreen(); float an = s.GuideAngle != null ? -(float)s.GuideAngle.Value : (float)R.NextDouble() * 3.14f; var u = new Vector2(MathF.Cos(an), MathF.Sin(an)) * (c.z * 1.35f); var o = new Vector2(c.x, c.y); _a = o - u; _b = o + u; if (Free(app, _a)) _sw = 0; }
         if (_sw >= 0) { float t = _sw / 6f; Touch(1, _a + (_b - _a) * t, _sw == 0 ? TouchPhase.Began : _sw == 6 ? TouchPhase.Ended : TouchPhase.Moved); if (++_sw > 6) _sw = -1; }
-        if (s.Sharp < .35 && s.Frenzy <= 0 && i % 12 == 5) Click("Bile!", 2);
-        if (i % 12 == 0) { Vector2? p = null; foreach (var c in s.Customers) if (s.CanFill(c)) { var w = k.Stage.Cam.WorldToScreenPoint(k.GuestWorld(c) + Vector3.up * 1.1f); p = w; break; } if (p == null && s.CookSlot >= 0 && s.Day >= Config.CookDay) p = k.Stage.Cam.WorldToScreenPoint(k.PotWorld); if (p != null) { Touch(3, p.Value, TouchPhase.Began); _tap = p.Value; } } else if (i % 12 == 3 && Down.ContainsKey(3)) Touch(3, _tap, TouchPhase.Ended);
+        // savur: hazır müşterilerin üstünden tek kaydırma (boş tahtadan başlar)
+        if (_sv < 0 && _st < 0 && i % 20 == 0) { var w = s.Customers.Where(s.CanFill).Select(c => k.GuestOnScreen(c)).ToList(); if (w.Count > 0 && s.Day >= Config.ServeDay) { _va = new Vector2(w.Max(q => q.x) + 60 * app.Hud.Unit, w[0].y - 10); _vb = new Vector2(w.Min(q => q.x) - 50 * app.Hud.Unit, w[0].y); if (Hit(_va) == null) _sv = 0; } }
+        if (_sv >= 0) { Touch(4, _va + (_vb - _va) * (_sv / 8f), _sv == 0 ? TouchPhase.Began : _sv == 8 ? TouchPhase.Ended : TouchPhase.Moved); if (++_sv > 8) { _sv = -1; Sweeps++; } }
+        // karıştır: kazanda daire, köpük altın olunca bırak
+        var pc = k.PotOnScreen(); Vector2 On(int t) => new Vector2(pc.x + MathF.Cos(t * .22f) * pc.z * .55f, pc.y + MathF.Sin(t * .22f) * pc.z * .4f);
+        if (_st < 0 && _sv < 0 && s.Day >= Config.CookDay && s.CookBatch > 1 && i % 20 == 10) { _st = 0; Touch(3, On(0), TouchPhase.Began); }
+        else if (_st >= 0) { _st++; bool go = s.Foam > 0 && s.Foam < .8 || _st > 200; Touch(3, On(_st), go ? TouchPhase.Ended : TouchPhase.Moved); if (go) _st = -1; }
+        if (s.Glasses.Any(g => g.Gold)) Golds++; if (s.StoneOn) Stones++;
         if (s.FeastReady && i % 30 == 7) Click("Ziyafet", 4);
     }
-    private static Vector2 _tap;
+    private static int _sv = -1, _st = -1, Sweeps, Golds, Stones, Offers; private static Vector2 _va, _vb;
     private static bool Free(App app, Vector2 p) => app.Kitchen.GuestAt(p, app.Hud.Unit) == null && !app.Kitchen.PotAt(p) && Hit(p) == null;
     private static void Click(string label, int id) { var t = Object.All.OfType<Text>().FirstOrDefault(x => x.text == label && x.gameObject.activeInHierarchy); if (t == null) return; var p = Center(t.rectTransform); Touch(id, p, TouchPhase.Began); Touch(id, p, TouchPhase.Ended); }
     private static void Play(App app, int n)
     {
-        int day = app.Sim.Day; bool cut = false, serve = false, blunt = false, pot = false; for (int i = 0; i < 60 * 80 && !app.Sim.Over; i++)
+        int day = app.Sim.Day; bool cut = false, serve = false, blunt = false, pot = false, stir = false, foam = false, fly = false; _sw = _sv = _st = -1; for (int i = 0; i < 60 * 80 && !app.Sim.Over; i++)
         {
-            Bot(app, i); Frame(); if (_out == null) continue; if (i == 100) Shot($"g{day}_basla"); if (!cut && app.Sim.Cuts >= 2 && _sw < 0) { cut = true; Shot($"g{day}_kesik"); } if (!serve && app.Sim.Customers.Any(c => c.Fill > 0) && i > 900) { serve = true; Shot($"g{day}_servis"); } if (!blunt && app.Sim.Sharp <= 0) { blunt = true; Shot($"g{day}_kor"); } if (!pot && app.Sim.GiantHere && day >= 3 && i % 60 == 0) { pot = true; Shot($"g{day}_dev"); }
+            if (app.Sim.OfferExtra) { if (!app.Hud.PanelOpen) throw new Exception("ek süre ekranı yok"); if (_out != null) Shot($"g{day}_teklif"); Offers++; Click(Offers % 2 == 1 ? "+15 saniye" : "Günü bitir", 2); Frame(); if (app.Sim.OfferExtra || app.Hud.PanelOpen) throw new Exception("teklif kapanmadı"); continue; }
+            Bot(app, i); Frame(); if (_out == null) continue; if (!stir && app.Kitchen.Stage.Swirl > .6f && app.Sim.CookProgress > .5) { stir = true; Shot($"g{day}_karistir"); } if (!foam && app.Sim.Foam > 0 && app.Sim.Foam < .9) { foam = true; Shot($"g{day}_kopuk"); } if (!fly && _sv == 7 && app.Sim.Day >= 3) { fly = true; Shot($"g{day}_savur"); } if (i == 100) Shot($"g{day}_basla"); if (!cut && app.Sim.Cuts >= 2 && _sw < 0) { cut = true; Shot($"g{day}_kesik"); } if (!serve && app.Sim.Customers.Any(c => c.Fill > 0) && i > 900) { serve = true; Shot($"g{day}_servis"); } if (!blunt && app.Sim.StoneOn && app.Sim.HoneCount == 1) { blunt = true; Shot($"g{day}_kor"); } if (!pot && app.Sim.GiantHere && day >= 3 && i % 60 == 0) { pot = true; Shot($"g{day}_dev"); }
         }
         if (!app.Sim.Over) throw new Exception("gün bitmedi");
     }

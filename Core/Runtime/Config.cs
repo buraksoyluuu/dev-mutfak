@@ -49,8 +49,8 @@ namespace DevMutfak.Core
         public const double ExtraSeconds = 15, ExtraOfferRatio = .25; public const int ExtraOfferMin = 3;
 
         // Kes
-        public const int PiecesPerFood = 112, MaxPieces = 420, BluntStrokes = 3, HoneTaps = 3;
-        public const double BladeGap = .46, CutCooldown = .1, FrenzySeconds = 6, PerfectMul = 1.5, GoldenMul = 3, MinCutShare = .07, CrumbShare = .14;
+        public const int PiecesPerFood = 112, MaxPieces = 420, HoneTaps = 3;
+        public const double BladeGap = .46, CutCooldown = .1, FrenzySeconds = 6, PerfectMul = 1.5, GoldenMul = 3, MinCutShare = .07, CrumbShare = .14, StoneDrop = .45, StoneAuto = 7;
         public static double Wear(int l) => 24 + 5 * l;
         public static int Blades(int l) => Math.Min(7, 1 + (l + 1) / 2);
         public static double BurstVolume(int l) => Math.Min(.24, .08 + .02 * l);
@@ -61,7 +61,13 @@ namespace DevMutfak.Core
         public static double CookSeconds(int l) => 2.75 / Math.Pow(1.22, l);
         public static int CookTaps(int l) => Math.Max(2, 5 - l / 2);
 
+        /// <summary>Karıştırma: parmağın kazanda atacağı tur. Köpük yükselince parmak çekilirse bir bardak altın olur.</summary>
+        public static double StirTurns(int l) => .4 * CookTaps(l);
+        public const int GoldMul = 2; public static double FoamSeconds(AgeBand a) => a == AgeBand.Under13 ? 1.1 : .8;
+
         // Servis
+        /// <summary>Tek kaydırmada art arda doyurulan 2. ve 3. müşterinin ek ödülü (bardak fiyatı katı).</summary>
+        public static int ChainPay(int n) => n == 2 ? 1 : n == 3 ? 2 : 0;
         public const int ServeDay = 2, Spots = 3;
         public const double Patience = 14, TapPatience = 1.2, AutoFill = 1.2;
         public static double ServeSeconds(int l) => 2.05 / Math.Pow(1.22, l);
@@ -107,7 +113,10 @@ namespace DevMutfak.Core
             double m = k == DayKind.Boss ? BossMul : k == DayKind.Hard ? HardMul : k == DayKind.Bonus ? BonusMul : 1;
             return Math.Min(DemandCap, Round((age == AgeBand.Under13 ? Under13Mul : 1) * b * Math.Pow(q.Growth, d - 1) * m));
         }
-        public static int Goal(int abs, AgeBand age) => (int)Math.Ceiling(Demand(abs, age) * Math.Min(.72, .55 + .02 * Locate(abs).day));
+        /// <summary>İlk beş gün yumuşak başlar: ilk izlenim kazanmak olmalı. Küçük yaşta hedef hep daha düşük; aynı günde her kayıp hedefi biraz indirir.</summary>
+        private static readonly double[] Ease = { .7, .78, .82, .85, .9 }; public const double GoalUnder13 = .8, GoalPerFail = .08; public const int GoalFailMax = 3;
+        public static int Goal(int abs, AgeBand age, int fails = 0) => (int)Math.Ceiling(Demand(abs, age) * Math.Min(.72, .55 + .02 * Locate(abs).day)
+            * (abs <= Ease.Length ? Ease[abs - 1] : 1) * (age == AgeBand.Under13 ? GoalUnder13 : 1) * (1 - GoalPerFail * Math.Min(GoalFailMax, fails)) - 1e-9);
         public static int Cost(int level, int floor) =>
             Round((level > 2 ? 150 * Math.Pow(1.53, level) : level == 0 ? 60 : level == 1 ? 130 : 260) * Floors[floor].CostMul / 5) * 5;
         public static int StarsForLevel(int level, int floor) => level < 2 ? 0 :

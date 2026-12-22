@@ -40,7 +40,7 @@ namespace UnityEngine
         public Vector2 offsetMin { get => anchoredPosition - new Vector2(sizeDelta.x * pivot.x, sizeDelta.y * pivot.y); set { var o = value - offsetMin; sizeDelta -= o; anchoredPosition += new Vector2(o.x * (1 - pivot.x), o.y * (1 - pivot.y)); } } public Vector2 offsetMax { get => anchoredPosition + new Vector2(sizeDelta.x * (1 - pivot.x), sizeDelta.y * (1 - pivot.y)); set { var o = value - offsetMax; sizeDelta += o; anchoredPosition += new Vector2(o.x * pivot.x, o.y * pivot.y); } } }
 
     public struct Vector2
-    {
+    { public static Vector2 Lerp(Vector2 a, Vector2 b, float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return a + (b - a) * t; }
         public float x, y; public Vector2(float x, float y) { this.x = x; this.y = y; } public static Vector2 zero => default; public static Vector2 one => new Vector2(1, 1); public float sqrMagnitude => x * x + y * y; public float magnitude => MathF.Sqrt(sqrMagnitude);
         public static Vector2 operator +(Vector2 a, Vector2 b) => new Vector2(a.x + b.x, a.y + b.y); public static Vector2 operator -(Vector2 a, Vector2 b) => new Vector2(a.x - b.x, a.y - b.y); public static Vector2 operator *(Vector2 a, float f) => new Vector2(a.x * f, a.y * f); public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y;
         public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0); public static implicit operator Vector2(Vector3 v) => new Vector2(v.x, v.y);
@@ -120,7 +120,7 @@ namespace UnityEngine
     public static class Input { internal static readonly List<Touch> T = new List<Touch>(); public static bool multiTouchEnabled { get; set; } public static int touchCount => T.Count; public static Touch GetTouch(int i) => T[i]; public static bool GetKeyDown(KeyCode k) => false; public static bool GetMouseButtonDown(int b) => false; public static bool GetMouseButton(int b) => false; public static bool GetMouseButtonUp(int b) => false; public static Vector3 mousePosition => default; }
     public sealed class Font : Object { } public sealed class AudioListener : Behaviour { }
     public sealed class AudioClip : Object { private int _n; public static AudioClip Create(string n, int samples, int ch, int rate, bool stream) => new AudioClip { name = n, _n = samples }; public bool SetData(float[] d, int o) { if (d.Length != _n || d.Any(float.IsNaN) || d.All(x => MathF.Abs(x) < .01f)) throw new Exception("ses bozuk: " + name); return true; } }
-    public sealed class AudioSource : Behaviour { public bool playOnAwake { get; set; } public float volume { get; set; } public float pitch { get; set; } public AudioClip clip { get; set; } public void Play() { } public void PlayDelayed(float s) { } }
+    public sealed class AudioSource : Behaviour { public bool playOnAwake { get; set; } public float volume { get; set; } public float pitch { get; set; } public bool loop { get; set; } public AudioClip clip { get; set; } public void Play() { } public void PlayDelayed(float s) { } }
     public static class Resources
     {
         internal static string Root; private static readonly Dictionary<string, Object> C = new Dictionary<string, Object>();
