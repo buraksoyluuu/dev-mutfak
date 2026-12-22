@@ -37,6 +37,7 @@ public static class Program
     {
         const float dt = 1 / 60f; _t += dt; typeof(UnityEngine.Time).GetProperty("unscaledTime").SetValue(null, _t); typeof(UnityEngine.Time).GetProperty("unscaledDeltaTime").SetValue(null, dt);
         typeof(App).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(App.I, null); Input.T.Clear();
+        var gs = (System.Collections.IDictionary)typeof(Kitchen).GetField("_guests", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(App.I.Kitchen); foreach (int id in gs.Keys) if (!App.I.Sim.Over && !App.I.Sim.Customers.Any(c => c.Id == id)) throw new Exception("hayalet müşteri: " + id);
         if (Object.All.Count > 9000) throw new Exception("nesne sızıntısı: " + Object.All.Count);
     }
     private static void Touch(int id, Vector2 p, TouchPhase ph) { Input.T.Add(new UnityEngine.Touch { fingerId = id, position = p, phase = ph }); if (ph == TouchPhase.Began) Down[id] = p; if (ph == TouchPhase.Ended) { var b = Hit(p); if (b && b.interactable && Down.ContainsKey(id) && Hit(Down[id]) == b) b.onClick.Invoke(); Down.Remove(id); } }

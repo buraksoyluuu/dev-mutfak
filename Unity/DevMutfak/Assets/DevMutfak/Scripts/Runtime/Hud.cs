@@ -15,7 +15,7 @@ namespace DevMutfak.Game
         private const float Track = 128;
         public float Unit => _canvas.scaleFactor > 0 ? _canvas.scaleFactor : 1;
 
-        private readonly Text _day, _served, _coins, _stars, _say; private readonly RectTransform _bar, _m1, _m2, _sayBox, _stone, _fz, _next, _panel, _guide; private readonly Image[] _hone = new Image[3], _dash = new Image[12]; private readonly RawImage _nextIcon; private readonly RectTransform[] _tool = new RectTransform[3]; private readonly Text[] _toolN = new Text[3]; private readonly Image[] _toolB = new Image[3]; private readonly Image _fzFill; private readonly RectTransform _paused; private float _sayT, _coinK = 1; private int _shownCoins = -1;
+        private readonly Text _day, _served, _coins, _stars, _say; private readonly RectTransform _bar, _m1, _m2, _sayBox, _stone, _fz, _next, _panel, _guide; private readonly Image[] _hone = new Image[3], _dash = new Image[12]; private readonly RawImage _nextIcon; private readonly RectTransform[] _tool = new RectTransform[3]; private readonly Text[] _toolN = new Text[3]; private readonly Image[] _toolB = new Image[3]; private readonly Image _fzFill; private readonly RectTransform _paused, _sun; private readonly Image _sunImg, _sayImg; private float _sayT, _coinK = 1; private int _shownCoins = -1;
         private sealed class Bubble { public RectTransform R, Fill; public RawImage Icon; public Image Bar, Back; public bool Used; } private readonly Dictionary<int, Bubble> _bub = new Dictionary<int, Bubble>(); private readonly Stack<Bubble> _freeB = new Stack<Bubble>(); private readonly List<int> _drop = new List<int>();
         private sealed class Tag { public RectTransform R; public Text T; public float Age, Life; public Vector2 At; } private readonly List<Tag> _tags = new List<Tag>(); private readonly RectTransform[] _slash = new RectTransform[8]; private readonly float[] _slashT = new float[8]; private int _si;
         public Action OnHone, OnFeast, OnRage, OnBell, OnPause; public Action<Station> OnBuy; public Action OnGo, OnRetry; public bool PanelOpen => _panel.gameObject.activeSelf;
@@ -31,15 +31,16 @@ namespace DevMutfak.Game
             // üst
             var p = Pill(_safe, 10, -8, 150, 46, TL); _day = Txt(p, "", 13, 11, -6, 70, 18, TL, TextAnchor.UpperLeft, false); _served = Txt(p, "0/0", 20, -11, -3, 90, 26, TR, TextAnchor.UpperRight); var tr = Img(p, Art.Hex("#ecdcbc"), 11, 8, Track, 7, 3.5f, BL); _bar = Img(tr.transform, Green, 0, 0, 0, 7, 3.5f, BL).rectTransform; _m1 = Img(tr.transform, Ink, 0, -2, 3, 11, 1.5f, BL).rectTransform; _m2 = Img(tr.transform, Ink, 0, -2, 3, 11, 1.5f, BL).rectTransform;
             p = Pill(_safe, 166, -8, 90, 34, TL); Icon(p, "coin", 5, 0, 25, 25, ML); _coins = Txt(p, "0", 17, 34, 0, 54, 30, ML, TextAnchor.MiddleLeft); p = Pill(_safe, 262, -8, 64, 34, TL); Icon(p, "star", 4, 0, 25, 25, ML); _stars = Txt(p, "0", 17, 32, 0, 32, 30, ML, TextAnchor.MiddleLeft);
+            var dt = Pill(_safe, 166, -46, 160, 12, TL); _sunImg = Img(dt, Gold, 3, 0, 154, 6, 3, ML); _sun = _sunImg.rectTransform; // günün kalan süresi
             Btn(_safe, Cream, Sand, -10, -8, 46, 46, TR, 15, () => OnPause?.Invoke(), out var pb); foreach (int k in new[] { -1, 0, 1 }) Img(pb, Ink, 0, k * 8, 22, 3.5f, 1.7f, Mid);
             _next = Pill(_safe, 10, -64, 58, 66, TL); _nextIcon = Icon(_next, "food0", 0, 7, 44, 44, Mid); Txt(_next, L.T("Sırada", "Next"), 12, 0, 3, 58, 16, BC, TextAnchor.LowerCenter);
             // bıçak keskinliği
             _fz = Pill(_safe, -10, 40, 30, 150, MR); var ft = Img(_fz, Art.Hex("#d8cdb6"), 0, 10, 14, 104, 7, BC); _fzFill = Img(ft.transform, Teal, 0, 0, 14, 104, 7, BC); Icon(_fz, "knife", 0, -4, 28, 28, TC);
             // altta araçlar
             string[] ti = { "feast", "rage", "bell" }, tn = { L.T("Ziyafet", "Feast"), L.T("Çılgın", "Frenzy"), L.T("Dev zili", "Giant bell") }; Action[] ta = { () => OnFeast?.Invoke(), () => OnRage?.Invoke(), () => OnBell?.Invoke() };
-            for (int i = 0; i < 3; i++) { _tool[i] = Btn(_safe, Cream, Sand, 12 + i * 80, 12, 72, 70, BL, 20, ta[i], out var c); _toolB[i] = c.GetComponent<Image>(); Icon(c, ti[i], 0, -5, 40, 40, TC); Txt(c, tn[i], 13, 0, 5, 72, 18, BC, TextAnchor.LowerCenter); var bd = Img(c, Red, 6, 8, 40, 23, 11.5f, TR); _toolN[i] = Txt(bd.transform, "", 13, 0, 0, 40, 23, Mid, TextAnchor.MiddleCenter, true, Color.white); }
-            _stone = Btn(_safe, Art.Hex("#ffcf5a"), Art.Hex("#b87413"), -12, 12, 118, 92, BR, 24, () => OnHone?.Invoke(), out var sc); Icon(sc, "stone", 0, -4, 66, 48, TC); Txt(sc, L.T("Bile!", "Sharpen!"), 20, 0, 16, 118, 26, BC, TextAnchor.LowerCenter); for (int i = 0; i < 3; i++) _hone[i] = Img(sc, Color.white, (i - 1) * 18, 7, 11, 11, 5.5f, BC); _stone.gameObject.SetActive(false);
-            _sayBox = Img(_safe, Red, 0, 26, 200, 42, 18, Mid).rectTransform; _say = Txt(_sayBox, "", 20, 0, 0, 340, 42, Mid, TextAnchor.MiddleCenter, true, Color.white); _sayBox.gameObject.SetActive(false);
+            for (int i = 0; i < 3; i++) { _tool[i] = Btn(_safe, Cream, Sand, 12 + i * 78, -10, 70, 68, BL, 20, ta[i], out var c); _toolB[i] = c.GetComponent<Image>(); Icon(c, ti[i], 0, -5, 40, 40, TC); Txt(c, tn[i], 13, 0, 5, 72, 18, BC, TextAnchor.LowerCenter); var bd = Img(c, Red, 6, 8, 40, 23, 11.5f, TR); _toolN[i] = Txt(bd.transform, "", 13, 0, 0, 40, 23, Mid, TextAnchor.MiddleCenter, true, Color.white); }
+            _stone = Btn(_safe, Art.Hex("#ffcf5a"), Art.Hex("#b87413"), -12, -10, 112, 80, BR, 22, () => OnHone?.Invoke(), out var sc); Icon(sc, "stone", 0, -3, 48, 35, TC); Txt(sc, L.T("Bile!", "Sharpen!"), 19, 0, 17, 112, 22, BC, TextAnchor.LowerCenter); for (int i = 0; i < 3; i++) _hone[i] = Img(sc, Color.white, (i - 1) * 18, 5, 10, 10, 5, BC); _stone.gameObject.SetActive(false);
+            _sayImg = Img(_safe, Teal, 0, 26, 200, 42, 18, Mid); _sayBox = _sayImg.rectTransform; _say = Txt(_sayBox, "", 20, 0, 0, 340, 42, Mid, TextAnchor.MiddleCenter, true, Color.white); _sayBox.gameObject.SetActive(false);
             _panel = Full("panel", _root); var dim = _panel.gameObject.AddComponent<Image>(); dim.color = new Color(.05f, .16f, .2f, .74f); _panel.gameObject.SetActive(false);
             _paused = Full("ara", _root); _paused.gameObject.AddComponent<Image>().color = new Color(.05f, .16f, .2f, .74f); Btn(_paused, Red, Art.Hex("#a42a23"), 0, 0, 220, 64, Mid, 20, () => OnPause?.Invoke(), out var rc); Txt(rc, L.T("Devam et", "Resume"), 24, 0, 2, 220, 60, Mid, TextAnchor.MiddleCenter, true, Color.white); _paused.gameObject.SetActive(false);
         }
@@ -69,7 +70,8 @@ namespace DevMutfak.Game
         public static string Num(int n) { string d = L.Turkish ? "," : "."; return n < 10000 ? n.ToString() : n < 1000000 ? (n / 1000f).ToString(n < 100000 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", d) + (L.Turkish ? "B" : "K") : (n / 1e6f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", d) + "M"; }
 
         // ---------- oyun içi ----------
-        public void Say(string s, float time = 1.6f) { _say.text = s; _sayT = time; _sayBox.sizeDelta = new Vector2(Mathf.Min(360, 40 + s.Length * 10.5f), 42); _sayBox.gameObject.SetActive(true); }
+        public void Warn(string s, float time = 1.6f) { Say(s, time); _sayImg.color = Red; }
+        public void Say(string s, float time = 1.6f) { _sayImg.color = Teal; _say.text = s; _sayT = time; _sayBox.sizeDelta = new Vector2(Mathf.Min(360, 40 + s.Length * 10.5f), 42); _sayBox.gameObject.SetActive(true); }
         public void Float(Vector2 screen, string s, Color c, int size = 22) { var t = Txt(_world, s, size, 0, 0, 200, 30, Mid, TextAnchor.MiddleCenter, true, c); var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(.25f, .15f, .17f, .85f); o.effectDistance = new Vector2(1.5f, -1.5f); _tags.Add(new Tag { R = t.rectTransform, T = t, Life = .95f, At = Local(screen) }); }
         public void ShowPause(bool on) => _paused.gameObject.SetActive(on);
         /// <summary>Ekranda bıçak izi; yön parmağın yönüdür.</summary>
@@ -86,7 +88,7 @@ namespace DevMutfak.Game
             float sh = s.Frenzy > 0 ? (float)(s.Frenzy / Config.FrenzySeconds) : (float)s.Sharp; _fzFill.rectTransform.sizeDelta = new Vector2(14, Mathf.Max(0, 104 * Mathf.Clamp01(sh))); _fzFill.color = s.Frenzy > 0 ? Gold : sh < .35f ? Red : Teal; bool st = s.Sharp < .35 && s.Frenzy <= 0 && !s.Over; Show(_stone, st); if (st) { for (int i = 0; i < 3; i++) _hone[i].color = i < s.HoneCount ? Teal : Color.white; _stone.localScale = Vector3.one * (s.IsBlunt ? 1 + .05f * Mathf.Sin(Time.unscaledTime * 9) : 1); }
             Show(_tool[0], p.TopDay >= Config.FeastDay); Show(_tool[1], p.TopDay >= Config.RageDay); Show(_tool[2], p.TopDay >= Config.BellDay); _toolN[0].text = s.FeastReady ? L.T("Hazır", "Go!") : Mathf.FloorToInt((float)s.FeastCharge) + "/" + s.FeastNeed; _toolB[0].color = s.FeastReady ? Gold : Cream; _tool[0].localScale = Vector3.one * (s.FeastReady ? 1 + .05f * Mathf.Sin(Time.unscaledTime * 8) : 1); _toolN[1].text = p.Tools[0].ToString(); _toolN[2].text = p.Tools[1].ToString();
             bool gd = s.GuideAngle != null && s.FoodOn && s.Landed; Show(_guide, gd); if (gd) { var c = k.FruitOnScreen(); _guide.anchoredPosition = Local(new Vector2(c.x, c.y)); _guide.localRotation = Quaternion.Euler(0, 0, -(float)s.GuideAngle.Value * Mathf.Rad2Deg); float w = c.z * 2.4f / Unit / 12; for (int i = 0; i < 12; i++) { _dash[i].rectTransform.anchoredPosition = new Vector2((i - 5.5f) * w, 0); _dash[i].rectTransform.sizeDelta = new Vector2(w * .6f, 6); } }
-            Bubbles(s, k); if (_sayT > 0 && (_sayT -= dt) <= 0) _sayBox.gameObject.SetActive(false);
+            float lf = Mathf.Clamp01(1 - (float)(s.DayTime / Config.DaySeconds)); bool last = lf * Config.DaySeconds < 10 && !s.Over; _sun.sizeDelta = new Vector2(154 * lf, 6); _sunImg.color = last && Mathf.Sin(Time.unscaledTime * 10) > -.2f ? Red : Gold; Bubbles(s, k); if (_sayT > 0 && (_sayT -= dt) <= 0) _sayBox.gameObject.SetActive(false);
             for (int i = 0; i < 8; i++) { if (_slashT[i] > 1) continue; _slashT[i] += dt / .22f; float a = Mathf.Clamp01(_slashT[i]); _slash[i].localScale = new Vector3(1, 1 - a, 1); if (a >= 1) _slash[i].gameObject.SetActive(false); }
             for (int i = _tags.Count - 1; i >= 0; i--) { var t = _tags[i]; t.Age += dt; float a = t.Age / t.Life; t.R.anchoredPosition = t.At + new Vector2(0, 46 * a); t.R.localScale = Vector3.one * Mathf.Min(1, .5f + a * 5); var c = t.T.color; c.a = Mathf.Clamp01((1 - a) * 3); t.T.color = c; if (a >= 1) { UnityEngine.Object.Destroy(t.R.gameObject); _tags.RemoveAt(i); } }
         }
@@ -109,10 +111,11 @@ namespace DevMutfak.Game
         public void Evening(Progress p, DayResult r)
         {
             Clear(_panel); Show(_panel, true); Show(_paused, false); var card = Img(_panel, Cream, 0, 0, 362, 520, 28, Mid).rectTransform; card.gameObject.GetComponent<Image>().raycastTarget = true;
-            for (int i = 0; i < 3; i++) { var s = Icon(card, "star", (i - 1) * 70, i == 1 ? 22 : 8, i == 1 ? 78 : 64, i == 1 ? 78 : 64, TC); if (i >= r.Stars) s.color = new Color(.25f, .15f, .17f, .16f); }
+            for (int i = 0; i < 3; i++) { var s = Icon(card, "star", (i - 1) * 70, i == 1 ? 26 : 12, i == 1 ? 78 : 64, i == 1 ? 78 : 64, TC); if (i >= r.Stars) s.color = Art.Hex("#b9aa94"); }
             Txt(card, r.Won ? L.T("Harika gün!", "Great day!") : L.T("Az kaldı!", "So close!"), 28, 0, -64, 340, 34, TC, TextAnchor.MiddleCenter); Txt(card, L.T($"{r.Served}/{r.Goal} müşteri · {r.Missed} küskün", $"{r.Served}/{r.Goal} served · {r.Missed} left"), 15, 0, -98, 340, 22, TC, TextAnchor.MiddleCenter, false);
             Icon(card, "coin", -46, -124, 30, 30, TC); Txt(card, "+" + Num(r.Total), 24, 24, -124, 110, 30, TC, TextAnchor.MiddleLeft, true, Green); var pl = Txt(card, L.T("Kasada ", "Balance ") + Num(p.Coins), 15, 0, -158, 340, 20, TC, TextAnchor.MiddleCenter, false); pl.color = Art.Hex("#7d6a5c");
-            var rec = p.Recommended; string[] ic = { "knife", "cook", "serve" }, nm = { L.T("Bıçak", "Knife"), L.T("Kazan", "Pot"), L.T("Servis", "Serving") };
+            var rec = p.Recommended; if (rec != null && !p.CanAfford(rec.Value)) { Station? alt = null; for (int i = 0; i < 3; i++) if (p.Lock((Station)i) == LockState.Open && p.CanAfford((Station)i) && (alt == null || p.Cost((Station)i) < p.Cost(alt.Value))) alt = (Station)i; rec = alt; } // parası yetmeyen öne çıkarılmaz
+            string[] ic = { "knife", "cook", "serve" }, nm = { L.T("Bıçak", "Knife"), L.T("Kazan", "Pot"), L.T("Servis", "Serving") };
             for (int i = 0; i < 3; i++)
             {
                 var st = (Station)i; int l = p.Level(st); var lk = p.Lock(st); bool open = lk == LockState.Open, can = open && p.CanAfford(st); var b = Btn(card, rec == st && open ? Art.Hex("#ffe9ad") : Color.white, rec == st && open ? Gold : Sand, (i - 1) * 114, -188, 106, 172, TC, 18, () => OnBuy?.Invoke(st), out var c); b.GetComponent<Button>().interactable = can; Icon(c, ic[i], 0, -8, 48, 48, TC); Txt(c, nm[i] + " " + (l + 1), 16, 0, -56, 106, 22, TC, TextAnchor.MiddleCenter);
@@ -126,11 +129,11 @@ namespace DevMutfak.Game
         private static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject); }
         private static string Effect(Station s, int l)
         {
-            string N(double x) => x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", L.Turkish ? "," : "."); switch (s)
+            switch (s)
             {
                 case Station.Knife: return Config.Blades(l + 1) > Config.Blades(l) ? L.T(Config.Blades(l + 1) + " bıçak birden", Config.Blades(l + 1) + " blades at once") : L.T($"{Config.Wear(l)} yerine {Config.Wear(l + 1)} kesik dayanır", $"Lasts {Config.Wear(l + 1)} cuts, not {Config.Wear(l)}");
-                case Station.Cook: return Config.CookTaps(l + 1) < Config.CookTaps(l) ? L.T(Config.CookTaps(l + 1) + " dokunuşta pişer", "Cooks in " + Config.CookTaps(l + 1) + " taps") : L.T($"{N(Config.CookSeconds(l + 1))} saniyede pişer", $"Cooks in {N(Config.CookSeconds(l + 1))} s");
-                default: return Config.FillTaps(l + 1) < Config.FillTaps(l) ? L.T(Config.FillTaps(l + 1) + " dokunuşta dolar", "Fills in " + Config.FillTaps(l + 1) + " taps") : L.T($"Ahtapot {N(Config.ServeSeconds(l + 1))} saniyede", $"Octopus: {N(Config.ServeSeconds(l + 1))} s");
+                case Station.Cook: return Config.CookTaps(l + 1) < Config.CookTaps(l) ? L.T(Config.CookTaps(l + 1) + " dokunuşta pişer", "Cooks in " + Config.CookTaps(l + 1) + " taps") : L.T("Kendi %22 hızlı pişer", "Cooks 22% faster");
+                default: return Config.FillTaps(l + 1) < Config.FillTaps(l) ? L.T(Config.FillTaps(l + 1) + " dokunuşta dolar", "Fills in " + Config.FillTaps(l + 1) + " taps") : L.T("Ahtapot %22 hızlı servis eder", "Octopus serves 22% faster");
             }
         }
     }

@@ -199,6 +199,7 @@ namespace DevMutfak.Core
         public bool UseTool(Tool t, bool fromAd = false)
         {
             if (Over || _p.TopDay < (t == Tool.Rage ? Config.RageDay : Config.BellDay)) return false;
+            if (t == Tool.Rage && Frenzy > 0) return false; // sürerken basmak hak yakmaz
             if (!fromAd) { if (_p.Tools[(int)t] <= 0) return false; _p.Tools[(int)t]--; }
             if (t == Tool.Rage) StartFrenzy(); else _bells++;
             return true;
@@ -305,8 +306,8 @@ namespace DevMutfak.Core
             if (_giant < 0) return; _giant += dt;
             if (_giant > .5 && _giant < 6 && (_eat -= dt) <= 0 && (Customers.Count > 0 || Queue.Count > 0))
             {
-                _eat = 5.5 / _eats; if (Customers.Count > 0) Customers.RemoveAt(0); else Queue.RemoveAt(0);
-                Earn(Price); Result.Served++; Emit(Ev.GiantAte, Price); CheckGoal();
+                _eat = 5.5 / _eats; int who = 0; if (Customers.Count > 0) { var c = Customers[0]; who = c.Id; if (_first == c) _first = null; if (c.Fill > 0) Glasses.Add(new Glass { Food = Slot(c.Want), Called = c.Called, FlyIn = .42 }); Customers.RemoveAt(0); } else Queue.RemoveAt(0);
+                Earn(Price); Result.Served++; Emit(Ev.GiantAte, Price, who); CheckGoal();
             }
             if (_giant >= 6.8) _giant = -1;
         }

@@ -72,7 +72,7 @@ namespace DevMutfak.Game
                 case Ev.Served: Leave(e.A, true); break;
                 case Ev.Missed: if (e.A > 0) Leave(e.A, false); break;
                 case Ev.GiantCame: _giant = Take(_kind++ % Animal.Kinds); _gt = 0; break;
-                case Ev.GiantAte: if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
+                case Ev.GiantAte: if (e.B > 0) Leave(e.B, true); if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
                 case Ev.GoalReached: Fx.Confetti(); break;
             }
         }
@@ -136,7 +136,7 @@ namespace DevMutfak.Game
             }
             for (int i = _leaving.Count - 1; i >= 0; i--)
             {
-                var g = _leaving[i]; g.Leave += dt; var p = g.A.Root.localPosition; g.A.Joy = g.Happy ? 1 : 0; g.A.Sad = g.Happy ? 0 : 1; if (g.Leave < .35f && g.Happy) p.y = .18f + Mathf.Sin(g.Leave / .35f * Mathf.PI) * .7f; else { p.x += dt * (g.Happy ? 7 : -5); p.z -= dt * 1.4f; p.y = .18f + Mathf.Abs(Mathf.Sin(Time * (g.Happy ? 13 : 8))) * (g.Happy ? .3f : .1f); } g.A.Root.localPosition = p; g.A.Tick(dt, Time, g.Glass && g.Leave < .35f); if (g.Leave > 1.6f) { Free(g); _leaving.RemoveAt(i); }
+                var g = _leaving[i]; g.Leave += dt; var p = g.A.Root.localPosition; g.A.Joy = g.Happy ? 1 : 0; g.A.Sad = g.Happy ? 0 : 1; if (g.Leave < .35f && g.Happy) p.y = .18f + Mathf.Sin(g.Leave / .35f * Mathf.PI) * .7f; else { p.x += dt * (g.Happy ? 7 : -5); p.z -= dt * 3.4f; p.y = .18f + Mathf.Abs(Mathf.Sin(Time * (g.Happy ? 13 : 8))) * (g.Happy ? .3f : .1f); } g.A.Root.localPosition = p; g.A.Tick(dt, Time, g.Glass && g.Leave < .35f); if (g.Leave > 1.6f) { Free(g); _leaving.RemoveAt(i); }
             }
         }
 

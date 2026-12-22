@@ -55,8 +55,8 @@ namespace DevMutfak.Game
             {
                 var e = _sim.Events[i]; _k.On(e); switch (e.Type)
                 {
-                    case Ev.FoodLanded: _s.Thud(); break; case Ev.BluntStroke: _s.Blunt(); Buzz(); if (_k.Time - _bluntT > 2.2f) { _bluntT = _k.Time; _h.Say(L.T("Bıçak kör! Bile'ye 3 kez dokun", "Dull knife! Tap Sharpen 3 times")); } break;
-                    case Ev.Dulled: _s.Dull(); _bluntT = _k.Time; _h.Say(L.T("Bıçak köreldi! Bile!", "Knife is dull! Sharpen!"), 2.4f); break; case Ev.Honed: _k.Slow = .3f; _h.Say(L.T("Bilendi!", "Sharp!")); break; case Ev.FrenzyStart: _s.Chord(0, 2, 3, 5, 7); break;
+                    case Ev.FoodLanded: _s.Thud(); break; case Ev.BluntStroke: _s.Blunt(); Buzz(); if (_k.Time - _bluntT > 2.2f) { _bluntT = _k.Time; _h.Warn(L.T("Bıçak kör! Bile'ye 3 kez dokun", "Dull knife! Tap Sharpen 3 times")); } break;
+                    case Ev.Dulled: _s.Dull(); _bluntT = _k.Time; _h.Warn(L.T("Bıçak köreldi! Bile!", "Knife is dull! Sharpen!"), 2.4f); break; case Ev.Honed: _k.Slow = .3f; _h.Say(L.T("Bilendi!", "Sharp!")); break; case Ev.FrenzyStart: _s.Chord(0, 2, 3, 5, 7); break;
                     case Ev.PerfectCut: _s.Chord(3, 5, 7); _h.Say(L.T("Tam kesim! 1,5 kat meyve", "Perfect cut! 1.5x fruit")); break; case Ev.ChunkBurst: _s.Pop(); break; case Ev.SecretFound: _s.Chord(3, 5, 7); _h.Say(e.A == 1 ? L.T("Devin eşyasını buldun!", "You found the giant's item!") : L.T($"Altın çekirdek: +{e.B}", $"Golden seed: +{e.B}")); break;
                     case Ev.PotTap: _s.Pot((float)_sim.CookProgress); Buzz(); break; case Ev.Cooked: _s.Cooked(); break; case Ev.GlassFilled: { double f = 0; foreach (var c in _sim.Customers) if (c.Id == e.A) f = c.Fill; _s.Pour(f <= 0 ? 1 : (float)f, e.B == 1); if (e.B == 1) Buzz(); break; }
                     case Ev.Served: _s.Coin(); { var w = _k.Stage.Cam.WorldToScreenPoint(_k.LastServed + Vector3.up * 1.9f); _h.Float(new Vector2(w.x, w.y), "+" + e.B, Hud.Gold); } break; case Ev.SeriesBonus: _s.Chord(5, 7); _h.Say(L.T($"3 aynı meyve: +{e.B} jeton", $"3 in a row: +{e.B} coins")); break;
