@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using DevMutfak.Core;
+using UnityEngine;
+
+namespace DevMutfak.Game
+{
+    /// <summary>Bir günün hareketli görüntüsü. DaySim'in durumunu okur, olaylarını çizer; kural yazmaz.</summary>
+    public sealed class Kitchen
+    {
+        public const float FruitZ = 6.25f, R = (float)Slicer.Radius;
+        private sealed class ChunkView { public Transform T; public Mesh M; public float Age; }
+        private sealed class Guest { public Animal A; public Customer C; public Transform Glass, Juice; public float Leave = -1; public bool Happy; }
+        private sealed class GlassView { public Transform T; public Vector3 From; public float Fly0; }
+
+        public readonly Stage Stage; public readonly Sparks Fx; public readonly Slices Slices; public DaySim Sim; public float Time;
+        public readonly Transform Fruit; public float Slow, ShakeAmount; public Vector3 LastServed { get; private set; } private float _stop, _sq, _sv, _x, _up, _roll, _t0;
+        private readonly Dictionary<int, ChunkView> _chunks = new Dictionary<int, ChunkView>(); private readonly Dictionary<int, Guest> _guests = new Dictionary<int, Guest>(); private readonly List<Guest> _leaving = new List<Guest>(); private readonly Dictionary<Glass, GlassView> _glasses = new Dictionary<Glass, GlassView>();
+        private readonly List<Animal>[] _pool = new List<Animal>[Animal.Kinds]; private readonly Transform[] _mob = new Transform[30]; private readonly List<Transform> _knives = new List<Transform>(); private readonly float[] _kt = new float[8]; private readonly Vector3[] _kp = new Vector3[8], _ke = new Vector3[8]; private int _ki;
+        private readonly Transform _seed, _item; private Animal _giant; private float _gt; private int _kind, _crate; private readonly Mesh _cup, _juice, _straw; private readonly Material _cupM; private readonly Material[] _juiceM = new Material[FoodLook.All.Length]; private readonly List<int> _gone = new List<int>(); private readonly List<Glass> _goneG = new List<Glass>();
+        public Material KnifeSharp, KnifeBlunt; private readonly List<MeshRenderer> _blade = new List<MeshRenderer>();
+
+        public Kitchen(Stage st)
+        {
+            Stage = st; Fx = new Sparks(st.Root, st.Cam.transform); Slices = new Slices(st); st.SetHeap(Slices.Sample, Art.Lit); Slices.OnPot = f => { st.PotKick += .35f; if (Random.value < .12f) Fx.Splash(st.Belt.TransformPoint(Art.V(st.PotMouth.x, st.PotMouth.y, st.PotMouth.z)), 2, 1.4f, FoodLook.All[f].F2, FoodLook.All[f].F1); };
+            Fruit = Art.Node("Meyve", st.Belt, 0, R, FruitZ); var gold = Art.Hex("#f8c044"); _seed = Art.Model("cekirdek", Fruit, new MeshMaker().Ball(gold, .95f, 0, 0, 0, .2f, .3f, .14f).Ball(Art.Hex("#fff7c2"), .5f, -.06f, .11f, .1f, .05f, seg: 8)); _item = Art.Model("esya", Fruit, new MeshMaker().Ball(Art.Hex("#ff6fb5"), .9f, 0, 0, 0, .26f, .26f, .12f).Ball(Color.white, .3f, -.07f, .07f, .11f, .035f, seg: 8).Ball(Color.white, .3f, .07f, .07f, .11f, .035f, seg: 8).Ball(Color.white, .3f, -.07f, -.07f, .11f, .035f, seg: 8).Ball(Color.white, .3f, .07f, -.07f, .11f, .035f, seg: 8));
+            KnifeSharp = Art.NewLit(false); KnifeSharp.color = Art.Hex("#f4f9ff"); KnifeBlunt = Art.NewLit(false); KnifeBlunt.color = Art.Hex("#8f98a3"); var bm = new MeshMaker().Box(Color.white, 1, 0, .31f, 0, 2.7f, .62f, .05f, .02f).Build("bicak"); var hm = new MeshMaker().Box(Art.Hex("#e4473c"), .4f, 1.75f, .5f, 0, .85f, .3f, .16f, .06f).Build("sap");
+            for (int i = 0; i < 8; i++) { var k = Art.Node("bicak", Fruit); var b = Art.Node("celik", k); _blade.Add(Art.Put(b, bm, KnifeSharp, false)); Art.Put(Art.Node("sap", k), hm, Art.Lit, false); k.gameObject.SetActive(false); _knives.Add(k); _kt[i] = 9; }
+            for (int i = 0; i < _pool.Length; i++) _pool[i] = new List<Animal>();
+            _cup = new MeshMaker().Turn(Color.white, 1, new[] { new Vector2(.155f, .02f), new Vector2(.165f, .1f), new Vector2(.2f, .5f), new Vector2(.212f, .53f) }, 20).Build("bardak"); _juice = new MeshMaker().Rod(Color.white, .8f, 0, .19f, 0, .182f, .142f, .38f, null, 18).Build("su"); _straw = new MeshMaker().Rod(Art.Hex("#3ec6ff"), .5f, .06f, .62f, 0, .025f, .025f, .46f, Art.Rot(0, 0, -.25f), 8).Ring(Color.white, .9f, 0, .53f, 0, .205f, .014f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 20).Build("pipet"); _cupM = Art.NewGlow(null, new Color(1, 1, 1, .24f));
+            for (int i = 0; i < _mob.Length; i++) { int k = i * 5 % Animal.Kinds; var m = new MeshMaker(); Color a = Art.Hex(Animal.Main[k]); m.Ball(a, .06f, 0, .38f, 0, .36f, .4f, .33f, seg: 12).Ball(a, .06f, 0, .88f, 0, .4f, .36f, .36f, seg: 12); foreach (int s in new[] { -1, 1 }) m.Ball(k == 4 ? Art.Hex("#35304a") : a, .06f, s * .24f, 1.22f, 0, .11f, k == 0 ? .26f : .14f, .08f, seg: 8).Ball(Art.Hex("#1d1216"), .9f, s * .15f, .92f, .33f, .055f, .07f, .05f, seg: 8); var t = i < 17 ? new Vector2(-2.55f - .45f * Mathf.Sin(i * .9f), 2.5f - i * .66f) : new Vector2(2.75f + .35f * Mathf.Sin(i * 1.1f), -2.9f - (i - 17) * .5f); _mob[i] = Art.Model("kuyruk", st.Root, m, t.x, 0, t.y); _mob[i].localRotation = Art.Q(0, i < 17 ? .5f : -.4f, 0); }
+        }
+
+        public void Begin(DaySim sim, Progress p)
+        {
+            foreach (var c in _chunks.Values) Drop(c); _chunks.Clear(); foreach (var g in _guests.Values) Free(g); _guests.Clear(); foreach (var g in _leaving) Free(g); _leaving.Clear(); foreach (var g in _glasses.Values) Object.Destroy(g.T.gameObject); _glasses.Clear(); Slices.Clear(); if (_giant != null) { Back(_giant); _giant = null; }
+            Sim = sim; Slow = 0; _crate = 0; Stage.SetFloor(Config.Locate(sim.Day).floor); Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
+        }
+        private void Drop(ChunkView c) { Object.Destroy(c.M); Object.Destroy(c.T.gameObject); }
+        private Animal Take(int kind) { var l = _pool[kind]; Animal a; if (l.Count > 0) { a = l[l.Count - 1]; l.RemoveAt(l.Count - 1); a.Root.gameObject.SetActive(true); } else a = new Animal(kind, Stage.Root); a.Sad = a.Joy = a.Squash = a.SquashV = 0; a.Root.localScale = Vector3.one; return a; }
+        private void Back(Animal a) { a.Root.gameObject.SetActive(false); _pool[a.Kind].Add(a); }
+        private void Free(Guest g) { if (g.Glass) Object.Destroy(g.Glass.gameObject); g.Glass = null; Back(g.A); }
+        private Transform NewGlass(int food, Transform parent, out Transform juice)
+        {
+            var t = Art.Node("bardak", parent); if (!_juiceM[food]) { _juiceM[food] = Art.NewLit(false); _juiceM[food].color = FoodLook.All[food].F2; } juice = Art.Node("su", t, 0, .04f, 0); Art.Put(juice, _juice, _juiceM[food]); Art.Put(Art.Node("pipet", t), _straw, Art.Lit, false); Art.Put(Art.Node("cam", t), _cup, _cupM, false); return t;
+        }
+
+        // ---------- olaylar ----------
+        public Vector3 FruitWorld => Stage.Belt.TransformPoint(Art.V(_x, R + _up, FruitZ));
+        public Vector3 GuestWorld(Customer c) => _guests.TryGetValue(c.Id, out var g) ? g.A.Root.position : Vector3.zero;
+        public Vector3 PotWorld => Stage.Pot.position + Vector3.up * 1.05f;
+        public Transform ChunkView_(int id) => _chunks.TryGetValue(id, out var c) ? c.T : null;
+
+        public void On(GameEvent e)
+        {
+            var look = FoodLook.All[Sim.FoodKind];
+            switch (e.Type)
+            {
+                case Ev.FoodDropped: _t0 = Time; _x = _up = 0; _roll = Random.Range(-.3f, .3f); break;
+                case Ev.FoodLanded: _sv = -9; ShakeAmount = .16f; Fx.Splash(FruitWorld - Vector3.up * R, 6, 2, Art.Hex("#fff3d6"), Art.Hex("#e9cf9f")); break;
+                case Ev.BluntStroke: _sv = 4; Fx.Splash(FruitWorld + Vector3.up * .9f, 4, 1.4f, look.F2, look.F1); break;
+                case Ev.PerfectCut: Fx.Glitter(FruitWorld, 40, Art.Hex("#ffe27a")); break;
+                case Ev.FrenzyStart: Fx.Glitter(FruitWorld, 30, Art.Hex("#ffcf5a")); break;
+                case Ev.ChunkBurst:
+                    if (_chunks.TryGetValue(e.A, out var c)) { var b = Center(c); Slices.Burst(b, e.B, Sim.FoodKind, System.Array.IndexOf(Sim.Foods, Sim.JuiceKind)); Fx.Splash(Stage.Belt.TransformPoint(Art.V(b.x, b.y, b.z)), 7, 2.6f, look.F2, look.F1); Drop(c); _chunks.Remove(e.A); }
+                    break;
+                case Ev.SecretFound: Fx.Glitter(FruitWorld, 36, e.A == 1 ? Art.Hex("#ff6fb5") : Art.Hex("#f8c044")); break;
+                case Ev.PotTap: Stage.PotKick += 3.6f; Stage.Heat = Mathf.Min(1, Stage.Heat + .36f); Fx.Steam(PotTop, 1, Stage.PotSize); break;
+                case Ev.Cooked: Stage.PotKick += 5; Fx.Steam(PotTop, 7, Stage.PotSize); break;
+                case Ev.GlassFilled:
+                    if (_guests.TryGetValue(e.A, out var g)) { g.A.Kick(4); Stage.Give(); Fx.Splash(g.A.Hold.position + Vector3.up * .5f, e.B == 1 ? 6 : 3, 1.2f, FoodLook.All[g.C.Want].F2, FoodLook.All[g.C.Want].F1); }
+                    break;
+                case Ev.Served: Leave(e.A, true); break;
+                case Ev.Missed: if (e.A > 0) Leave(e.A, false); break;
+                case Ev.GiantCame: _giant = Take(_kind++ % Animal.Kinds); _gt = 0; break;
+                case Ev.GiantAte: if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
+                case Ev.GoalReached: Fx.Confetti(); break;
+            }
+        }
+        private Vector3 PotTop => Stage.Pot.position + Vector3.up * 1.6f * Stage.PotSize;
+        private void Leave(int id, bool happy) { if (!_guests.TryGetValue(id, out var g)) return; _guests.Remove(id); LastServed = g.A.Root.position; g.Leave = 0; g.Happy = happy; if (happy) { SetJuice(g, 1); g.A.Kick(6); } else if (g.Glass) { Object.Destroy(g.Glass.gameObject); g.Glass = null; } _leaving.Add(g); }
+        private static void SetJuice(Guest g, float f) { if (g.Juice) g.Juice.localScale = new Vector3(1, Mathf.Max(.04f, f), 1); }
+        private Vector3 Center(ChunkView c) { var p = Stage.Belt.InverseTransformPoint(c.T.TransformPoint(c.M.bounds.center)); return new Vector3(p.x, p.y, -p.z); }
+
+        // ---------- kesme ----------
+        /// <summary>Ekrandaki çizgiden kesim düzlemi: göz ile çizgiden geçen düzlem, meyvenin yerel (sağ el) uzayında.</summary>
+        public void CutPlane(Vector2 a, Vector2 b, out Vec3 n, out double d)
+        {
+            Vec3 C(Vector3 w) { var l = Fruit.InverseTransformPoint(w); return new Vec3(l.x, l.y, -l.z); }
+            var cam = Stage.Cam; Vec3 o = C(cam.transform.position), p = C(cam.ScreenToWorldPoint(new Vector3(a.x, a.y, 10))) - o, q = C(cam.ScreenToWorldPoint(new Vector3(b.x, b.y, 10))) - o; n = p.Cross(q).Normalized; d = n.Dot(o);
+        }
+        /// <summary>Kesik kabul edildikten sonra bıçaklar iner, su sıçrar.</summary>
+        public void Strike(Vec3 n, double d, int blades, bool blunt)
+        {
+            var N = Art.V(n); var eye = Fruit.InverseTransformPoint(Stage.Cam.transform.position); var e = (eye - N * Vector3.Dot(N, eye)).normalized; var rot = Quaternion.LookRotation(N, e);
+            for (int q = 0; q < Mathf.Min(blades, 8); q++) { int i = _ki++ % 8; _kt[i] = 0; _kp[i] = N * (float)(d + (q - (blades - 1) / 2.0) * Config.BladeGap); _ke[i] = e; _knives[i].localRotation = rot; _knives[i].gameObject.SetActive(true); _blade[i].sharedMaterial = blunt ? KnifeBlunt : KnifeSharp; }
+            if (blunt) return; _stop = .05f; ShakeAmount = Mathf.Max(ShakeAmount, .1f); var look = FoodLook.All[Sim.FoodKind]; var along = Vector3.Cross(e, N); Fx.Slash(Fruit.TransformPoint(N * (float)d + e * .7f), Fruit.TransformVector(along).normalized, Fruit.TransformVector(N).normalized, look.F2, look.F1);
+        }
+
+        // ---------- kare ----------
+        public void Tick(float dt, float raw)
+        {
+            Time += dt; float real = dt; ShakeAmount = Mathf.Max(0, ShakeAmount - raw * .8f); Stage.Shake(ShakeAmount * .5f, Time); if (Sim == null) { Stage.Tick(dt, Time); return; }
+            TickFruit(dt); TickGuests(dt); TickGlasses(dt); TickGiant(dt); var s = Sim; Slices.Tick(dt, j => j >= 0 && s.Pot[Mathf.Clamp(j, 0, 2)] >= Config.PotCapacity - 1);
+            if (s.CrateCount != _crate) { if (s.CrateCount < _crate) Slices.FromCrate(Mathf.Min(6, _crate - s.CrateCount), s.Foods[Mathf.Max(0, s.CookSlot)], Mathf.Max(0, s.CookSlot)); _crate = s.CrateCount; Stage.ShowCrate(_crate); }
+            Stage.Heat = Mathf.Max(s.CookSlot >= 0 && s.CookBatch > 0 ? .28f : 0, Stage.Heat - real * .7f); int j2 = s.CookSlot; if (j2 < 0) { j2 = 0; for (int i = 1; i < s.Foods.Length; i++) if (s.Pot[i] > s.Pot[j2]) j2 = i; } Stage.JuiceFood = s.Pot[j2] > .5 ? s.Foods[j2] : -1; Stage.JuiceLevel = Mathf.Lerp(Stage.JuiceLevel, Mathf.Min(1, (float)(s.Pot[j2] / Config.PotCapacity)), Mathf.Min(1, dt * 6));
+            int left = s.Over ? 0 : Mathf.Max(s.Queue.Count, Mathf.Min(_mob.Length, s.Demand - s.Result.Served - s.Result.Missed - s.Customers.Count)); for (int i = 0; i < _mob.Length; i++) { bool on = i < left; if (_mob[i].gameObject.activeSelf != on) _mob[i].gameObject.SetActive(on); if (on) { var p = _mob[i].localPosition; p.y = Mathf.Abs(Mathf.Sin(Time * 3 + i * 1.3f)) * .07f; _mob[i].localPosition = p; } }
+            Fx.Tick(dt); Stage.Tick(dt, Time);
+        }
+
+        private void TickFruit(float dt)
+        {
+            var s = Sim; Fruit.gameObject.SetActive(s.FoodOn); _gone.Clear(); foreach (var k in _chunks.Keys) { bool live = false; foreach (var c in s.Chunks) if (c.Id == k) { live = true; break; } if (!live) _gone.Add(k); } foreach (int k in _gone) { Drop(_chunks[k]); _chunks.Remove(k); }
+            if (!s.FoodOn) return; var look = FoodLook.All[s.FoodKind];
+            foreach (var c in s.Chunks)
+            {
+                if (_chunks.ContainsKey(c.Id)) continue; var m = new Mesh { name = "parca", indexFormat = c.Body.V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; int n = c.Body.V.Count; var v = new Vector3[n]; var nn = new Vector3[n]; var t = new int[n];
+                for (int i = 0; i < n; i++) { v[i] = Art.V(c.Body.V[i].P); nn[i] = Art.V(c.Body.V[i].N); }
+                for (int i = 0; i < n; i += 3) { bool f = Vector3.Dot(Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]), nn[i] + nn[i + 1] + nn[i + 2]) >= 0; t[i] = i; t[i + 1] = f ? i + 1 : i + 2; t[i + 2] = f ? i + 2 : i + 1; }
+                m.vertices = v; m.normals = nn; m.triangles = t; m.RecalculateBounds(); var o = Art.Node("parca", Fruit); Art.Put(o, m, look.Material); _chunks[c.Id] = new ChunkView { T = o, M = m };
+            }
+            _sv += (-260 * _sq - 13 * _sv) * dt; _sq += _sv * dt; float q = Mathf.Clamp(_sq, -.3f, .3f), k2 = s.Landed ? 1 / (1 + s.Cuts * .5f) : 0, tt = Time - _t0; _x = Mathf.Lerp(_x, look.Move == "sway" ? Mathf.Sin(tt * 2.4f) * .75f * k2 : 0, Mathf.Min(1, dt * 8)); _up = look.Move == "hop" ? Mathf.Abs(Mathf.Sin(tt * 3.4f)) * .7f * k2 : look.Move == "float" ? (.35f + Mathf.Sin(tt * 2) * .25f) * k2 : 0;
+            float drop = 0; if (!s.Landed) { float u = 1 - (float)s.DropIn / .63f; drop = u < 0 ? 6 : 6 * (1 - u * u); } if (look.Move == "roll" && s.Cuts == 0 && s.Landed) _roll += dt * 2.2f; else if (s.Landed) _roll = Mathf.Lerp(_roll, s.Cuts > 0 ? 0 : Mathf.Sin(Time * 1.6f) * .05f, Mathf.Min(1, dt * 6));
+            Fruit.localPosition = Art.V(_x, (R + .02f) * (1 + q) + drop + _up, FruitZ); Fruit.localScale = new Vector3(1 - q * .6f, 1 + q, (1 - q * .4f) * look.Z); Fruit.localRotation = Art.Q(0, 0, _roll);
+            _stop -= dt; foreach (var c in s.Chunks) { var w = _chunks[c.Id]; w.Age += dt; var off = Art.V(c.Offset); off.y += Mathf.Sin(Mathf.Min(1, w.Age / .28f) * Mathf.PI) * (s.Cuts > 0 ? .16f : 0); w.T.localPosition = off; }
+            bool sec = s.SecretPos != null; _seed.gameObject.SetActive(sec && !s.SecretIsItem); _item.gameObject.SetActive(sec && s.SecretIsItem); if (sec) { var g = s.SecretIsItem ? _item : _seed; g.localPosition = Art.V(s.SecretPos.Value); g.localRotation = Art.Q(-.9f, Time * 2, 0); }
+            for (int i = 0; i < 8; i++) { if (_kt[i] >= 1) continue; bool bl = _blade[i].sharedMaterial == KnifeBlunt; _kt[i] += dt / (bl ? .5f : .28f); float a = Mathf.Min(1, _kt[i] / .3f), o2 = Mathf.Clamp01((_kt[i] - .75f) / .25f), h = Mathf.Lerp(2.3f, -.35f, 1 - (1 - a) * (1 - a)) + o2 * 2.2f; _knives[i].localPosition = _kp[i] + _ke[i] * (1.25f + h); _knives[i].localScale = Vector3.one * (1 - o2 * .6f); if (_kt[i] >= 1) _knives[i].gameObject.SetActive(false); }
+        }
+
+        private void TickGuests(float dt)
+        {
+            var s = Sim; foreach (var c in s.Customers)
+            {
+                if (!_guests.TryGetValue(c.Id, out var g)) { _guests[c.Id] = g = new Guest { C = c, A = Take(_kind++ % Animal.Kinds) }; g.A.Root.localRotation = Art.Q(0, .35f, 0); }
+                float w = Mathf.Clamp01((float)c.WalkIn / .47f), x = Mathf.Lerp(Stage.SpotX[c.Spot], -6.2f, w); g.A.Root.localPosition = Art.V(x, .18f + (w > 0 ? Mathf.Abs(Mathf.Sin(Time * 14)) * .22f : 0), 4.55f); g.A.Sad = Mathf.Lerp(g.A.Sad, c.Patience < Config.Patience * .4 ? 1 : 0, Mathf.Min(1, dt * 8));
+                if (c.Fill > 0 && !g.Glass) { g.Glass = NewGlass(c.Want, g.A.Hold, out g.Juice); g.Glass.localScale = Vector3.one * 1.3f; } if (g.Glass) SetJuice(g, (float)c.Fill); g.A.Tick(dt, Time, g.Glass);
+            }
+            for (int i = _leaving.Count - 1; i >= 0; i--)
+            {
+                var g = _leaving[i]; g.Leave += dt; var p = g.A.Root.localPosition; g.A.Joy = g.Happy ? 1 : 0; g.A.Sad = g.Happy ? 0 : 1; if (g.Leave < .35f && g.Happy) p.y = .18f + Mathf.Sin(g.Leave / .35f * Mathf.PI) * .7f; else { p.x += dt * (g.Happy ? 7 : -5); p.z -= dt * 1.4f; p.y = .18f + Mathf.Abs(Mathf.Sin(Time * (g.Happy ? 13 : 8))) * (g.Happy ? .3f : .1f); } g.A.Root.localPosition = p; g.A.Tick(dt, Time, g.Glass && g.Leave < .35f); if (g.Leave > 1.6f) { Free(g); _leaving.RemoveAt(i); }
+            }
+        }
+
+        private void TickGlasses(float dt)
+        {
+            var s = Sim; _goneG.Clear(); foreach (var g in _glasses.Keys) if (!s.Glasses.Contains(g)) _goneG.Add(g); foreach (var g in _goneG) { Object.Destroy(_glasses[g].T.gameObject); _glasses.Remove(g); }
+            var n = new int[3]; foreach (var g in s.Glasses)
+            {
+                if (!_glasses.TryGetValue(g, out var v)) _glasses[g] = v = new GlassView { T = NewGlass(s.Foods[g.Food], Stage.Root, out _), From = PotTop, Fly0 = Mathf.Max(.1f, (float)g.FlyIn) };
+                var to = Stage.GlassSlot(g.Food, n[g.Food]++); float t = Mathf.Clamp01(1 - (float)g.FlyIn / v.Fly0); if (t < 1) { var p = Vector3.Lerp(v.From, to, t); p.y += Mathf.Sin(t * Mathf.PI) * 1.4f; v.T.position = p; } else v.T.position = Vector3.Lerp(v.T.position, to, Mathf.Min(1, dt * 12));
+            }
+        }
+
+        private void TickGiant(float dt)
+        {
+            if (_giant == null) return; _gt += dt; float a = Mathf.Min(1, _gt / .4f), o = Mathf.Clamp01((_gt - 6) / .8f); if (a >= 1 && _gt - dt < .4f) { ShakeAmount = .3f; _giant.Kick(-8); }
+            _giant.Root.localScale = Vector3.one * (2.15f * a); _giant.Root.localPosition = Art.V(-2.2f, .1f + Mathf.Sin(a * Mathf.PI) * 3 + o * o * 14, -.6f); _giant.Root.localRotation = Art.Q(0, .45f, 0); _giant.Joy = 1; _giant.Tick(dt, Time, false); if (o >= 1) { Back(_giant); _giant = null; }
+        }
+
+        /// <summary>Dokunulan müşteri (ekran noktası). Kutu, parmak payı bırakır.</summary>
+        public Customer GuestAt(Vector2 s, float unit)
+        {
+            Customer best = null; float bd = 1; foreach (var g in _guests.Values) { var p = Stage.Cam.WorldToScreenPoint(g.A.Root.position + Vector3.up * 1.1f); float dy = s.y - p.y, d = Mathf.Max(Mathf.Abs(s.x - p.x) / (46 * unit), Mathf.Abs(dy) / ((dy > 0 ? 96 : 62) * unit)); if (d < bd) { bd = d; best = g.C; } } return best;
+        }
+        public bool PotAt(Vector2 s)
+        {
+            var c = PotWorld; Vector3 a = Stage.Cam.WorldToScreenPoint(c), b = Stage.Cam.WorldToScreenPoint(c + Vector3.right * 1.4f * Stage.PotSize); float r = Mathf.Max(1, Mathf.Abs(b.x - a.x)), dx = (s.x - a.x) / r, dy = (s.y - a.y) / (r * 1.05f); return dx * dx + dy * dy < 1;
+        }
+        /// <summary>Meyvenin ekrandaki merkezi ve yarıçapı (piksel).</summary>
+        public Vector3 FruitOnScreen() { var c = FruitWorld; Vector3 a = Stage.Cam.WorldToScreenPoint(c), b = Stage.Cam.WorldToScreenPoint(c + Vector3.right * R); return new Vector3(a.x, a.y, Mathf.Max(Screen.width * .1f, Mathf.Abs(b.x - a.x))); }
+    }
+}

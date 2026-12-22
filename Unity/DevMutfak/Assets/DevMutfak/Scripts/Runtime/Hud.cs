@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using DevMutfak.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace DevMutfak.Game
+{
+    /// <summary>Arayüz (uGUI, koddan). 390 birim genişlik; güvenli alan içinde kalır.</summary>
+    public sealed class Hud
+    {
+        public static readonly Color Ink = Art.Hex("#40272c"), Cream = Art.Hex("#fffaf0"), Red = Art.Hex("#e4473c"), Gold = Art.Hex("#f8c044"), Teal = Art.Hex("#1f7a80"), Green = Art.Hex("#2f9152"), Sand = Art.Hex("#e6d3b1");
+        private readonly RectTransform _root, _world, _safe; private readonly Canvas _canvas; private readonly Font _display, _body; private static Sprite _round; private static readonly Dictionary<string, Texture2D> Icons = new Dictionary<string, Texture2D>();
+        private const float Track = 128;
+        public float Unit => _canvas.scaleFactor > 0 ? _canvas.scaleFactor : 1;
+
+        private readonly Text _day, _served, _coins, _stars, _say; private readonly RectTransform _bar, _m1, _m2, _sayBox, _stone, _fz, _next, _panel, _guide; private readonly Image[] _hone = new Image[3], _dash = new Image[12]; private readonly RawImage _nextIcon; private readonly RectTransform[] _tool = new RectTransform[3]; private readonly Text[] _toolN = new Text[3]; private readonly Image[] _toolB = new Image[3]; private readonly Image _fzFill; private readonly RectTransform _paused; private float _sayT, _coinK = 1; private int _shownCoins = -1;
+        private sealed class Bubble { public RectTransform R, Fill; public RawImage Icon; public Image Bar, Back; public bool Used; } private readonly Dictionary<int, Bubble> _bub = new Dictionary<int, Bubble>(); private readonly Stack<Bubble> _freeB = new Stack<Bubble>(); private readonly List<int> _drop = new List<int>();
+        private sealed class Tag { public RectTransform R; public Text T; public float Age, Life; public Vector2 At; } private readonly List<Tag> _tags = new List<Tag>(); private readonly RectTransform[] _slash = new RectTransform[8]; private readonly float[] _slashT = new float[8]; private int _si;
+        public Action OnHone, OnFeast, OnRage, OnBell, OnPause; public Action<Station> OnBuy; public Action OnGo, OnRetry; public bool PanelOpen => _panel.gameObject.activeSelf;
+
+        public Hud(Transform host)
+        {
+            _display = Resources.Load<Font>("fonts/DM-Display"); _body = Resources.Load<Font>("fonts/DM-Body");
+            var g = new GameObject("Arayuz", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); g.transform.SetParent(host, false); _canvas = g.GetComponent<Canvas>(); _canvas.renderMode = RenderMode.ScreenSpaceOverlay; var cs = g.GetComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(390, 760); cs.matchWidthOrHeight = Screen.width / (float)Screen.height > .6f ? 1 : 0;
+            if (!UnityEngine.Object.FindObjectOfType<EventSystem>()) { var es = new GameObject("Olaylar", typeof(EventSystem), typeof(StandaloneInputModule)); es.transform.SetParent(host, false); }
+            _root = (RectTransform)g.transform; _world = Full("dunya", _root); _safe = Full("guvenli", _root); Safe();
+            _guide = Box("kilavuz", _world, 0, 0, 0, 0, Mid, Mid); for (int i = 0; i < 12; i++) { _dash[i] = Img(_guide, Art.Hex("#fff27a"), (i - 5.5f) * 23, 0, 14, 7, 3, Mid); }
+            for (int i = 0; i < 8; i++) { _slash[i] = Img(_world, Color.white, 0, 0, 10, 10, 4, Mid).rectTransform; _slash[i].gameObject.SetActive(false); _slashT[i] = 9; }
+            // üst
+            var p = Pill(_safe, 10, -8, 150, 46, TL); _day = Txt(p, "", 13, 11, -6, 70, 18, TL, TextAnchor.UpperLeft, false); _served = Txt(p, "0/0", 20, -11, -3, 90, 26, TR, TextAnchor.UpperRight); var tr = Img(p, Art.Hex("#ecdcbc"), 11, 8, Track, 7, 3.5f, BL); _bar = Img(tr.transform, Green, 0, 0, 0, 7, 3.5f, BL).rectTransform; _m1 = Img(tr.transform, Ink, 0, -2, 3, 11, 1.5f, BL).rectTransform; _m2 = Img(tr.transform, Ink, 0, -2, 3, 11, 1.5f, BL).rectTransform;
+            p = Pill(_safe, 166, -8, 90, 34, TL); Icon(p, "coin", 5, 0, 25, 25, ML); _coins = Txt(p, "0", 17, 34, 0, 54, 30, ML, TextAnchor.MiddleLeft); p = Pill(_safe, 262, -8, 64, 34, TL); Icon(p, "star", 4, 0, 25, 25, ML); _stars = Txt(p, "0", 17, 32, 0, 32, 30, ML, TextAnchor.MiddleLeft);
+            Btn(_safe, Cream, Sand, -10, -8, 46, 46, TR, 15, () => OnPause?.Invoke(), out var pb); foreach (int k in new[] { -1, 0, 1 }) Img(pb, Ink, 0, k * 8, 22, 3.5f, 1.7f, Mid);
+            _next = Pill(_safe, 10, -64, 58, 66, TL); _nextIcon = Icon(_next, "food0", 0, 7, 44, 44, Mid); Txt(_next, L.T("Sırada", "Next"), 12, 0, 3, 58, 16, BC, TextAnchor.LowerCenter);
+            // bıçak keskinliği
+            _fz = Pill(_safe, -10, 40, 30, 150, MR); var ft = Img(_fz, Art.Hex("#d8cdb6"), 0, 10, 14, 104, 7, BC); _fzFill = Img(ft.transform, Teal, 0, 0, 14, 104, 7, BC); Icon(_fz, "knife", 0, -4, 28, 28, TC);
+            // altta araçlar
+            string[] ti = { "feast", "rage", "bell" }, tn = { L.T("Ziyafet", "Feast"), L.T("Çılgın", "Frenzy"), L.T("Dev zili", "Giant bell") }; Action[] ta = { () => OnFeast?.Invoke(), () => OnRage?.Invoke(), () => OnBell?.Invoke() };
+            for (int i = 0; i < 3; i++) { _tool[i] = Btn(_safe, Cream, Sand, 12 + i * 80, 12, 72, 70, BL, 20, ta[i], out var c); _toolB[i] = c.GetComponent<Image>(); Icon(c, ti[i], 0, -5, 40, 40, TC); Txt(c, tn[i], 13, 0, 5, 72, 18, BC, TextAnchor.LowerCenter); var bd = Img(c, Red, 6, 8, 40, 23, 11.5f, TR); _toolN[i] = Txt(bd.transform, "", 13, 0, 0, 40, 23, Mid, TextAnchor.MiddleCenter, true, Color.white); }
+            _stone = Btn(_safe, Art.Hex("#ffcf5a"), Art.Hex("#b87413"), -12, 12, 118, 92, BR, 24, () => OnHone?.Invoke(), out var sc); Icon(sc, "stone", 0, -4, 66, 48, TC); Txt(sc, L.T("Bile!", "Sharpen!"), 20, 0, 16, 118, 26, BC, TextAnchor.LowerCenter); for (int i = 0; i < 3; i++) _hone[i] = Img(sc, Color.white, (i - 1) * 18, 7, 11, 11, 5.5f, BC); _stone.gameObject.SetActive(false);
+            _sayBox = Img(_safe, Red, 0, 26, 200, 42, 18, Mid).rectTransform; _say = Txt(_sayBox, "", 20, 0, 0, 340, 42, Mid, TextAnchor.MiddleCenter, true, Color.white); _sayBox.gameObject.SetActive(false);
+            _panel = Full("panel", _root); var dim = _panel.gameObject.AddComponent<Image>(); dim.color = new Color(.05f, .16f, .2f, .74f); _panel.gameObject.SetActive(false);
+            _paused = Full("ara", _root); _paused.gameObject.AddComponent<Image>().color = new Color(.05f, .16f, .2f, .74f); Btn(_paused, Red, Art.Hex("#a42a23"), 0, 0, 220, 64, Mid, 20, () => OnPause?.Invoke(), out var rc); Txt(rc, L.T("Devam et", "Resume"), 24, 0, 2, 220, 60, Mid, TextAnchor.MiddleCenter, true, Color.white); _paused.gameObject.SetActive(false);
+        }
+
+        // ---------- yapı taşları ----------
+        private static readonly Vector2 TL = new Vector2(0, 1), TR = new Vector2(1, 1), TC = new Vector2(.5f, 1), BL = new Vector2(0, 0), BR = new Vector2(1, 0), BC = new Vector2(.5f, 0), ML = new Vector2(0, .5f), MR = new Vector2(1, .5f), Mid = new Vector2(.5f, .5f);
+        private static RectTransform Full(string n, Transform p) { var r = (RectTransform)new GameObject(n, typeof(RectTransform)).transform; r.SetParent(p, false); r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; return r; }
+        private static RectTransform Box(string n, Transform p, float x, float y, float w, float h, Vector2 a, Vector2 pivot) { var r = (RectTransform)new GameObject(n, typeof(RectTransform)).transform; r.SetParent(p, false); r.anchorMin = r.anchorMax = a; r.pivot = pivot; r.anchoredPosition = new Vector2(x, y); r.sizeDelta = new Vector2(w, h); return r; }
+        private static Sprite Round
+        {
+            get
+            {
+                if (_round) return _round; const int n = 64; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "round", wrapMode = TextureWrapMode.Clamp }; var c = new Color[n * n]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float d = Mathf.Sqrt((x - 31.5f) * (x - 31.5f) + (y - 31.5f) * (y - 31.5f)); c[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(32 - d)); } t.SetPixels(c); t.Apply(); _round = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(31, 31, 31, 31)); return _round;
+            }
+        }
+        private static Image Img(Transform p, Color c, float x, float y, float w, float h, float radius, Vector2 a) { var i = Box("k", p, x, y, w, h, a, a).gameObject.AddComponent<Image>(); i.sprite = Round; i.type = Image.Type.Sliced; i.pixelsPerUnitMultiplier = 32 / Mathf.Max(1, radius); i.color = c; i.raycastTarget = false; return i; }
+        private static RectTransform Pill(Transform p, float x, float y, float w, float h, Vector2 a) { float r = Mathf.Min(18, Mathf.Min(w, h) / 2); var b = Img(p, new Color(.16f, .08f, .05f, .22f), x, y - 3, w, h, r, a); var f = Img(b.transform, Cream, 0, 3, w, h, r, Mid); return f.rectTransform; }
+        private RectTransform Btn(Transform p, Color face, Color edge, float x, float y, float w, float h, Vector2 a, float r, Action act, out RectTransform inner)
+        {
+            var e = Img(p, edge, x, y, w, h, r, a); e.raycastTarget = true; var f = Img(e.transform, face, 0, 2.5f, w, h - 5, r, Mid); inner = f.rectTransform; var b = e.gameObject.AddComponent<Button>(); b.targetGraphic = f; b.onClick.AddListener(() => act()); return e.rectTransform;
+        }
+        private Text Txt(Transform p, string s, int size, float x, float y, float w, float h, Vector2 a, TextAnchor al, bool bold = true, Color? c = null) { var t = Box("y", p, x, y, w, h, a, a).gameObject.AddComponent<Text>(); t.font = bold ? _display : _body; t.text = s; t.fontSize = size; t.alignment = al; t.color = c ?? Ink; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false; return t; }
+        private static Texture2D Tex(string n) { if (!Icons.TryGetValue(n, out var t)) Icons[n] = t = Resources.Load<Texture2D>("ui/" + n); return t; }
+        private static RawImage Icon(Transform p, string n, float x, float y, float w, float h, Vector2 a) { var i = Box("i", p, x, y, w, h, a, a).gameObject.AddComponent<RawImage>(); i.texture = Tex(n); i.raycastTarget = false; return i; }
+        private void Safe() { var s = Screen.safeArea; float w = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height); if (s.width < 1) return; _safe.anchorMin = new Vector2(s.xMin / w, s.yMin / h); _safe.anchorMax = new Vector2(s.xMax / w, s.yMax / h); }
+        private Vector2 Local(Vector2 screen) => new Vector2((screen.x - Screen.width / 2f) / Unit, (screen.y - Screen.height / 2f) / Unit);
+        public static string Num(int n) { string d = L.Turkish ? "," : "."; return n < 10000 ? n.ToString() : n < 1000000 ? (n / 1000f).ToString(n < 100000 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", d) + (L.Turkish ? "B" : "K") : (n / 1e6f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", d) + "M"; }
+
+        // ---------- oyun içi ----------
+        public void Say(string s, float time = 1.6f) { _say.text = s; _sayT = time; _sayBox.sizeDelta = new Vector2(Mathf.Min(360, 40 + s.Length * 10.5f), 42); _sayBox.gameObject.SetActive(true); }
+        public void Float(Vector2 screen, string s, Color c, int size = 22) { var t = Txt(_world, s, size, 0, 0, 200, 30, Mid, TextAnchor.MiddleCenter, true, c); var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(.25f, .15f, .17f, .85f); o.effectDistance = new Vector2(1.5f, -1.5f); _tags.Add(new Tag { R = t.rectTransform, T = t, Life = .95f, At = Local(screen) }); }
+        public void ShowPause(bool on) => _paused.gameObject.SetActive(on);
+        /// <summary>Ekranda bıçak izi; yön parmağın yönüdür.</summary>
+        public void Slash(Vector2 center, float angle, float len, int blades, float gap, bool blunt)
+        {
+            var c = Local(center); for (int q = 0; q < blades && q < 8; q++) { int i = _si++ % 8; float o = (q - (blades - 1) / 2f) * gap / Unit; _slash[i].anchoredPosition = c + new Vector2(-Mathf.Sin(angle), Mathf.Cos(angle)) * o; _slash[i].sizeDelta = new Vector2(len / Unit, 7); _slash[i].localRotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg); _slash[i].GetComponent<Image>().color = blunt ? Art.Hex("#aab3bd") : Color.white; _slash[i].gameObject.SetActive(true); _slashT[i] = 0; }
+        }
+
+        public void Tick(float dt, DaySim s, Progress p, Kitchen k)
+        {
+            var (dd, f) = Config.Locate(s.Day); _day.text = (f > 0 ? L.T("K", "F") + (f + 1) + " · " : "") + L.T("Gün ", "Day ") + dd; int sv = s.Result.Served, g2 = Mathf.CeilToInt(s.Demand * (float)Config.Star2); _served.text = sv + "/" + (sv < s.Goal ? s.Goal : sv < g2 ? g2 : s.Demand); _bar.sizeDelta = new Vector2(Track * Mathf.Min(1, sv / (float)s.Demand), 7); _m1.anchoredPosition = new Vector2(Track * s.Goal / s.Demand, -2); _m2.anchoredPosition = new Vector2(Track * g2 / s.Demand, -2);
+            if (p.Coins != _shownCoins) { if (p.Coins > _shownCoins && _shownCoins >= 0) _coinK = 1.25f; _shownCoins = p.Coins; _coins.text = Num(p.Coins); } _coinK = Mathf.Lerp(_coinK, 1, Mathf.Min(1, dt * 9)); _coins.rectTransform.localScale = Vector3.one * _coinK; _stars.text = p.StarSum(f).ToString();
+            bool nx = s.Foods.Length > 1 && s.Kind != DayKind.Bonus && s.NextFood != null && !s.Over; Show(_next, nx); if (nx) _nextIcon.texture = Tex("food" + s.NextFood.Value);
+            float sh = s.Frenzy > 0 ? (float)(s.Frenzy / Config.FrenzySeconds) : (float)s.Sharp; _fzFill.rectTransform.sizeDelta = new Vector2(14, Mathf.Max(0, 104 * Mathf.Clamp01(sh))); _fzFill.color = s.Frenzy > 0 ? Gold : sh < .35f ? Red : Teal; bool st = s.Sharp < .35 && s.Frenzy <= 0 && !s.Over; Show(_stone, st); if (st) { for (int i = 0; i < 3; i++) _hone[i].color = i < s.HoneCount ? Teal : Color.white; _stone.localScale = Vector3.one * (s.IsBlunt ? 1 + .05f * Mathf.Sin(Time.unscaledTime * 9) : 1); }
+            Show(_tool[0], p.TopDay >= Config.FeastDay); Show(_tool[1], p.TopDay >= Config.RageDay); Show(_tool[2], p.TopDay >= Config.BellDay); _toolN[0].text = s.FeastReady ? L.T("Hazır", "Go!") : Mathf.FloorToInt((float)s.FeastCharge) + "/" + s.FeastNeed; _toolB[0].color = s.FeastReady ? Gold : Cream; _tool[0].localScale = Vector3.one * (s.FeastReady ? 1 + .05f * Mathf.Sin(Time.unscaledTime * 8) : 1); _toolN[1].text = p.Tools[0].ToString(); _toolN[2].text = p.Tools[1].ToString();
+            bool gd = s.GuideAngle != null && s.FoodOn && s.Landed; Show(_guide, gd); if (gd) { var c = k.FruitOnScreen(); _guide.anchoredPosition = Local(new Vector2(c.x, c.y)); _guide.localRotation = Quaternion.Euler(0, 0, -(float)s.GuideAngle.Value * Mathf.Rad2Deg); float w = c.z * 2.4f / Unit / 12; for (int i = 0; i < 12; i++) { _dash[i].rectTransform.anchoredPosition = new Vector2((i - 5.5f) * w, 0); _dash[i].rectTransform.sizeDelta = new Vector2(w * .6f, 6); } }
+            Bubbles(s, k); if (_sayT > 0 && (_sayT -= dt) <= 0) _sayBox.gameObject.SetActive(false);
+            for (int i = 0; i < 8; i++) { if (_slashT[i] > 1) continue; _slashT[i] += dt / .22f; float a = Mathf.Clamp01(_slashT[i]); _slash[i].localScale = new Vector3(1, 1 - a, 1); if (a >= 1) _slash[i].gameObject.SetActive(false); }
+            for (int i = _tags.Count - 1; i >= 0; i--) { var t = _tags[i]; t.Age += dt; float a = t.Age / t.Life; t.R.anchoredPosition = t.At + new Vector2(0, 46 * a); t.R.localScale = Vector3.one * Mathf.Min(1, .5f + a * 5); var c = t.T.color; c.a = Mathf.Clamp01((1 - a) * 3); t.T.color = c; if (a >= 1) { UnityEngine.Object.Destroy(t.R.gameObject); _tags.RemoveAt(i); } }
+        }
+        private static void Show(RectTransform r, bool on) { if (r.gameObject.activeSelf != on) r.gameObject.SetActive(on); }
+        private void Bubbles(DaySim s, Kitchen k)
+        {
+            foreach (var b in _bub.Values) b.Used = false; if (!s.Over) foreach (var c in s.Customers)
+            {
+                if (!c.AtCounter) continue; if (!_bub.TryGetValue(c.Id, out var b))
+                {
+                    if (_freeB.Count > 0) b = _freeB.Pop(); else { b = new Bubble { R = Box("balon", _world, 0, 0, 52, 62, Mid, new Vector2(.5f, 0)) }; var tail = Img(b.R, Color.white, 0, 9, 14, 14, 2, BC); tail.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); b.Back = Img(b.R, Color.white, 0, 0, 52, 50, 18, TC); b.Icon = Icon(b.Back.transform, "food0", 0, 0, 42, 42, Mid); var bg = Img(b.R, new Color(.25f, .15f, .17f, .5f), 0, -4, 46, 8, 4, BC); b.Bar = Img(bg.transform, Green, 1, 0, 44, 6, 3, ML); b.Fill = b.Bar.rectTransform; }
+                    b.Icon.texture = Tex("food" + c.Want); b.R.gameObject.SetActive(true); _bub[c.Id] = b;
+                }
+                b.Used = true; var sp = k.Stage.Cam.WorldToScreenPoint(k.GuestWorld(c) + Vector3.up * 1.75f); b.R.anchoredPosition = Local(new Vector2(sp.x, sp.y)); float q = Mathf.Clamp01((float)(c.Patience / Config.Patience)); b.Fill.sizeDelta = new Vector2(44 * q, 6); b.Bar.color = q < .4f ? Red : Green; bool can = s.Day >= Config.ServeDay && s.CanFill(c); b.Back.color = can ? Art.Hex("#d6f5cf") : Color.white; b.R.localScale = Vector3.one * (can ? 1.08f + .05f * Mathf.Sin(Time.unscaledTime * 8) : 1);
+            }
+            _drop.Clear(); foreach (var e in _bub) if (!e.Value.Used) _drop.Add(e.Key); foreach (int i in _drop) { _bub[i].R.gameObject.SetActive(false); _freeB.Push(_bub[i]); _bub.Remove(i); }
+        }
+
+        // ---------- akşam (yalın sürüm; harita ve hediyeler 3. aşamada) ----------
+        public void Evening(Progress p, DayResult r)
+        {
+            Clear(_panel); Show(_panel, true); Show(_paused, false); var card = Img(_panel, Cream, 0, 0, 362, 520, 28, Mid).rectTransform; card.gameObject.GetComponent<Image>().raycastTarget = true;
+            for (int i = 0; i < 3; i++) { var s = Icon(card, "star", (i - 1) * 70, i == 1 ? 22 : 8, i == 1 ? 78 : 64, i == 1 ? 78 : 64, TC); if (i >= r.Stars) s.color = new Color(.25f, .15f, .17f, .16f); }
+            Txt(card, r.Won ? L.T("Harika gün!", "Great day!") : L.T("Az kaldı!", "So close!"), 28, 0, -64, 340, 34, TC, TextAnchor.MiddleCenter); Txt(card, L.T($"{r.Served}/{r.Goal} müşteri · {r.Missed} küskün", $"{r.Served}/{r.Goal} served · {r.Missed} left"), 15, 0, -98, 340, 22, TC, TextAnchor.MiddleCenter, false);
+            Icon(card, "coin", -46, -124, 30, 30, TC); Txt(card, "+" + Num(r.Total), 24, 24, -124, 110, 30, TC, TextAnchor.MiddleLeft, true, Green); var pl = Txt(card, L.T("Kasada ", "Balance ") + Num(p.Coins), 15, 0, -158, 340, 20, TC, TextAnchor.MiddleCenter, false); pl.color = Art.Hex("#7d6a5c");
+            var rec = p.Recommended; string[] ic = { "knife", "cook", "serve" }, nm = { L.T("Bıçak", "Knife"), L.T("Kazan", "Pot"), L.T("Servis", "Serving") };
+            for (int i = 0; i < 3; i++)
+            {
+                var st = (Station)i; int l = p.Level(st); var lk = p.Lock(st); bool open = lk == LockState.Open, can = open && p.CanAfford(st); var b = Btn(card, rec == st && open ? Art.Hex("#ffe9ad") : Color.white, rec == st && open ? Gold : Sand, (i - 1) * 114, -188, 106, 172, TC, 18, () => OnBuy?.Invoke(st), out var c); b.GetComponent<Button>().interactable = can; Icon(c, ic[i], 0, -8, 48, 48, TC); Txt(c, nm[i] + " " + (l + 1), 16, 0, -56, 106, 22, TC, TextAnchor.MiddleCenter);
+                var fx = Txt(c, lk == LockState.Max ? L.T("En üst", "Max") : Effect(st, l), 12, 0, -80, 96, 44, TC, TextAnchor.UpperCenter, false, Teal); fx.horizontalOverflow = HorizontalWrapMode.Wrap; if (open) { Icon(c, "coin", 16, 12, 20, 20, BL); Txt(c, Num(p.Cost(st)), 18, 40, 8, 60, 28, BL, TextAnchor.MiddleLeft, true, can ? Ink : Art.Hex("#a9614f")); } else if (lk == LockState.NeedStars) { Icon(c, "star", 16, 12, 20, 20, BL); Txt(c, Config.StarsForLevel(l, p.Floor).ToString(), 18, 40, 8, 60, 28, BL, TextAnchor.MiddleLeft); }
+            }
+            bool next = p.NextDay != null; Btn(card, Red, Art.Hex("#a42a23"), 0, 78, 320, 60, BC, 20, () => (r.Won && next ? OnGo : OnRetry)?.Invoke(), out var go); Txt(go, r.Won && next ? L.T("Sonraki gün", "Next day") : L.T("Tekrar dene", "Try again"), 24, 0, 2, 320, 56, Mid, TextAnchor.MiddleCenter, true, Color.white);
+            if (r.Won) { var t = Btn(card, Cream, Cream, 0, 20, 220, 44, BC, 16, () => OnRetry?.Invoke(), out var rt); Txt(rt, L.T("Bu günü tekrar oyna", "Replay this day"), 15, 0, 0, 220, 40, Mid, TextAnchor.MiddleCenter, false, Teal); }
+            else if (next == false) Txt(card, L.T("Yıldız topla, kapı açılsın", "Collect stars to unlock"), 14, 0, 30, 320, 24, BC, TextAnchor.MiddleCenter, false);
+        }
+        public void HidePanel() { Clear(_panel); Show(_panel, false); }
+        private static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject); }
+        private static string Effect(Station s, int l)
+        {
+            string N(double x) => x.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace(".", L.Turkish ? "," : "."); switch (s)
+            {
+                case Station.Knife: return Config.Blades(l + 1) > Config.Blades(l) ? L.T(Config.Blades(l + 1) + " bıçak birden", Config.Blades(l + 1) + " blades at once") : L.T($"{Config.Wear(l)} yerine {Config.Wear(l + 1)} kesik dayanır", $"Lasts {Config.Wear(l + 1)} cuts, not {Config.Wear(l)}");
+                case Station.Cook: return Config.CookTaps(l + 1) < Config.CookTaps(l) ? L.T(Config.CookTaps(l + 1) + " dokunuşta pişer", "Cooks in " + Config.CookTaps(l + 1) + " taps") : L.T($"{N(Config.CookSeconds(l + 1))} saniyede pişer", $"Cooks in {N(Config.CookSeconds(l + 1))} s");
+                default: return Config.FillTaps(l + 1) < Config.FillTaps(l) ? L.T(Config.FillTaps(l + 1) + " dokunuşta dolar", "Fills in " + Config.FillTaps(l + 1) + " taps") : L.T($"Ahtapot {N(Config.ServeSeconds(l + 1))} saniyede", $"Octopus: {N(Config.ServeSeconds(l + 1))} s");
+            }
+        }
+    }
+}

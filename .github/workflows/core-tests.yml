@@ -17,3 +17,5 @@ jobs:
         run: dotnet build Core/DevMutfak.Core.csproj -c Release
       - name: Testler (prototip vektörleri, kurallar, kayıt, denge)
         run: dotnet run --project Core.Tests -c Release
+      - name: Unity katmanı (taklit motorda 4 gün gerçek dokunuşla oynanır)
+        run: dotnet run --project Tools/UnityShim -c Release -- - 4

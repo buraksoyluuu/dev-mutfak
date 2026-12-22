@@ -33,6 +33,8 @@ namespace DevMutfak.Core
         public int FeastNeed { get; } public bool FeastReady => _p.Feast >= FeastNeed && !GiantHere && _p.TopDay >= Config.FeastDay;
         public bool IsBlunt => Sharp <= 0 && Frenzy <= 0;
         public int PiecesInFlight => _pieces.Count;
+        /// <summary>Meyvenin inmesine kalan süre (yalnız çizim için).</summary>
+        public double DropIn => _dropIn; public int HoneCount => _hone; public double FeastCharge => _p.Feast;
 
         private readonly Progress _p; private readonly Rng _r; private readonly int _knife, _cook, _serve, _eats; private readonly double[] _called = new double[3];
         private readonly List<Piece> _pieces = new List<Piece>(); private readonly List<Piece> _crate = new List<Piece>(); private readonly int[] _incoming = new int[3]; private readonly double[] _bn = new double[3];

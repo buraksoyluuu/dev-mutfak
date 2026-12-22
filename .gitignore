@@ -17,3 +17,5 @@ Unity/DevMutfak/*.sln
 *.keystore
 *.p8
 *.p12
+
+shots/

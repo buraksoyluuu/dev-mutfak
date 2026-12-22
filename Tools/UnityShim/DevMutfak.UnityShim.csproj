@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity katmanını Unity olmadan derler ve oynatır (Unity API'sinin küçük, çalışan bir taklidi). Son söz gerçek Unity derlemesinindir. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <NoWarn>CS0649;CS0414;CS0067;CS0660;CS0661;CS0169</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Core/Runtime/**/*.cs" Link="Core/%(Filename)%(Extension)" />
+    <Compile Include="../../Unity/DevMutfak/Assets/DevMutfak/Scripts/Runtime/**/*.cs" Link="Game/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1 @@
+{ "name": "DevMutfak.Game", "rootNamespace": "DevMutfak.Game", "references": ["DevMutfak.Core", "UnityEngine.UI"], "includePlatforms": [], "excludePlatforms": [], "allowUnsafeCode": false, "autoReferenced": true }

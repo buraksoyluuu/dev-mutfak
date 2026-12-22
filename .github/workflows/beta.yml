@@ -1,0 +1,181 @@
+# Test build'leri. Elle tetiklenir: Actions › Beta build › Run workflow (dal/etiket seçilerek).
+#  - Android: APK (telefona elle kurulum) artifact olarak. AAB yalnızca "aab" işaretlenirse (Play'e çıkarken).
+#  - iOS: Unity Xcode projesi → macOS'ta elle imzalama (App Store Connect API anahtarı) → TestFlight.
+# Secret'lar: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, APPSTORE_P8, APPLE_DIST_CERT, ANDROID_SIGNING,
+#             GOOGLE_PLAY_JSON (isteğe bağlı).
+# Değişkenler (vars): APPSTORE_KEY_ID (zorunlu), DM_BUNDLE_ID, DM_ANDROID_PACKAGE (boşsa BuildScript varsayılanı).
+# ANDROID_SIGNING yalnız AAB için gerekir (4. aşama). APPLE_DIST_CERT boşsa ilk iOS çalıştırması üretir
+# (dist-cert artifact'ı, 1 gün) — repo private olmalı.
+name: Beta build
+run-name: "Beta ${{ inputs.platforms || github.event_name }} · ${{ github.ref_name }} @ ${{ github.sha }}"
+on:
+  # Tarayıcısız tetikleme: qa-build dalına push → yalnız Android test APK'sı; release dalı ya da v* etiketi → iOS (TestFlight) + Android
+  push:
+    branches: [qa-build, release]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Platform"
+        type: choice
+        options: [both, android, ios]
+        default: both
+      aab:
+        description: "Android AAB de üret (Play'e yükleme için)"
+        type: boolean
+        default: false
+      ios_run_id:
+        description: "Dolu ise iOS Unity build'i atlanır, o çalıştırmanın Xcode projesi TestFlight'a yüklenir"
+        default: ""
+      mac_runner:
+        description: "macOS runner etiketi (arm64 kuyruğu doluysa: macos-15-intel)"
+        default: ""
+concurrency:
+  group: beta-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+env:
+  DM_BUILD: ${{ github.run_number }}
+  DM_BUNDLE_ID: ${{ vars.DM_BUNDLE_ID }}
+  DM_ANDROID_PACKAGE: ${{ vars.DM_ANDROID_PACKAGE }}
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet run --project Core.Tests -c Release
+      - run: dotnet run --project Tools/UnityShim -c Release -- - 4
+
+  android:
+    needs: tests
+    if: (inputs.platforms || ((startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/release') && 'both' || 'android')) != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ (inputs.aab || github.ref == 'refs/heads/release') && fromJSON('["apk","aab"]') || fromJSON('["apk"]') }}
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with: { tool-cache: false, android: true, large-packages: false }
+      - uses: actions/checkout@v5
+      - name: Yükleme anahtarı (ANDROID_SIGNING)
+        id: sign
+        env: { SIGN: "${{ secrets.ANDROID_SIGNING }}" }
+        run: |
+          if [ -z "$SIGN" ]; then
+            if [ "${{ matrix.kind }}" = "aab" ]; then echo "::error::AAB için ANDROID_SIGNING gerekli"; exit 1; fi
+            echo "::warning::ANDROID_SIGNING yok: APK hata ayıklama anahtarıyla imzalanır (güncellemede önce kaldırmak gerekir)"; exit 0
+          fi
+          python3 - <<'PY'
+          import base64, json, os
+          d = json.loads(base64.b64decode(os.environ["SIGN"]))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as o:
+              for k in ("keystore", "storepass", "alias", "keypass"):
+                  if k != "alias": print(f"::add-mask::{d[k]}")
+                  o.write(f"{k}={d[k]}\n")
+          PY
+      - uses: actions/cache@v4
+        with:
+          path: Unity/DevMutfak/Library
+          key: Library1-Android-${{ hashFiles('Unity/DevMutfak/Packages/manifest.json', 'Unity/DevMutfak/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library1-Android-
+      - name: Paket kimlikleri (vars → Unity)
+        run: printf "DM_BUNDLE_ID=%s\nDM_ANDROID_PACKAGE=%s\n" "$DM_BUNDLE_ID" "$DM_ANDROID_PACKAGE" > Unity/DevMutfak/ProjectSettings/dm_ids.txt
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: Unity/DevMutfak
+          unityVersion: 6000.0.58f2
+          targetPlatform: Android
+          buildMethod: DevMutfak.EditorTools.BuildScript.BuildFromCommandLine
+          buildName: DevMutfak
+          androidExportType: ${{ matrix.kind == 'aab' && 'androidAppBundle' || 'androidPackage' }}
+          androidVersionCode: ${{ github.run_number }}
+          androidTargetSdkVersion: AndroidApiLevel36
+          androidKeystoreName: devmutfak-upload.keystore
+          androidKeystoreBase64: ${{ steps.sign.outputs.keystore }}
+          androidKeystorePass: ${{ steps.sign.outputs.storepass }}
+          androidKeyaliasName: ${{ steps.sign.outputs.alias }}
+          androidKeyaliasPass: ${{ steps.sign.outputs.keypass }}
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dm-android-${{ matrix.kind }}-${{ github.run_number }}
+          path: build/Android/*.${{ matrix.kind }}
+          retention-days: 30
+          if-no-files-found: error
+      - name: Google Play internal test
+        if: matrix.kind == 'aab'
+        env: { GOOGLE_PLAY_JSON: "${{ secrets.GOOGLE_PLAY_JSON }}" }
+        run: |
+          if [ -z "$GOOGLE_PLAY_JSON" ]; then echo "GOOGLE_PLAY_JSON yok: AAB yalnızca artifact olarak kaldı"; exit 0; fi
+          sudo gem install fastlane --no-document
+          fastlane android internal
+
+  ios:
+    needs: tests
+    if: (inputs.platforms || ((startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/release') && 'both' || 'android')) != 'android' && inputs.ios_run_id == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: jlumbroso/free-disk-space@v1.3.1
+        with: { tool-cache: false, android: true, large-packages: false }
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: Unity/DevMutfak/Library
+          key: Library1-iOS-${{ hashFiles('Unity/DevMutfak/Packages/manifest.json', 'Unity/DevMutfak/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library1-iOS-
+      - name: Paket kimlikleri (vars → Unity)
+        run: printf "DM_BUNDLE_ID=%s\nDM_ANDROID_PACKAGE=%s\n" "$DM_BUNDLE_ID" "$DM_ANDROID_PACKAGE" > Unity/DevMutfak/ProjectSettings/dm_ids.txt
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: Unity/DevMutfak
+          unityVersion: 6000.0.58f2
+          targetPlatform: iOS
+          buildMethod: DevMutfak.EditorTools.BuildScript.BuildFromCommandLine
+          buildName: DevMutfak
+      - uses: actions/upload-artifact@v5
+        with: { name: ios-xcode, path: build/iOS, retention-days: 3, if-no-files-found: error }
+
+  testflight:
+    needs: ios
+    if: always() && (inputs.platforms || ((startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/release') && 'both' || 'android')) != 'android' && (needs.ios.result == 'success' || inputs.ios_run_id != '')
+    runs-on: ${{ inputs.mac_runner || 'macos-latest' }}
+    timeout-minutes: 90
+    steps:
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: ios-xcode
+          path: build/iOS
+          run-id: ${{ inputs.ios_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: gem install fastlane --no-document
+      - run: fastlane ios beta
+        env:
+          APPSTORE_KEY_ID: ${{ vars.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: 3da5eccb-1939-4eb8-9db6-8ebf7aee4c9a   # ekip kimliği (gizli değil)
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
+          APPLE_DIST_CERT: ${{ secrets.APPLE_DIST_CERT }}
+          APPLE_TEAM_ID: 3UTU4G8NGA
+          FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"   # Intel runner'da Unity projesi yavaş açılır
+          FASTLANE_XCODEBUILD_SETTINGS_RETRIES: "6"
+      - name: Yeni dağıtım sertifikası (yalnızca APPLE_DIST_CERT boşken üretilir)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: dist-cert, path: dist-cert, retention-days: 1, if-no-files-found: ignore }
