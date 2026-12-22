@@ -1,0 +1,131 @@
+# Test APK'sını (Beta build, x86_64) emülatörde doğrular: APK'yı kurar, açar, verilen dokunma adımlarını uygular,
+# her adımda ekran görüntüsü + Unity/Firebase/Facebook logcat'i toplar.
+name: Android emülatör testi
+# Tarayıcısız tetikleme: qa-run dalına .qa/steps.txt (ve isteğe bağlı .qa/profile) gönderilir; APK, main'deki
+# en son başarılı Beta build'den alınır (sürmekte olan varsa bitmesi beklenir).
+on:
+  push:
+    branches: [qa-run]
+  workflow_dispatch:
+    inputs:
+      run_id: { description: 'Beta build run id', required: true }
+      steps:
+        description: 'Adımlar | ile: "wait 30", "tap 0.5 0.8" (ekran oranı), "shot ad", "qa reset;age=7;screen=plan:1"'
+        required: false
+        default: 'wait 30|shot acilis'
+      api: { description: 'Android API', required: false, default: '30' }
+      profile: { description: 'Cihaz profili (pixel_5 = 1080×2340, pixel_c = tablet)', required: false, default: 'pixel_5' }
+      label: { description: 'Etiket (sonuç dalındaki commit mesajı)', required: false, default: '' }
+permissions: { contents: write, actions: read }
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/checkout@v5
+        if: github.event_name == 'push'
+        with: { path: qa }
+      - name: Adımlar ve APK çalıştırması
+        id: cfg
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", R: "${{ github.repository }}" }
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            { echo "steps<<__E"; tr '\n' '|' < qa/.qa/steps.txt | sed 's/|*$//'; echo; echo "__E"; } >> "$GITHUB_OUTPUT"
+            echo "profile=$(cat qa/.qa/profile 2>/dev/null || echo pixel_5)" >> "$GITHUB_OUTPUT"
+            echo "label=$(git -C qa log -1 --format=%s)" >> "$GITHUB_OUTPUT"
+            for i in $(seq 1 150); do
+              busy=$(gh run list -R "$R" -w beta.yml --json status -q '[.[]|select(.status!="completed")]|length')
+              [ "$busy" = "0" ] && break; echo "Beta build sürüyor, bekleniyor ($i)"; sleep 30
+            done
+            id=$(gh run list -R "$R" -w beta.yml -s success -L 1 --json databaseId -q '.[0].databaseId')
+          else
+            { echo "steps<<__E"; echo '${{ inputs.steps }}'; echo "__E"; } >> "$GITHUB_OUTPUT"
+            echo "profile=${{ inputs.profile || 'pixel_5' }}" >> "$GITHUB_OUTPUT"
+            echo "label=${{ inputs.label }}" >> "$GITHUB_OUTPUT"
+            id='${{ inputs.run_id }}'
+          fi
+          echo "run=$id" >> "$GITHUB_OUTPUT"; echo "APK run: $id"
+      - uses: actions/download-artifact@v5
+        with: { pattern: 'dm-android-apk-*', merge-multiple: true, run-id: '${{ steps.cfg.outputs.run }}', github-token: '${{ secrets.GITHUB_TOKEN }}', path: apk }
+      - name: Adım betiği
+        run: |
+          cat > run.sh <<'EOF'
+          set -x
+          APK=$(ls apk/*.apk | head -1)
+          mkdir -p out
+          aapt=$(ls $ANDROID_HOME/build-tools/*/aapt | tail -1); unzip -l "$APK" | grep "lib/" | awk '{print $4}' | cut -d/ -f2 | sort -u > out/abis.txt
+          adb shell getprop ro.product.cpu.abilist >> out/abis.txt
+          adb install -r -g "$APK" > out/install.txt 2>&1
+          # Emülatörün sistem "yanıt vermiyor" pencereleri oyunun önüne çıkmasın
+          adb shell settings put global hide_error_dialogs 1 || true
+          adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+          adb shell input keyevent 4 || true
+          adb logcat -c
+          $aapt dump badging "$APK" | grep -E "package:|launchable|sdkVersion" > out/activity.txt 2>&1 || true
+          adb shell pm list packages | grep -i devmutfak >> out/activity.txt
+          ACT=$($aapt dump badging "$APK" | grep launchable-activity | sed "s/.*name='\([^']*\)'.*/\1/")
+          PKG=$($aapt dump badging "$APK" | grep "^package:" | sed "s/^package: name='\([^']*\)'.*/\1/")
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >> out/activity.txt 2>&1
+          adb shell dumpsys package "$PKG" | grep -iE -A3 "activity|enabled|versionCode|primaryCpuAbi" | head -60 >> out/activity.txt
+          adb shell am start -W -n "$PKG/$ACT" >> out/activity.txt 2>&1
+          mkdir -p out
+          W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2)
+          IFS='|' read -ra S <<< "$STEPS"
+          for s in "${S[@]}"; do
+            set -- $s
+            case "$1" in
+              wait) sleep "$2" ;;
+              fast) adb shell input swipe $(python3 -c "print(int($2*$W), int($3*$H), int($4*$W), int($5*$H))") 140; sleep 0.3 ;;
+              tap) adb shell input tap $(python3 -c "print(int($2*$W), int($3*$H))"); sleep 3 ;;
+              shot) adb exec-out screencap -p > "out/$2.png" ;;
+              relaunch) adb shell am force-stop "$PKG"; sleep 2; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 ;;
+              qa) adb shell am force-stop "$PKG"; sleep 2; adb shell "am start -n $PKG/$ACT --es qa '$2'" >/dev/null 2>&1; sleep 12 ;;
+              hold) adb shell input swipe $(python3 -c "print(int($2*$W), int($3*$H), int($2*$W), int($3*$H))") 1500; sleep 2 ;;
+              drag) adb shell input swipe $(python3 -c "print(int($2*$W), int($3*$H), int($4*$W), int($5*$H))") 600; sleep 2 ;;
+              dragshot) adb shell input swipe $(python3 -c "print(int($2*$W), int($3*$H), int($4*$W), int($5*$H))") 600; sleep "${7:-1}"; adb exec-out screencap -p > "out/$6.png" ;;
+              tapshot) adb shell input tap $(python3 -c "print(int($2*$W), int($3*$H))"); sleep "${5:-1}"; adb exec-out screencap -p > "out/$4.png" ;;
+              text) adb shell input text "$2"; sleep 1 ;;
+              qafast) adb shell am force-stop "$PKG"; sleep 2; adb shell "am start -n $PKG/$ACT --es qa '$2'" >/dev/null 2>&1; sleep "${3:-7}" ;;
+              back) adb shell input keyevent 4; sleep 2 ;;
+              size) adb shell wm size "$2"; adb shell wm density "${3:-480}"; W=${2%x*}; H=${2#*x}; sleep 3 ;;
+              path)
+                shift; pts=("$@")
+                cmds=$(python3 -c "
+          import sys
+          W,H=$W,$H; p=[float(v) for v in sys.argv[1:]]; pts=[(p[i]*W,p[i+1]*H) for i in range(0,len(p),2)]
+          out=['input motionevent DOWN %d %d'%pts[0]]
+          for (ax,ay),(bx,by) in zip(pts,pts[1:]):
+              for k in range(1,9): out.append('input motionevent MOVE %d %d'%(ax+(bx-ax)*k/8, ay+(by-ay)*k/8))
+          out.append('input motionevent UP %d %d'%pts[-1]); print(';'.join(out))" "${pts[@]}")
+                adb shell "$cmds"; sleep 2 ;;
+            esac
+          done
+          adb logcat -d > out/logcat.txt
+          PID=$(adb shell pidof "$PKG"); echo "pid $PID" >> out/activity.txt; grep -E " ${PID:-x} |AndroidRuntime" out/logcat.txt > out/logcat-filtered.txt || true
+          EOF
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { STEPS: '${{ steps.cfg.outputs.steps }}' }
+        with:
+          api-level: ${{ inputs.api || '30' }}
+          target: google_apis
+          profile: ${{ steps.cfg.outputs.profile }}
+          ram-size: 4096M
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash run.sh
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: emu-out, path: out, retention-days: 3 }
+      - if: always()
+        name: Sonuçları emu-drop dalına yaz (artifact indirilemeyen ortamlar için)
+        run: |
+          cp apk/*.apk out/DevMutfak.apk
+          cd out && git init -q && git checkout -q -b drop
+          git config user.name ci && git config user.email ci@devmutfak
+          git add -A && git commit -q -m "emu apk-run ${{ steps.cfg.outputs.run }} · ${{ steps.cfg.outputs.label }}"
+          git push -f -q https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} HEAD:emu-drop-${{ github.run_number }}
