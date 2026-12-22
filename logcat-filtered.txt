@@ -1,0 +1,237 @@
+12-22 14:41:23.402  4540  4540 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:41:23.404  4540  4540 I AndroidRuntime: Using default boot image
+12-22 14:41:23.404  4540  4540 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:41:23.916  4540  4540 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:41:23.937  4540  4540 D AndroidRuntime: Shutting down VM
+12-22 14:41:24.091  4540  4694 I AndroidRuntime: NOTE: attach of thread 'Binder:4540_1' failed
+12-22 14:41:25.343  4794  4794 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:41:25.344  4794  4794 I AndroidRuntime: Using default boot image
+12-22 14:41:25.344  4794  4794 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:41:25.544  4794  4794 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-22 14:41:25.735  4794  4794 I AndroidRuntime: VM exiting with result code 0.
+12-22 14:41:25.787  4847  4847 W games.devmutfa: Unexpected CPU variant for X86 using defaults: x86_64
+12-22 14:41:25.868  4847  4847 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-22 14:41:25.868  4847  4847 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-22 14:41:25.895  4847  4847 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-22 14:41:25.940  4847  4847 D gti.InputConnection: InputConnection created
+12-22 14:41:25.998  4847  4847 I IL2CPP  : JNI_OnLoad
+12-22 14:41:25.998  4847  4847 V Unity   : Context Type: GameActivity
+12-22 14:41:26.002  4847  4847 I GameActivity: Looking for library libgame.so
+12-22 14:41:26.002  4847  4847 I GameActivity: Found library libgame.so. Loading...
+12-22 14:41:26.009  4847  4847 D GameActivity: GameActivity_register
+12-22 14:41:26.009  4847  4847 D GameActivity: SDK version: 30
+12-22 14:41:26.032  4847  4887 I Unity   : UnityApplication::CreateInstance
+12-22 14:41:26.032  4847  4887 I Unity   : GameActivity Package Version '3.0.5'
+12-22 14:41:26.034  4847  4887 I Unity   : Starting Game Loop
+12-22 14:41:26.037  4847  4887 I Unity   : Handle cmd APP_CMD_START(11)
+12-22 14:41:26.042  4847  4887 I Unity   : Handle cmd APP_CMD_RESUME(12)
+12-22 14:41:26.060  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.060  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.060  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:26.066  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.066  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.066  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:26.066  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.066  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.066  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:26.066  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.066  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.067  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:26.067  4847  4887 I Unity   : Handle cmd APP_CMD_CONTENT_RECT_CHANGED(5)
+12-22 14:41:26.071  4847  4887 I Unity   : Handle cmd APP_CMD_INIT_WINDOW(1)
+12-22 14:41:26.102  4847  4887 I Unity   : MemoryManager: Using 'Dynamic Heap' Allocator.
+12-22 14:41:26.148  4847  4847 I Gralloc4: mapper 4.x is not supported
+12-22 14:41:26.168  4847  4847 D HostConnection: createUnique: call
+12-22 14:41:26.169  4847  4847 D HostConnection: HostConnection::get() New Host Connection established 0x7b58d60e1590, tid 4847
+12-22 14:41:26.175  4847  4847 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-22 14:41:26.318  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.318  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.319  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.319  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.336  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.336  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.343  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.343  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.344  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.344  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.344  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.344  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.404  4847  4887 I Unity   : SystemInfo CPU = x86-64 SSE3 SSE4.1 SSE4.2 AVX, Cores = 2, Memory = 3929mb
+12-22 14:41:26.410  4847  4887 I Unity   : ApplicationInfo 'com.kilimgames.devmutfak', Version '0.1.0', Min API Level '24', Target API Level '36'
+12-22 14:41:26.410  4847  4887 I Unity   : Built from '6000.0/respin/6000.0.58f2-44b8bf3a32' branch, Version '6000.0.58f2 (92dee566b325)', Build type 'Release', Scripting Backend 'il2cpp', CPU 'x86_64', Stripping 'Enabled'
+12-22 14:41:26.422  4847  4887 I Unity   : Device Model 'Google sdk_gphone_x86_64', OS 'Android OS 11 (API 30)'
+12-22 14:41:26.453  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.453  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.453  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.453  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.459  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.459  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.460  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.460  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.460  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.460  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.498  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.498  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:26.498  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:26.498  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:27.073  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.088  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 4 lines
+12-22 14:41:27.092  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.099  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.104  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.104  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 1 line
+12-22 14:41:27.108  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.152  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.161  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.235  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.317  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.344  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.356  4847  4887 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-22 14:41:27.375  4847  4887 I Unity   : Company Name: Burak Soylu
+12-22 14:41:27.375  4847  4887 I Unity   : Product Name: Giant Juice
+12-22 14:41:27.378  4847  4887 D HostConnection: HostConnection::get() New Host Connection established 0x7b58d60e44d0, tid 4887
+12-22 14:41:27.380  4847  4887 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-22 14:41:27.385  4847  4887 D vulkan  : searching for layers in '/data/app/~~Z7iSm0Ce-HeyFKVraz8FEg==/com.kilimgames.devmutfak-VIw6v8VSrucdaa8r8NM6Ow==/lib/x86_64'
+12-22 14:41:27.385  4847  4887 D vulkan  : searching for layers in '/data/app/~~Z7iSm0Ce-HeyFKVraz8FEg==/com.kilimgames.devmutfak-VIw6v8VSrucdaa8r8NM6Ow==/base.apk!/lib/x86_64'
+12-22 14:41:27.389  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:27.389  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:27.424  4847  4887 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-22 14:41:27.425  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 2 lines
+12-22 14:41:27.425  4847  4887 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-22 14:41:27.426  4847  4887 I SwappyWrapper: SwappyWrapperInit() succeeded. Build: Tue Dec 22 14:24:05 2026
+12-22 14:41:27.426  4847  4887 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-22 14:41:27.427  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 4 lines
+12-22 14:41:27.427  4847  4887 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+12-22 14:41:28.175  4847  4887 E SwappyDisplayManager: dalvik.system.InMemoryDexClassLoader[DexPathList[[dex file "InMemoryDexFile[cookie=[0, 135621747242448]]"],nativeLibraryDirectories=[/system/lib64, /system_ext/lib64]]] couldn't find "libgame.so"
+12-22 14:41:28.201  4847  5093 I SwappyDisplayManager: Starting looper thread
+12-22 14:41:28.212  4847  4887 V MediaRouter: Selecting route: RouteInfo{ name=Phone, description=null, status=null, category=RouteCategory{ name=System types=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO  groupable=false }, supportedTypes=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO , presentationDisplay=null }
+12-22 14:41:28.213  4847  5089 D HostConnection: HostConnection::get() New Host Connection established 0x7b58d60e62d0, tid 5089
+12-22 14:41:28.354  4847  4887 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-22 14:41:28.354  4847  4887 I AudioStreamBuilder: rate   =  24000, channels  = 2, format   = 5, sharing = SH, dir = OUTPUT
+12-22 14:41:28.354  4847  4887 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 12, callback: ON with frames = 512
+12-22 14:41:28.354  4847  4887 I AudioStreamBuilder: usage  =      0, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-22 14:41:28.354  4847  4887 I AudioStreamBuilder: privacy sensitive = false
+12-22 14:41:28.354  4847  4887 D games.devmutfa: PlayerBase::PlayerBase()
+12-22 14:41:28.354  4847  4887 D AudioStreamTrack: open(), request notificationFrames = 512, frameCount = 8192
+12-22 14:41:28.356  4847  4887 D AudioTrack: createTrack_l(0): AUDIO_OUTPUT_FLAG_FAST denied by server; frameCount 8192 -> 8192
+12-22 14:41:28.356  4847  4887 D AAudioStream: setState(s#1) from 0 to 2
+12-22 14:41:28.357  4847  4887 W AudioStreamTrack: open() flags changed from 0x00000104 to 0x00000000
+12-22 14:41:28.357  4847  4887 W AudioStreamTrack: open() perfMode changed from 12 to 10
+12-22 14:41:28.357  4847  4887 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-22 14:41:28.357  4847  4887 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-22 14:41:28.357  4847  4887 D AAudioStream: setState(s#1) from 2 to 3
+12-22 14:41:28.358  4847  4887 D games.devmutfa: PlayerBase::start() from IPlayer
+12-22 14:41:28.358  4847  4887 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-22 14:41:28.358  4847  4887 D AAudioStream: setState(s#1) from 3 to 4
+12-22 14:41:28.359  4847  4895 D AudioStreamLegacy: onAudioDeviceUpdate() devId 2 => 2
+12-22 14:41:28.501  4847  4887 I Unity   :     HasWindow = 1, HasFocus = 0
+12-22 14:41:28.501  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_RESIZED(3)
+12-22 14:41:28.502  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_REDRAW_NEEDED(4)
+12-22 14:41:28.502  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.502  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 6 lines
+12-22 14:41:28.502  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.502  4847  4887 I Unity   : Handle cmd APP_CMD_GAINED_FOCUS(7)
+12-22 14:41:28.502  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.502  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_RESIZED(3)
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_REDRAW_NEEDED(4)
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_CONTENT_RECT_CHANGED(5)
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.506  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 1 line
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:28.506  4847  4887 I Unity   : Handle cmd APP_CMD_PAUSE(14)
+12-22 14:41:28.567  4847  5093 I SwappyDisplayManager: Terminating looper thread
+12-22 14:41:28.611  4847  4887 E SwappyDisplayManager: dalvik.system.InMemoryDexClassLoader[DexPathList[[dex file "InMemoryDexFile[cookie=[135622284162320, 135621747253648]]"],nativeLibraryDirectories=[/system/lib64, /system_ext/lib64]]] couldn't find "libgame.so"
+12-22 14:41:28.617  4847  5140 I SwappyDisplayManager: Starting looper thread
+12-22 14:41:28.969  4847  4887 I IL2CPP  : Locale en-US
+12-22 14:41:29.234  4847  4887 D AAudio  : AAudioStream_requestStop(s#1) called
+12-22 14:41:29.234  4847  4887 D AAudioStream: setState(s#1) from 4 to 9
+12-22 14:41:29.234  4847  4887 D AudioTrack: stop(16): called with 24228 frames delivered
+12-22 14:41:29.235  4847  4887 D games.devmutfa: PlayerBase::stop() from IPlayer
+12-22 14:41:29.235  4847  4887 D AAudioStream: setState(s#1) from 9 to 10
+12-22 14:41:29.235  4847  4887 I Unity   : Handle cmd APP_CMD_RESUME(12)
+12-22 14:41:29.236  4847  4847 D GameActivity: ************** mainWorkCallback *********
+12-22 14:41:29.236  4847  4847 V MediaRouter: Selecting route: RouteInfo{ name=Phone, description=null, status=null, category=RouteCategory{ name=System types=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO  groupable=false }, supportedTypes=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO , presentationDisplay=null }
+12-22 14:41:29.239  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:29.239  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:29.242  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:29.242  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:29.242  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:29.242  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:29.298  4847  5140 I SwappyDisplayManager: Terminating looper thread
+12-22 14:41:29.345  4847  4887 E SwappyDisplayManager: dalvik.system.InMemoryDexClassLoader[DexPathList[[dex file "InMemoryDexFile[cookie=[135622284000400, 135621747266640]]"],nativeLibraryDirectories=[/system/lib64, /system_ext/lib64]]] couldn't find "libgame.so"
+12-22 14:41:29.361  4847  5166 I SwappyDisplayManager: Starting looper thread
+12-22 14:41:29.424  4847  4887 D CompatibilityChangeReporter: Compat change id reported: 147600208; UID 10167; state: ENABLED
+12-22 14:41:29.428  4847  4887 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-22 14:41:29.428  4847  4887 D AAudioStream: setState(s#1) from 10 to 3
+12-22 14:41:29.428  4847  4887 D games.devmutfa: PlayerBase::start() from IPlayer
+12-22 14:41:29.428  4847  4887 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-22 14:41:29.429  4847  4847 V MediaRouter: Selecting route: RouteInfo{ name=Phone, description=null, status=null, category=RouteCategory{ name=System types=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO  groupable=false }, supportedTypes=ROUTE_TYPE_LIVE_AUDIO ROUTE_TYPE_LIVE_VIDEO , presentationDisplay=null }
+12-22 14:41:29.530  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:29.530  4847  4887 I chatty  : uid=10167(com.kilimgames.devmutfak) UnityMain identical 1 line
+12-22 14:41:29.530  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:29.576  4847  5098 D AAudioStream: setState(s#1) from 3 to 4
+12-22 14:41:29.793  4847  5182 D HostConnection: HostConnection::get() New Host Connection established 0x7b58d60e3450, tid 5182
+12-22 14:41:33.315  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:33.315  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:33.315  4847  4847 D gti.InputConnection: onApplyWindowInsetsfalse
+12-22 14:41:33.315  4847  4847 V GameActivity: onImeInsetsChanged from Text Listener
+12-22 14:41:34.526  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:34.526  4847  4887 I Unity   : Handle cmd APP_CMD_WINDOW_INSETS_CHANGED(17)
+12-22 14:41:44.562  4847  4847 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10167; state: ENABLED
+12-22 14:41:51.795  5840  5840 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:41:51.808  5840  5840 I AndroidRuntime: Using default boot image
+12-22 14:41:51.808  5840  5840 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:41:52.169  5840  5840 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:41:52.313  5840  5840 D AndroidRuntime: Shutting down VM
+12-22 14:41:58.035  5948  5948 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:41:58.038  5948  5948 I AndroidRuntime: Using default boot image
+12-22 14:41:58.038  5948  5948 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:41:58.418  5948  5948 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:41:58.575  5948  5948 D AndroidRuntime: Shutting down VM
+12-22 14:41:59.604  5971  5971 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:41:59.624  5971  5971 I AndroidRuntime: Using default boot image
+12-22 14:41:59.624  5971  5971 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:41:59.982  5971  5971 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:00.144  5971  5971 D AndroidRuntime: Shutting down VM
+12-22 14:42:01.117  5998  5998 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:01.119  5998  5998 I AndroidRuntime: Using default boot image
+12-22 14:42:01.119  5998  5998 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:01.225  5998  5998 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:01.382  5998  5998 D AndroidRuntime: Shutting down VM
+12-22 14:42:02.398  6013  6013 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:02.437  6013  6013 I AndroidRuntime: Using default boot image
+12-22 14:42:02.437  6013  6013 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:02.760  6013  6013 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:02.909  6013  6013 D AndroidRuntime: Shutting down VM
+12-22 14:42:11.426  6169  6169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:11.445  6169  6169 I AndroidRuntime: Using default boot image
+12-22 14:42:11.445  6169  6169 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:11.719  6169  6169 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:11.876  6169  6169 D AndroidRuntime: Shutting down VM
+12-22 14:42:12.818  6183  6183 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:12.824  6183  6183 I AndroidRuntime: Using default boot image
+12-22 14:42:12.824  6183  6183 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:13.064  6183  6183 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:13.227  6183  6183 D AndroidRuntime: Shutting down VM
+12-22 14:42:14.182  6250  6250 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:14.234  6250  6250 I AndroidRuntime: Using default boot image
+12-22 14:42:14.234  6250  6250 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:14.349  6250  6250 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:14.524  6250  6250 D AndroidRuntime: Shutting down VM
+12-22 14:42:15.512  6264  6264 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:15.537  6264  6264 I AndroidRuntime: Using default boot image
+12-22 14:42:15.537  6264  6264 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:15.689  6264  6264 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:15.844  6264  6264 D AndroidRuntime: Shutting down VM
+12-22 14:42:16.719  6277  6277 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:16.742  6277  6277 I AndroidRuntime: Using default boot image
+12-22 14:42:16.742  6277  6277 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:16.867  6277  6277 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:17.028  6277  6277 D AndroidRuntime: Shutting down VM
+12-22 14:42:17.904  6290  6290 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:42:17.906  6290  6290 I AndroidRuntime: Using default boot image
+12-22 14:42:17.906  6290  6290 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:42:18.156  6290  6290 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-22 14:42:18.314  6290  6290 D AndroidRuntime: Shutting down VM
