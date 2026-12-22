@@ -1,0 +1,47 @@
+package: name='com.kilimgames.devmutfak' versionCode='9' versionName='0.2.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'24'
+launchable-activity: name='com.unity3d.player.UnityPlayerGameActivity'  label='' icon=''
+package:com.kilimgames.devmutfak
+  bash arg: -p
+  bash arg: com.kilimgames.devmutfak
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, com.kilimgames.devmutfak, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.kilimgames.devmutfak"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.kilimgames.devmutfak"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=54ms (0ms mobile, 0ms wifi, 54ms not connected)
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        f943fdc com.kilimgames.devmutfak/com.unity3d.player.UnityPlayerGameActivity filter dbc68e5
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+--
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    versionCode=9 minSdk=24 targetSdk=36
+    versionName=0.2.0
+    splits=[base]
+    apkSigningVersion=2
+--
+    User 0: ceDataInode=131602 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+    overlay paths:
+      /product/overlay/EmulationPixel5/EmulationPixel5Overlay.apk
+      runtime permissions:
+Starting: Intent { cmp=com.kilimgames.devmutfak/com.unity3d.player.UnityPlayerGameActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.kilimgames.devmutfak/com.unity3d.player.UnityPlayerGameActivity
+TotalTime: 0
+WaitTime: 2
+Complete
+pid 4156
