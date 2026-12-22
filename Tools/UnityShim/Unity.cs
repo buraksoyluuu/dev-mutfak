@@ -16,7 +16,7 @@ namespace UnityEngine
         public static implicit operator bool(Object o) => !(o is null) && !o.Dead;
         public static bool operator ==(Object a, Object b) => ReferenceEquals(a, b) || ((a is null || a.Dead) && (b is null || b.Dead)); public static bool operator !=(Object a, Object b) => !(a == b);
     }
-    public class Component : Object { public GameObject gameObject { get; internal set; } public Transform transform => gameObject.transform; public T GetComponent<T>() => gameObject.GetComponent<T>(); }
+    public class Component : Object { public GameObject gameObject { get; internal set; } public Transform transform => gameObject.transform; public T GetComponent<T>() => gameObject.GetComponent<T>(); public T[] GetComponentsInChildren<T>(bool inactive = false) { var l = new List<T>(); void Go(Transform t) { l.AddRange(t.gameObject.Comps.OfType<T>()); foreach (var k in t.Kids) if (inactive || k.gameObject.activeSelf) Go(k); } Go(transform); return l.ToArray(); } }
     public class Behaviour : Component { public bool enabled { get; set; } = true; }
     public class MonoBehaviour : Behaviour { }
     public sealed class GameObject : Object
@@ -76,7 +76,7 @@ namespace UnityEngine
     public struct Color
     {
         public float r, g, b, a; public Color(float r, float g, float b) : this(r, g, b, 1) { } public Color(float r, float g, float b, float a) { this.r = r; this.g = g; this.b = b; this.a = a; } public static Color white => new Color(1, 1, 1, 1); public static Color black => new Color(0, 0, 0, 1);
-        public static Color Lerp(Color a, Color b, float t) { t = Mathf.Clamp01(t); return new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); } private static float Lin(float c) => c <= .04045f ? c / 12.92f : MathF.Pow((c + .055f) / 1.055f, 2.4f); public Color linear => new Color(Lin(r), Lin(g), Lin(b), a);
+        public static Color Lerp(Color a, Color b, float t) { t = Mathf.Clamp01(t); return new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); } private static float Lin(float c) => c <= .04045f ? c / 12.92f : MathF.Pow((c + .055f) / 1.055f, 2.4f); private static float Gam(float c) => c <= .0031308f ? c * 12.92f : 1.055f * MathF.Pow(c, 1 / 2.4f) - .055f; public Color gamma => new Color(Gam(r), Gam(g), Gam(b), a); public Color linear => new Color(Lin(r), Lin(g), Lin(b), a);
     }
     public static class ColorUtility { public static bool TryParseHtmlString(string s, out Color c) { int v = Convert.ToInt32(s.Substring(1), 16); if (s.Length != 7) throw new FormatException(s); c = new Color((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f, 1); return true; } }
     public static class Mathf

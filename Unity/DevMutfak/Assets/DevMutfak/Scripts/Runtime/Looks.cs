@@ -29,6 +29,8 @@ namespace DevMutfak.Game
             L("yaban mersini", "blueberry", .9f, "#3d4fc4", "#3040a8", "#22308a", "#b98ad8", "#7a4fb8", "#d9c2f0", "#f3e6ff").Set(.1f, .1f, .8f, move: "hop"),
             L("altın karpuz", "golden melon", 1, "#ffd93d", "#ffb81f", "#f0900c", "#ffd566", "#ffa91a", "#fff6d8", "#5a2a08").Set(.235f, .3f, .78f, 9),
         };
+        /// <summary>Bardaktaki su: beyaz etli meyvelerde görünür bir renk.</summary>
+        public Color Drink => Tr == "hindistan cevizi" ? Art.Hex("#5fd6c4") : Tr == "ejder meyvesi" ? Art.Hex("#ff7ab8") : F2;
         public Material Material
         {
             get

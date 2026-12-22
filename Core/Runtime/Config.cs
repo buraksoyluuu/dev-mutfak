@@ -6,6 +6,7 @@ namespace DevMutfak.Core
     public enum DayKind { Normal, Hard, Bonus, Boss }
     /// <summary>Günün görevi: her gün başka bir kural öne çıkar. Race: yarış, Thief: rakip bardak çalar, Sprint: ilk varan kazanır, Vip: taçlı dev müşteri, Golden: ödül günü, Boss: hepsi bir arada.</summary>
     public enum Mission { Race, Thief, Sprint, Vip, Golden, Boss }
+    public enum Twist { None, Armor, Bomb, Pinata }
     public enum Station { Knife, Cook, Serve }
     public enum AgeBand { Under13 = 0, Teen = 1, Adult = 2 }
     public enum Tool { Rage, Bell }
@@ -43,7 +44,7 @@ namespace DevMutfak.Core
         public static int GoldenFood => Foods.Length - 1;
 
         // Gün
-        public const double DaySeconds = 55, RushFrom = .5, RushTo = .75, RushRate = 2.5, CalmRate = .5;
+        public const double DaySeconds = 55, RushFrom = .5, RushTo = .75, RushRate = 1.75, CalmRate = .75; // iskele boş kalmasın
         public const double DemandMul = .82, Under13Mul = .9, HardMul = 1.2, BonusMul = .85, BossMul = 1.15, BonusPay = 1.5;
         public const int DemandCap = 190, FirstDayDemand = 22;
         public const double Star2 = .9; public const int Star3MaxMiss = 1;
@@ -112,10 +113,14 @@ namespace DevMutfak.Core
         }
 
         // Rakip aşçı: kendi hızıyla satar, küsen her müşterinin yarısı ona gider. Fark açılınca biraz yavaşlar ya da hızlanır (yarış son ana kadar sürsün).
-        public static double RivalPace(int abs, AgeBand a) => (a == AgeBand.Under13 ? .74 : .82) * (abs == 1 ? .6 : abs == 2 ? .7 : 1); public static double RivalSteal(AgeBand a) => a == AgeBand.Under13 ? .22 : .5;
-        public const double RivalStun = 4, BandSlow = .6, BandFast = 1.2; public const int BandLead = 4;
+        public static double RivalPace(int abs, AgeBand a) => (a == AgeBand.Under13 ? .78 : .9) * (abs == 1 ? .6 : abs == 2 ? .7 : 1); public static double RivalSteal(AgeBand a) => a == AgeBand.Under13 ? .22 : .5;
+        public const double RivalStun = 4, BandFast = 1.2; public const int BandLead = 4; public static double BandSlow(AgeBand a) => a == AgeBand.Under13 ? .3 : .55;
         /// <summary>Rakip, öndeki oyuncuya bu kadar bardak kalana dek hızlanarak yetişir; geçmesi için oyuncunun yavaşlaması gerekir.</summary>
-        public static double ChaseGap(AgeBand a) => a == AgeBand.Under13 ? 5 : 3;
+        public static double ChaseGap(AgeBand a) => a == AgeBand.Under13 ? 2 : 2;
+        /// <summary>Rakip günde iki kez çıldırır: kısa sürede öne geçmeye çalışır (güç kullanma anı). Son saniyelerde her bardak iki sayılır (geri dönüş anı).</summary>
+        public const double SurgeSeconds = 5, FinalSeconds = 10; public static double SurgeOver(AgeBand a) => a == AgeBand.Under13 ? .4 : 1.6; public const double SurgeMax = 2.4, ShockSeconds = 2.5;
+        // Huylu meyveler: zırhlı iki darbede açılır, bombaya dokunulmaz, pinyata vurdukça jeton döker
+        public const int ArmorHits = 2, PinataHits = 8; public const double BombSeconds = 2.3, PinataSeconds = 5, BoomPause = 1.4;
         public const double ThiefEvery = 9.5, ThiefWalk = 2.4; public const int ThiefPay = 3, VipCups = 3, VipPay = 3; public const double VipEvery = 11;
 
         // Kurulan sahil: yıldız toplandıkça sırayla on parça açılır. Her birkaç kazanılan günde bir hayvan dost yerleşir.

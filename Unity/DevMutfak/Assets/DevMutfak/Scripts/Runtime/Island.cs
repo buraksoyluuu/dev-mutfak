@@ -28,8 +28,21 @@ namespace DevMutfak.Game
         public void Open(Progress p, int floor, bool won)
         {
             Root.gameObject.SetActive(true); Shown = p.ShownBuilds[floor]; Pals = p.ShownFriends[floor]; _ground.color = Art.Hex(floor == 1 ? "#a9c77a" : floor == 2 ? "#f7fbff" : "#f6d59a").linear; string[] s = floor == 1 ? new[] { "#9cc9a0", "#3f9184", "#1d5a58" } : floor == 2 ? new[] { "#c4e6f0", "#6fb0cf", "#34698f" } : new[] { "#8ee6d3", "#27bcc4", "#0f86a8" }; _sea.SetColor("_Sh", Art.Hex(s[0]).linear); _sea.SetColor("_Md", Art.Hex(s[1]).linear); _sea.SetColor("_Dp", Art.Hex(s[2]).linear); _sea.SetFloat("_Ice", floor == 2 ? 1 : 0);
-            for (int i = 0; i < _b.Length; i++) _pop[i] = 9; Refresh(); _flag.gameObject.SetActive(p.RivalFlag); _hero.Play(won ? "Cheer" : "Sit_Floor_Down", won ? null : "Sit_Floor_Idle"); _joy = won ? 3 : 0;
+            for (int i = 0; i < _b.Length; i++) { _pop[i] = 9; Paint(i, p.Style(floor, i)); } Refresh(); _flag.gameObject.SetActive(p.RivalFlag); _hero.Play(won ? "Cheer" : "Sit_Floor_Down", won ? null : "Sit_Floor_Idle"); _joy = won ? 3 : 0;
         }
+        // ---------- renk seçimi: parçanın canlı renkleri kanal kaydırarak değişir, ahşap ve beyaz kalır ----------
+        private readonly Dictionary<Mesh, Color[]> _base = new Dictionary<Mesh, Color[]>();
+        public void Paint(int i, int style)
+        {
+            foreach (var f in _b[i].GetComponentsInChildren<MeshFilter>(true))
+            {
+                var m = f.sharedMesh; if (!_base.TryGetValue(m, out var o)) _base[m] = o = m.colors; if (o == null || o.Length == 0) continue; var c = (Color[])o.Clone();
+                if (style > 0) for (int k = 0; k < c.Length; k++) { var q = c[k]; if (Live(q)) c[k] = style == 1 ? new Color(q.b, q.r, q.g, q.a) : new Color(q.g, q.b, q.r, q.a); } m.colors = c;
+            }
+        }
+        private static bool Live(Color c) { float a = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), b = Mathf.Min(c.r, Mathf.Min(c.g, c.b)); bool wood = c.r > c.g && c.g > c.b && c.r < .62f; return a > .2f && a - b > a * .45f && !wood; }
+        /// <summary>Seçim düğmelerinin renkleri: parçanın baskın canlı rengi ve iki çevirisi.</summary>
+        public Color[] Swatch(int i) { var sum = new Color(0, 0, 0, 1); float n = 0, best = 0; foreach (var f in _b[i].GetComponentsInChildren<MeshFilter>(true)) { if (!_base.TryGetValue(f.sharedMesh, out var o)) o = f.sharedMesh.colors; if (o == null) continue; foreach (var q in o) { if (!Live(q)) continue; float a = Mathf.Max(q.r, Mathf.Max(q.g, q.b)) - Mathf.Min(q.r, Mathf.Min(q.g, q.b)); if (a > best) { best = a; sum = q; } n++; } } if (n == 0) sum = Art.Hex("#ff5a4d").linear; sum.a = 1; return new[] { sum.gamma, new Color(sum.b, sum.r, sum.g).gamma, new Color(sum.g, sum.b, sum.r).gamma }; }
         public void Close() => Root.gameObject.SetActive(false);
         private void Refresh() { for (int i = 0; i < _b.Length; i++) { _b[i].gameObject.SetActive(i < Shown); _ruin[i].gameObject.SetActive(i >= Shown); } for (int i = 0; i < _pal.Length; i++) _pal[i].Root.gameObject.SetActive(i < Pals); bool n = Shown < _b.Length; _spot.gameObject.SetActive(n); if (n) _spot.localPosition = Art.V(Slot[Shown].x, .05f, Slot[Shown].z); }
         public void GrowBuild() { if (Shown >= _b.Length) return; int i = Shown++; Refresh(); _pop[i] = 0; _joy = 3; _hero.Play("Jump_Full_Short"); var at = _b[i].position; _fx.Splash(at, 16, 3, Art.Hex("#fff3d6"), Art.Hex("#e9cf9f")); _fx.Glitter(at + Vector3.up, 50, Art.Hex("#ffd24a")); }

@@ -48,7 +48,7 @@ namespace DevMutfak.Balance
                 }
                 if (d.Thief > .45 && !thiefSeen) { thiefSeen = true; if (r.Next() < b.Tap) d.HitThief(); } if (d.Thief <= 0) thiefSeen = false;
                 if (d.FeastReady && d.Customers.Count + d.Queue.Count >= b.FeastAt) d.UseFeast();
-                if (tool > 2.6 && d.Customers.Count + d.Queue.Count > 5) { tool = 0; if (!d.UseTool(Tool.Rage)) d.UseTool(Tool.Bell); }
+                if (tool > 2.6 && (d.Surging || !d.Ahead && d.DayTime > 15) && b.Tap > 0) { tool = 0; if (!d.UseTool(Tool.Rage)) d.UseTool(Tool.Bell); }
                 if (stir) { d.StirPot(dt * (b.Act < .4 ? 1.6 : 1)); if (d.Foam > 0) { stir = false; if (gold) d.EndStir(); act = 0; } else if (d.CookBatch < 1 || !d.Stirring) { stir = false; d.EndStir(); act = 0; } else if (++held > 90) { stir = false; d.EndStir(); } continue; }
                 if (act < b.Act) continue; act = 0;
                 if (r.Next() < b.Tap)
@@ -60,7 +60,7 @@ namespace DevMutfak.Balance
                     }
                     if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && d.Glasses.Count < 4 && d.Day >= Config.CookDay) { if (r.Next() < b.Stir) { stir = true; held = 0; gold = r.Next() < b.Gold; d.StirPot(0); continue; } if (d.TapPot()) continue; }
                 }
-                if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; }
+                if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; } if (d.Twist == Twist.Bomb && r.Next() < .75 + b.Perfect * .3) continue;
                 bool perfect = d.GuideAngle != null && r.Next() < b.Perfect; double a = r.Range(0, Math.PI);
                 // kamera eğimi: ekrandaki çizgi, meyvede yatık bir düzlemdir
                 var n3 = new Vec3(Math.Sin(a), Math.Cos(a) * .75, Math.Cos(a) * .66).Normalized; d.Cut(n3, perfect ? 0 : r.Range(-.73, .73), perfect);
