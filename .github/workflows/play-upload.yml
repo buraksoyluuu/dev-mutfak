@@ -1,0 +1,36 @@
+# Yeniden derlemeden: hazır bir release çalıştırmasının AAB'sini Google Play'e yükler.
+# Elle: run_id ver. Otomatik: 'play-upload' dalına .qa/play.txt (run_id boşluk sürüm kodu) itilince.
+name: Play upload
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: "Beta çalıştırma id'si", required: true }
+      build: { description: "Sürüm kodu (çalıştırma no)", required: true }
+  push:
+    branches: [play-upload]
+permissions: { contents: read, actions: read }
+concurrency: { group: play-upload }
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - id: p
+        env: { R: "${{ inputs.run_id }}", B: "${{ inputs.build }}" }
+        run: |
+          if [ -z "$R" ]; then read -r R B < .qa/play.txt; fi
+          [[ "$R" =~ ^[0-9]+$ && "$B" =~ ^[0-9]+$ ]] || { echo "::error::run_id/build hatalı"; exit 1; }
+          echo "run=$R" >> "$GITHUB_OUTPUT"; echo "build=$B" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v5
+        with:
+          name: dm-android-aab-${{ steps.p.outputs.build }}
+          path: build/Android
+          run-id: ${{ steps.p.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Google Play
+        env: { GOOGLE_PLAY_JSON: "${{ secrets.GOOGLE_PLAY_JSON }}", DM_BUILD: "${{ steps.p.outputs.build }}" }
+        run: |
+          [ -n "$GOOGLE_PLAY_JSON" ] || { echo "::error::GOOGLE_PLAY_JSON yok"; exit 1; }
+          sudo gem install fastlane --no-document >/dev/null
+          fastlane android internal
