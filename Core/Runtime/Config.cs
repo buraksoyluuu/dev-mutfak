@@ -4,6 +4,8 @@ using System.Collections.Generic;
 namespace DevMutfak.Core
 {
     public enum DayKind { Normal, Hard, Bonus, Boss }
+    /// <summary>Günün görevi: her gün başka bir kural öne çıkar. Race: yarış, Thief: rakip bardak çalar, Sprint: ilk varan kazanır, Vip: taçlı dev müşteri, Golden: ödül günü, Boss: hepsi bir arada.</summary>
+    public enum Mission { Race, Thief, Sprint, Vip, Golden, Boss }
     public enum Station { Knife, Cook, Serve }
     public enum AgeBand { Under13 = 0, Teen = 1, Adult = 2 }
     public enum Tool { Rage, Bell }
@@ -45,7 +47,7 @@ namespace DevMutfak.Core
         public const double DemandMul = .82, Under13Mul = .9, HardMul = 1.2, BonusMul = .85, BossMul = 1.15, BonusPay = 1.5;
         public const int DemandCap = 190, FirstDayDemand = 22;
         public const double Star2 = .9; public const int Star3MaxMiss = 1;
-        public const double GateBoss = .55, GateExit = .63, ReqTop = .5;
+        public const double ReqTop = .5;
         public const double ExtraSeconds = 15, ExtraOfferRatio = .25; public const int ExtraOfferMin = 3;
 
         // Kes
@@ -103,6 +105,23 @@ namespace DevMutfak.Core
             if (d % 5 == 0) return DayKind.Hard;
             return d > 1 && d % 5 == 1 ? DayKind.Bonus : DayKind.Normal;
         }
+        public static Mission MissionOf(int abs)
+        {
+            var (d, f) = Locate(abs); var k = Kind(abs); if (k == DayKind.Boss) return Mission.Boss; if (k == DayKind.Bonus) return Mission.Golden; if (k == DayKind.Hard) return Mission.Sprint;
+            if (f == 0 && d < 4) return Mission.Race; switch (d % 5) { case 4: return d % 10 == 4 ? Mission.Thief : Mission.Sprint; case 2: return Mission.Vip; case 3: return Mission.Thief; default: return Mission.Race; }
+        }
+
+        // Rakip aşçı: kendi hızıyla satar, küsen her müşterinin yarısı ona gider. Fark açılınca biraz yavaşlar ya da hızlanır (yarış son ana kadar sürsün).
+        public static double RivalPace(int abs, AgeBand a) => (a == AgeBand.Under13 ? .74 : .82) * (abs == 1 ? .6 : abs == 2 ? .7 : 1); public static double RivalSteal(AgeBand a) => a == AgeBand.Under13 ? .22 : .5;
+        public const double RivalStun = 4, BandSlow = .6, BandFast = 1.2; public const int BandLead = 4;
+        /// <summary>Rakip, öndeki oyuncuya bu kadar bardak kalana dek hızlanarak yetişir; geçmesi için oyuncunun yavaşlaması gerekir.</summary>
+        public static double ChaseGap(AgeBand a) => a == AgeBand.Under13 ? 5 : 3;
+        public const double ThiefEvery = 9.5, ThiefWalk = 2.4; public const int ThiefPay = 3, VipCups = 3, VipPay = 3; public const double VipEvery = 11;
+
+        // Kurulan sahil: yıldız toplandıkça sırayla on parça açılır. Her birkaç kazanılan günde bir hayvan dost yerleşir.
+        public const int Builds = 10; private static readonly int[] BuildAt = { 1, 3, 5, 8, 11, 14, 17, 20, 24, 28 }; private static readonly int[] FriendAt = { 1, 3, 5, 7, 9, 10 }; public const int Friends = 6;
+        public static int BuildStars(int floor, int i) => Round(BuildAt[i] * Floors[floor].Days / 10.0); public static int FriendDay(int floor, int i) => FriendAt[i] * Floors[floor].Days / 10;
+
         public static int Price(int abs, bool replayOfFullDay = false) =>
             Round(5 * Math.Pow(1.055, Locate(abs).day - 1) * (Kind(abs) == DayKind.Bonus ? BonusPay : 1) * (replayOfFullDay ? .5 : 1));
         public static int Demand(int abs, AgeBand age)
@@ -121,8 +140,6 @@ namespace DevMutfak.Core
             Round((level > 2 ? 150 * Math.Pow(1.53, level) : level == 0 ? 60 : level == 1 ? 130 : 260) * Floors[floor].CostMul / 5) * 5;
         public static int StarsForLevel(int level, int floor) => level < 2 ? 0 :
             Round(Floors[floor].Days * 3 * ReqTop * Math.Pow((level - 1) / (double)(Floors[floor].MaxLevel - 2), 1.5));
-        public static int BossGate(int floor) => (int)Math.Ceiling((Floors[floor].Days - 1) * 3 * GateBoss);
-        public static int ExitGate(int floor) => (int)Math.Ceiling(Floors[floor].Days * 3 * GateExit);
         public static int FeastNeed(int abs, AgeBand age) => Math.Max(FeastMin, Round(Demand(abs, age) * FeastShare));
         public static int FeastEats(int abs, AgeBand age) => Math.Max(FeastEatMin, Round(Demand(abs, age) * FeastEatShare));
 

@@ -56,7 +56,7 @@ namespace UnityEngine
     }
     public struct Vector4 { public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
     public struct Quaternion
-    {
+    { public static Quaternion Slerp(Quaternion a, Quaternion b, float t) { float d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, g = d < 0 ? -1 : 1; float x = a.x + (b.x * g - a.x) * t, y = a.y + (b.y * g - a.y) * t, z = a.z + (b.z * g - a.z) * t, w = a.w + (b.w * g - a.w) * t, l = MathF.Sqrt(x * x + y * y + z * z + w * w); return new Quaternion(x / l, y / l, z / l, w / l); }
         public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } public static Quaternion identity => new Quaternion(0, 0, 0, 1);
         public static Quaternion AngleAxis(float deg, Vector3 a) { float r = deg * MathF.PI / 360, s = MathF.Sin(r); a = a.normalized; return new Quaternion(a.x * s, a.y * s, a.z * s, MathF.Cos(r)); }
         public static Quaternion Euler(float x, float y, float z) => AngleAxis(y, Vector3.up) * AngleAxis(x, Vector3.right) * AngleAxis(z, Vector3.forward);
@@ -121,10 +121,11 @@ namespace UnityEngine
     public sealed class Font : Object { } public sealed class AudioListener : Behaviour { }
     public sealed class AudioClip : Object { private int _n; public static AudioClip Create(string n, int samples, int ch, int rate, bool stream) => new AudioClip { name = n, _n = samples }; public bool SetData(float[] d, int o) { if (d.Length != _n || d.Any(float.IsNaN) || d.All(x => MathF.Abs(x) < .01f)) throw new Exception("ses bozuk: " + name); return true; } }
     public sealed class AudioSource : Behaviour { public bool playOnAwake { get; set; } public float volume { get; set; } public float pitch { get; set; } public bool loop { get; set; } public AudioClip clip { get; set; } public void Play() { } public void PlayDelayed(float s) { } }
+    public sealed class TextAsset : Object { internal byte[] B; public byte[] bytes => B; }
     public static class Resources
     {
         internal static string Root; private static readonly Dictionary<string, Object> C = new Dictionary<string, Object>();
-        public static T Load<T>(string p) where T : Object { if (C.TryGetValue(p, out var o)) return (T)o; string ext = typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Font) ? ".ttf" : ".png"; if (!System.IO.File.Exists(System.IO.Path.Combine(Root, p + ext))) throw new Exception("Kaynak yok: " + p + ext); var n = (T)Activator.CreateInstance(typeof(T), true); n.name = System.IO.Path.GetFileName(p); C[p] = n; return n; }
+        public static T Load<T>(string p) where T : Object { if (typeof(T) == typeof(TextAsset)) return (T)(Object)new TextAsset { name = p, B = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Root, p + ".bytes")) }; if (C.TryGetValue(p, out var o)) return (T)o; string ext = typeof(T) == typeof(Shader) ? ".shader" : typeof(T) == typeof(Font) ? ".ttf" : ".png"; if (!System.IO.File.Exists(System.IO.Path.Combine(Root, p + ext))) throw new Exception("Kaynak yok: " + p + ext); var n = (T)Activator.CreateInstance(typeof(T), true); n.name = System.IO.Path.GetFileName(p); C[p] = n; return n; }
     }
     public enum RenderMode { ScreenSpaceOverlay, ScreenSpaceCamera, WorldSpace } public sealed class Canvas : Behaviour { public RenderMode renderMode { get; set; } public float scaleFactor { get { var s = GetComponent<UI.CanvasScaler>(); return MathF.Pow(2, Mathf.Lerp(MathF.Log2(Screen.width / s.referenceResolution.x), MathF.Log2(Screen.height / s.referenceResolution.y), s.matchWidthOrHeight)); } } }
     public enum TextAnchor { UpperLeft, UpperCenter, UpperRight, MiddleLeft, MiddleCenter, MiddleRight, LowerLeft, LowerCenter, LowerRight } public enum HorizontalWrapMode { Wrap, Overflow } public enum VerticalWrapMode { Truncate, Overflow }

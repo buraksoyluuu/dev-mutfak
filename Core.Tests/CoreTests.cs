@@ -33,7 +33,6 @@ namespace DevMutfak.Core.Tests
                 Assert.Equal(I(d["blades"]), Config.Blades(l), m); Assert.Equal(I(d["cookN"]), Config.CookTaps(l), m); Assert.Equal(I(d["fillN"]), Config.FillTaps(l), m);
                 Near(D(d["burst"]), Config.BurstVolume(l), 1e-5, m); Near(D(d["cook"]), Config.CookSeconds(l), 1e-5, m); Near(D(d["serve"]), Config.ServeSeconds(l), 1e-5, m);
             }
-            int i = 0; foreach (List<object> g in (List<object>)V["gates"]) { Assert.Equal(I(g[0]), Config.BossGate(i)); Assert.Equal(I(g[1]), Config.ExitGate(i++)); }
         }
         [Test] public static void Kesim_prototiple_ayni_hacmi_verir()
         {
@@ -67,11 +66,24 @@ namespace DevMutfak.Core.Tests
             var p = new Progress(); p.SetBirthYear(2013, 2026); Assert.Equal(AgeBand.Under13, p.Band); p.SetBirthYear(2012, 2026); Assert.Equal(AgeBand.Teen, p.Band);
             p.SetBirthYear(2008, 2026); Assert.Equal(AgeBand.Teen, p.Band); p.SetBirthYear(2007, 2026); Assert.Equal(AgeBand.Adult, p.Band);
         }
-        [Test] public static void Dev_gunu_ve_kat_kapilari()
+        [Test] public static void Dev_gununu_kazanan_hep_ilerler()
+        { var p = P(1, 9); Assert.Equal(10, p.NextDay.Value); Assert.False(p.FloorOpen(1)); p.Stars[0][9] = 1; Assert.True(p.FloorOpen(1)); Assert.Equal(11, p.NextDay.Value); }
+        [Test] public static void Sahil_yildizla_kurulur()
+        { var p = P(); Assert.Equal(0, p.Built(0)); Assert.Equal(1, p.NextBuildIn(0)); p.Stars[0][0] = 3; Assert.Equal(2, p.Built(0)); Assert.Equal(2, p.NextBuildIn(0)); Assert.Equal(1, p.FriendCount(0)); for (int i = 0; i < 10; i++) p.Stars[0][i] = 3; Assert.Equal(10, p.Built(0)); Assert.Equal(0, p.NextBuildIn(0)); Assert.Equal(6, p.FriendCount(0)); }
+        [Test] public static void Rakibi_gecen_kazanir_gecemeyen_kaybeder()
         {
-            var p = P(1, 9); Assert.False(p.CanPlay(0, 10)); Assert.True(p.NextDay == null); for (int i = 0; i < 6; i++) p.Stars[0][i] = 2; Assert.Equal(10, p.NextDay.Value);
-            p.Stars[0][9] = 1; Assert.False(p.FloorOpen(1)); p.Stars[0][8] = 3; p.Stars[0][7] = 2; Assert.True(p.FloorOpen(1)); Assert.Equal(11, p.NextDay.Value);
+            var d = new DaySim(P(1, 1), 2, 5); Run(d, 80, () => { if (d.OfferExtra) d.AnswerExtra(false); }); Assert.True(d.Over && !d.Result.Won && d.Result.Rival > d.Result.Served, "hiç oynamayan kaybetmeli");
+            var p = P(2, 6); int won = 0; for (ulong s = 1; s < 9; s++) { var q = new DaySim(p, 4, s); Bot.PlayDay(q, Player.All[0], new Rng(s), p); if (q.Result.Won) won++; Assert.Equal(q.Result.Won, q.Result.Served > q.Result.Rival); } Assert.True(won >= 7, "hızlı oyuncu kazanmalı: " + won);
         }
+        [Test] public static void Hirsiz_calar_vurulunca_duser()
+        {
+            var p = P(1, 4); Assert.Equal(Mission.Thief, Config.MissionOf(4)); DaySim G(bool hit) { var d = new DaySim(P(1, 3), 4, 6); Run(d, 40, () => { d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.05); if (hit && d.Thief > .5) d.HitThief(); }); return d; }
+            var a = G(false); Assert.True(a.Events.Any(e => e.Type == Ev.ThiefStole)); var b = G(true); Assert.True(b.Events.Any(e => e.Type == Ev.ThiefHit)); Assert.False(b.Events.Any(e => e.Type == Ev.ThiefStole));
+        }
+        [Test] public static void Tacli_musteri_uc_bardak_icer()
+        { Assert.Equal(Mission.Vip, Config.MissionOf(7)); var d = new DaySim(P(1, 6), 7, 6); int sip = 0; Run(d, 50, () => { d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.05); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); }); sip = d.Events.Count(e => e.Type == Ev.VipSip); Assert.True(sip >= 2 && sip % 2 == 0 || sip > 2, "yudum " + sip); }
+        [Test] public static void Sprintte_ilk_varan_bitirir()
+        { Assert.Equal(Mission.Sprint, Config.MissionOf(5)); var p = P(2, 4); var d = new DaySim(p, 5, 3); Bot.PlayDay(d, Player.All[0], new Rng(3), p); Assert.True(d.Result.Won && d.Result.Served <= d.Goal + 2 && d.DayTime < Config.DaySeconds); }
         [Test] public static void Her_katin_kasasi_ayri()
         { var p = P(3, 10); p.Coins = 777; p.SetFloor(1); Assert.Equal(0, p.Coins); p.Coins = 5; p.SetFloor(0); Assert.Equal(777, p.Coins); p.SetFloor(1); Assert.Equal(5, p.Coins); }
         [Test] public static void Satin_alma_kilit_ve_yuvarlama()
@@ -121,7 +133,7 @@ namespace DevMutfak.Core.Tests
         { var p = P(1, 3); for (int i = 0; i < 3; i++) p.Finish(new DayResult { Day = 4, Goal = 9, Won = false }); Assert.Equal(3, p.FailsOn(4)); var d = new DaySim(p, 4, 2); Run(d, 1); Assert.Equal(Config.GoldenFood, d.FoodKind); Assert.True(p.Feast >= d.FeastNeed); }
         [Test] public static void Az_farkla_biterse_ek_sure()
         {
-            var d = new DaySim(P(1, 1), 2, 1); while (!d.Over && !d.OfferExtra) { d.Step(1 / 30.0); d.Result.Served = d.Goal - 2; } Assert.True(d.OfferExtra); double t = d.DayTime; d.Step(1); Assert.Equal(t, d.DayTime);
+            var d = new DaySim(P(1, 1), 2, 1); while (!d.Over && !d.OfferExtra) { d.Step(1 / 30.0); d.Result.Served = Math.Max(0, d.Rival - 1); } Assert.True(d.OfferExtra); double t = d.DayTime; d.Step(1); Assert.Equal(t, d.DayTime);
             d.AnswerExtra(true); Assert.False(d.Over); d.Result.Served = 0; Run(d, 16); Assert.True(d.Over); Assert.False(d.OfferExtra);
         }
         [Test] public static void Reklam_siniri_yasa_gore()

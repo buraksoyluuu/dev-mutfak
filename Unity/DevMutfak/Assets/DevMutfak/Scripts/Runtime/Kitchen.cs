@@ -9,7 +9,7 @@ namespace DevMutfak.Game
     {
         public const float FruitZ = 6.25f, R = (float)Slicer.Radius;
         private sealed class ChunkView { public Transform T; public Mesh M; public float Age; }
-        private sealed class Guest { public Animal A; public Customer C; public Transform Glass, Juice; public float Leave = -1, Wait; public bool Happy; }
+        private sealed class Guest { public Animal A; public Customer C; public Transform Glass, Juice; public Transform Crown; public float Leave = -1, Wait; public bool Happy; }
         private sealed class GlassView { public Transform T; public Vector3 From; public float Fly0, Arc; }
         private sealed class Flying { public Transform T; public Vector3 From; public Guest G; public float Age; }
 
@@ -17,7 +17,7 @@ namespace DevMutfak.Game
         public readonly Transform Fruit; public float Slow, ShakeAmount; public Vector3 LastServed { get; private set; } private float _stop, _sq, _sv, _x, _up, _roll, _t0;
         private readonly Dictionary<int, ChunkView> _chunks = new Dictionary<int, ChunkView>(); private readonly Dictionary<int, Guest> _guests = new Dictionary<int, Guest>(); private readonly List<Guest> _leaving = new List<Guest>(); private readonly Dictionary<Glass, GlassView> _glasses = new Dictionary<Glass, GlassView>();
         private readonly List<Animal>[] _pool = new List<Animal>[Animal.Kinds]; private readonly Transform[] _mob = new Transform[30]; private readonly List<Transform> _knives = new List<Transform>(); private readonly float[] _kt = new float[8]; private readonly Vector3[] _kp = new Vector3[8], _ke = new Vector3[8]; private int _ki;
-        private readonly List<Flying> _fly = new List<Flying>(); private readonly Transform _stone; private float _stSq, _stV, _cheer; private readonly Mesh _gold; private readonly Transform _seed, _item; private Animal _giant; private float _gt; private int _kind, _crate; private readonly Mesh _cup, _juice, _straw; private readonly Material _cupM; private readonly Material[] _juiceM = new Material[FoodLook.All.Length]; private readonly List<int> _gone = new List<int>(); private readonly List<Glass> _goneG = new List<Glass>();
+        private readonly List<Flying> _fly = new List<Flying>(); public readonly Actor Rival; private Vector3 _rv = Stage.RivalAt; private float _cheerT; private bool _down; private readonly Transform _loot; private readonly Mesh _crownM; private readonly Transform[] _rcup = new Transform[9]; private readonly Transform _stone; private float _stSq, _stV, _cheer; private readonly Mesh _gold; private readonly Transform _seed, _item; private Animal _giant; private float _gt; private int _kind, _crate; private readonly Mesh _cup, _juice, _straw; private readonly Material _cupM; private readonly Material[] _juiceM = new Material[FoodLook.All.Length]; private readonly List<int> _gone = new List<int>(); private readonly List<Glass> _goneG = new List<Glass>();
         public Material KnifeSharp;
 
         public Kitchen(Stage st)
@@ -31,18 +31,20 @@ namespace DevMutfak.Game
             var ink = Art.Hex("#2a2440"); var sm = new MeshMaker().Box(Art.Hex("#7f93bd"), .25f, 0, 0, 0, 2.7f, 1f, 1.5f, .24f).Box(Art.Hex("#c3d1ee"), .7f, 0, .5f, 0, 2.4f, .12f, 1.2f, .05f); foreach (int s in new[] { -1, 1 }) sm.Ball(Color.white, .7f, s * .42f, .05f, .74f, .17f, .19f, .07f).Ball(ink, .9f, s * .4f, .03f, .8f, .09f, .11f, .04f).Ball(Art.Hex("#ffa9c4"), .1f, s * .75f, -.14f, .74f, .12f, .07f, .04f, seg: 10); sm.Ring(ink, .5f, 0, -.12f, .77f, .13f, .03f, Art.Rot(0, 0, Mathf.PI), .5f, 12);
             _stone = Art.Model("bilemetasi", st.Belt, sm, 0, .75f, FruitZ); _stone.gameObject.SetActive(false); _gold = new MeshMaker().Ring(Art.Hex("#ffc93c"), 1, 0, .53f, 0, .215f, .035f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 22).Ring(Art.Hex("#ffc93c"), 1, 0, .07f, 0, .165f, .03f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 22).Ball(Art.Hex("#ffe27a"), 1, 0, .3f, .19f, .1f, .1f, .03f, seg: 10).Build("altinhalka");
             _cup = new MeshMaker().Turn(Color.white, 1, new[] { new Vector2(.155f, .02f), new Vector2(.165f, .1f), new Vector2(.2f, .5f), new Vector2(.212f, .53f) }, 20).Build("bardak"); _juice = new MeshMaker().Rod(Color.white, .8f, 0, .19f, 0, .182f, .142f, .38f, null, 18).Build("su"); _straw = new MeshMaker().Rod(Art.Hex("#3ec6ff"), .5f, .06f, .62f, 0, .025f, .025f, .46f, Art.Rot(0, 0, -.25f), 8).Ring(Color.white, .9f, 0, .53f, 0, .205f, .014f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 20).Build("pipet"); _cupM = Art.NewGlow(null, new Color(1, 1, 1, .24f));
-            for (int i = 0; i < _mob.Length; i++) { int k = i * 5 % Animal.Kinds; var m = new MeshMaker(); Color a = Art.Hex(Animal.Main[k]); m.Ball(a, .06f, 0, .38f, 0, .36f, .4f, .33f, seg: 12).Ball(a, .06f, 0, .88f, 0, .4f, .36f, .36f, seg: 12); foreach (int s in new[] { -1, 1 }) m.Ball(k == 4 ? Art.Hex("#35304a") : a, .06f, s * .24f, 1.22f, 0, .11f, k == 0 ? .26f : .14f, .08f, seg: 8).Ball(Art.Hex("#1d1216"), .9f, s * .15f, .92f, .33f, .055f, .07f, .05f, seg: 8); var t = i < 17 ? new Vector2(-2.55f - .45f * Mathf.Sin(i * .9f), 2.5f - i * .66f) : new Vector2(2.75f + .35f * Mathf.Sin(i * 1.1f), -2.9f - (i - 17) * .5f); _mob[i] = Art.Model("kuyruk", st.Root, m, t.x, 0, t.y); _mob[i].localRotation = Art.Q(0, i < 17 ? .5f : -.4f, 0); }
+            Rival = new Actor("rival", st.Root, .92f); _loot = NewGlass(0, Rival.Root, out _); _loot.localPosition = Art.V(.1f, 1.15f, .75f); _loot.localScale = Vector3.one * 1.4f; for (int i = 0; i < 9; i++) { _rcup[i] = NewGlass(8, st.Root, out _); _rcup[i].localPosition = Art.V(Stage.RivalAt.x - .5f + i % 3 * .5f, .89f + i / 3 * .3f, Stage.RivalAt.z + 1.05f); }
+            var cr = new MeshMaker().Rod(Art.Hex("#ffc93c"), 1, 0, 0, 0, .34f, .3f, .2f, null, 18); for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3; cr.Rod(Art.Hex("#ffc93c"), 1, Mathf.Cos(a) * .3f, .2f, Mathf.Sin(a) * .3f, 0, .1f, .26f, null, 8).Ball(Art.Hex(i % 2 == 0 ? "#e4473c" : "#3ec6ff"), 1, Mathf.Cos(a) * .33f, 0, Mathf.Sin(a) * .33f, .055f, seg: 8); } _crownM = cr.Build("tac");
+            for (int i = 0; i < _mob.Length; i++) { int k = i * 5 % Animal.Kinds; var m = new MeshMaker(); Color a = Art.Hex(Animal.Main[k]); m.Ball(a, .06f, 0, .38f, 0, .36f, .4f, .33f, seg: 12).Ball(a, .06f, 0, .88f, 0, .4f, .36f, .36f, seg: 12); foreach (int s in new[] { -1, 1 }) m.Ball(k == 4 ? Art.Hex("#35304a") : a, .06f, s * .24f, 1.22f, 0, .11f, k == 0 ? .26f : .14f, .08f, seg: 8).Ball(Art.Hex("#1d1216"), .9f, s * .15f, .92f, .33f, .055f, .07f, .05f, seg: 8); var t = i < 17 ? i < 3 ? new Vector2(-2.75f + .15f * i, 2.5f - i * .62f) : new Vector2(-2.3f - .5f * Mathf.Sin(i * .9f), -5.2f - (i - 3) * .55f) : new Vector2(2.75f + .35f * Mathf.Sin(i * 1.1f), -2.9f - (i - 17) * .5f); _mob[i] = Art.Model("kuyruk", st.Root, m, t.x, 0, t.y); _mob[i].localRotation = Art.Q(0, i < 17 ? .5f : -.4f, 0); }
         }
 
         public void Begin(DaySim sim, Progress p)
         {
             foreach (var c in _chunks.Values) Drop(c); _chunks.Clear(); foreach (var g in _guests.Values) Free(g); _guests.Clear(); foreach (var g in _leaving) Free(g); _leaving.Clear(); foreach (var g in _glasses.Values) Object.Destroy(g.T.gameObject); _glasses.Clear(); foreach (var f in _fly) Object.Destroy(f.T.gameObject); _fly.Clear(); _cheer = 0; Stage.Swirl = Stage.Foam = 0; Slices.Clear(); if (_giant != null) { Back(_giant); _giant = null; }
-            Sim = sim; Slow = 0; _crate = 0; Stage.SetFloor(Config.Locate(sim.Day).floor); Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
+            Sim = sim; Slow = 0; _rv = Stage.RivalAt; _down = false; _cheerT = 0; Rival.Play("Interact"); _crate = 0; Stage.SetFloor(Config.Locate(sim.Day).floor); { var (dd, ff) = Config.Locate(sim.Day); Stage.SetMood(new[] { 3, 0, 0, 0, 1, 0, 2, 1, 3, 0 }[dd % 10]); Stage.SetBuilt(p.Built(ff)); } Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
         }
         private void Drop(ChunkView c) { Object.Destroy(c.M); Object.Destroy(c.T.gameObject); }
         private Animal Take(int kind) { var l = _pool[kind]; Animal a; if (l.Count > 0) { a = l[l.Count - 1]; l.RemoveAt(l.Count - 1); a.Root.gameObject.SetActive(true); } else a = new Animal(kind, Stage.Root); a.Sad = a.Joy = a.Squash = a.SquashV = 0; a.Root.localScale = Vector3.one; return a; }
         private void Back(Animal a) { a.Root.gameObject.SetActive(false); _pool[a.Kind].Add(a); }
-        private void Free(Guest g) { if (g.Glass) Object.Destroy(g.Glass.gameObject); g.Glass = null; Back(g.A); }
+        private void Free(Guest g) { if (g.Crown) Object.Destroy(g.Crown.gameObject); g.Crown = null; if (g.Glass) Object.Destroy(g.Glass.gameObject); g.Glass = null; Back(g.A); }
         private Transform NewGlass(int food, Transform parent, out Transform juice, bool gold = false)
         {
             var t = Art.Node("bardak", parent); if (!_juiceM[food]) { _juiceM[food] = Art.NewLit(false); _juiceM[food].color = FoodLook.All[food].F2.linear; } juice = Art.Node("su", t, 0, .04f, 0); Art.Put(juice, _juice, _juiceM[food]); Art.Put(Art.Node("pipet", t), _straw, Art.Lit, false); Art.Put(Art.Node("cam", t), _cup, _cupM, false); if (gold) Art.Put(Art.Node("altin", t), _gold, Art.Lit, false); return t;
@@ -82,6 +84,12 @@ namespace DevMutfak.Game
                     break;
                 case Ev.Served: Leave(e.A, true); break;
                 case Ev.Missed: if (e.A > 0) Leave(e.A, false); break;
+                case Ev.Lead: if (_down || Sim.Thief > 0) break; if (e.A == 1) Rival.Play("Hit_A", "Interact"); else { Rival.Play("Cheer"); _cheerT = 2; } break;
+                case Ev.RivalSold: if (Random.value < .5f) Fx.Glitter(Art.V(Stage.RivalAt.x, 1.6f, Stage.RivalAt.z + .8f), 5, Art.Hex("#b08cff")); break;
+                case Ev.ThiefCame: Rival.Play("Running_A"); break;
+                case Ev.ThiefHit: _down = true; Rival.Play("Sit_Floor_Down", "Sit_Floor_Idle"); ShakeAmount = .25f; Fx.Glitter(Rival.Root.position + Vector3.up * 1.6f, 60, Art.Hex("#f8c044")); break;
+                case Ev.ThiefGone: Rival.Play("Cheer"); _cheerT = 1.6f; break;
+                case Ev.VipSip: if (_guests.TryGetValue(e.A, out var vg)) { vg.A.Kick(9); if (vg.Glass) { Object.Destroy(vg.Glass.gameObject); vg.Glass = null; } LastServed = vg.A.Root.position; Fx.Glitter(vg.A.Root.position + Vector3.up * 2, 14, Art.Hex("#f8c044")); } break;
                 case Ev.GiantCame: _giant = Take(_kind++ % Animal.Kinds); _gt = 0; break;
                 case Ev.GiantAte: if (e.B > 0) Leave(e.B, true); if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
                 case Ev.GoalReached: Fx.Confetti(); break;
@@ -111,7 +119,7 @@ namespace DevMutfak.Game
         public void Tick(float dt, float raw)
         {
             Time += dt; float real = dt; ShakeAmount = Mathf.Max(0, ShakeAmount - raw * .8f); Stage.Shake(ShakeAmount * .5f, Time); if (Sim == null) { Stage.Tick(dt, Time); return; }
-            TickFruit(dt); TickStone(dt); TickGuests(dt); TickGlasses(dt); TickGiant(dt); var s = Sim; Slices.Tick(dt, j => j >= 0 && s.Pot[Mathf.Clamp(j, 0, 2)] >= Config.PotCapacity - 1);
+            TickFruit(dt); TickStone(dt); TickGuests(dt); TickGlasses(dt); TickGiant(dt); TickRival(dt); var s = Sim; Slices.Tick(dt, j => j >= 0 && s.Pot[Mathf.Clamp(j, 0, 2)] >= Config.PotCapacity - 1);
             if (s.CrateCount != _crate) { if (s.CrateCount < _crate) Slices.FromCrate(Mathf.Min(6, _crate - s.CrateCount), s.Foods[Mathf.Max(0, s.CookSlot)], Mathf.Max(0, s.CookSlot)); _crate = s.CrateCount; Stage.ShowCrate(_crate); }
             _cheer -= dt; Stage.Foam = s.Stirring || s.Foam > 0 ? (float)s.CookProgress : 0; Stage.FoamReady = s.Foam > 0;
             Stage.Heat = Mathf.Max(s.CookSlot >= 0 && s.CookBatch > 0 ? .28f : 0, Stage.Heat - real * .7f); int j2 = s.CookSlot; if (j2 < 0) { j2 = 0; for (int i = 1; i < s.Foods.Length; i++) if (s.Pot[i] > s.Pot[j2]) j2 = i; } Stage.JuiceFood = s.Pot[j2] > .5 ? s.Foods[j2] : -1; Stage.JuiceLevel = Mathf.Lerp(Stage.JuiceLevel, Mathf.Min(1, (float)(s.Pot[j2] / Config.PotCapacity)), Mathf.Min(1, dt * 6));
@@ -149,13 +157,14 @@ namespace DevMutfak.Game
             for (int i = _fly.Count - 1; i >= 0; i--) { var f = _fly[i]; f.Age += dt / .17f; float t = Mathf.Min(1, f.Age); var to = f.G.A.Hold.position; var p = Vector3.Lerp(f.From, to, t); p.y += Mathf.Sin(t * Mathf.PI) * 1.1f; f.T.position = p; f.T.localRotation = Art.Q(0, 0, t * 6.28f); f.T.localScale = Vector3.one * 1.3f; if (t >= 1) { Object.Destroy(f.T.gameObject); _fly.RemoveAt(i); } }
             var s = Sim; foreach (var c in s.Customers)
             {
-                if (!_guests.TryGetValue(c.Id, out var g)) { _guests[c.Id] = g = new Guest { C = c, A = Take(_kind++ % Animal.Kinds) }; g.A.Root.localRotation = Art.Q(0, .35f, 0); }
+                if (!_guests.TryGetValue(c.Id, out var g)) { _guests[c.Id] = g = new Guest { C = c, A = Take(_kind++ % Animal.Kinds) }; g.A.Root.localRotation = Art.Q(0, .35f, 0); if (c.Crown) { g.A.Root.localScale = Vector3.one * 1.32f; g.Crown = Art.Node("tac", g.A.Body, 0, 1.66f, 0); Art.Put(g.Crown, _crownM, Art.Lit, false); } }
                 float w = Mathf.Clamp01((float)c.WalkIn / .47f), x = Mathf.Lerp(Stage.SpotX[c.Spot], -6.2f, w); g.A.Root.localPosition = Art.V(x, .18f + (w > 0 ? Mathf.Abs(Mathf.Sin(Time * 14)) * .22f : 0), 4.55f); g.A.Sad = Mathf.Lerp(g.A.Sad, c.Patience < Config.Patience * .4 ? 1 : 0, Mathf.Min(1, dt * 8));
                 if (c.Fill > 0 && !g.Glass) { g.Glass = NewGlass(c.Want, g.A.Hold, out g.Juice, c.Gold); g.Glass.localScale = Vector3.one * 1.3f; } if (g.Glass) SetJuice(g, (float)c.Fill); g.A.Tick(dt, Time, g.Glass);
             }
             for (int i = _leaving.Count - 1; i >= 0; i--)
             {
-                var g = _leaving[i]; if (g.Wait > 0) { g.A.Joy = 1; g.A.Tick(dt, Time, false); if ((g.Wait -= dt) > 0) continue; if (g.Glass) g.Glass.gameObject.SetActive(true); g.A.Kick(8); Fx.Splash(g.A.Hold.position + Vector3.up * .5f, 9, 1.8f, FoodLook.All[g.C.Want].F2, FoodLook.All[g.C.Want].F1); } g.Leave += dt; var p = g.A.Root.localPosition; g.A.Joy = g.Happy ? 1 : 0; g.A.Sad = g.Happy ? 0 : 1; if (g.Leave < .35f && g.Happy) p.y = .18f + Mathf.Sin(g.Leave / .35f * Mathf.PI) * .7f; else { p.x += dt * (g.Happy ? 7 : -5); p.z -= dt * 3.4f; p.y = .18f + Mathf.Abs(Mathf.Sin(Time * (g.Happy ? 13 : 8))) * (g.Happy ? .3f : .1f); } g.A.Root.localPosition = p; g.A.Tick(dt, Time, g.Glass && g.Leave < .35f); if (g.Leave > 1.6f) { Free(g); _leaving.RemoveAt(i); }
+                var g = _leaving[i]; if (g.Wait > 0) { g.A.Joy = 1; g.A.Tick(dt, Time, false); if ((g.Wait -= dt) > 0) continue; if (g.Glass) g.Glass.gameObject.SetActive(true); g.A.Kick(8); Fx.Splash(g.A.Hold.position + Vector3.up * .5f, 9, 1.8f, FoodLook.All[g.C.Want].F2, FoodLook.All[g.C.Want].F1); } g.Leave += dt; var p = g.A.Root.localPosition; g.A.Joy = g.Happy ? 1 : 0; g.A.Sad = g.Happy ? 0 : 1; if (g.Leave < .35f && g.Happy) p.y = .18f + Mathf.Sin(g.Leave / .35f * Mathf.PI) * .7f; else { if (g.Happy) { p.x += dt * 7; p.z -= dt * 3.4f; } else if (p.x > -2.9f) p.x -= dt * 6.5f; else p.z += dt * 6; // küsen, rakibe gider
+                     p.y = .18f + Mathf.Abs(Mathf.Sin(Time * (g.Happy ? 13 : 8))) * (g.Happy ? .3f : .1f); } g.A.Root.localPosition = p; g.A.Tick(dt, Time, g.Glass && g.Leave < .35f); if (g.Leave > 1.6f) { Free(g); _leaving.RemoveAt(i); }
             }
         }
 
@@ -167,6 +176,17 @@ namespace DevMutfak.Game
                 if (!_glasses.TryGetValue(g, out var v)) _glasses[g] = v = new GlassView { T = NewGlass(s.Foods[g.Food], Stage.Root, out _, g.Gold), From = PotTop, Arc = Stage.Swirl > .2f ? 3.2f : 1.4f, Fly0 = Mathf.Max(.1f, (float)g.FlyIn) };
                 var to = Stage.GlassSlot(g.Food, n[g.Food]++); float t = Mathf.Clamp01(1 - (float)g.FlyIn / v.Fly0); if (t < 1) { var p = Vector3.Lerp(v.From, to, t); p.y += Mathf.Sin(t * Mathf.PI) * v.Arc; v.T.position = p; } else v.T.position = Vector3.Lerp(v.T.position, to, Mathf.Min(1, dt * 12));
             }
+        }
+
+        /// <summary>Gün bitti: kaybeden yere oturur, kazanan sevinir.</summary>
+        public void Finish(bool won) { _down = won; _cheerT = won ? 0 : 99; if (won) Rival.Play("Sit_Floor_Down", "Sit_Floor_Idle"); else Rival.Play("Cheer"); if (won) foreach (var g in _guests.Values) g.A.Kick(8); _cheer = won ? 3 : 0; }
+        public Vector3 RivalHead => Rival.Root.position + Vector3.up * 2.6f;
+        public bool ThiefAt(Vector2 s, float unit) { if (Sim.Thief <= 0) return false; var p = Stage.Cam.WorldToScreenPoint(Rival.Root.position + Vector3.up * 1.1f); return Mathf.Abs(s.x - p.x) < 52 * unit && Mathf.Abs(s.y - p.y) < 78 * unit; }
+        private void TickRival(float dt)
+        {
+            var s = Sim; Vector3 h = Stage.RivalAt, a = new Vector3(-2.75f, 0, 3.15f), b = new Vector3(1.35f, 0, 3.3f), was = _rv; float yaw = .45f; bool walk = false; if (s.Thief > 0) { float u = (float)(s.Thief <= 1 ? s.Thief : 2 - s.Thief); _rv = u < .55f ? Vector3.Lerp(h, a, u / .55f) : Vector3.Lerp(a, b, (u - .55f) / .45f); walk = true; }
+            else if (_down) { if (s.RivalStun <= 0 && !s.Over) { _down = false; Rival.Play("Running_A"); } } else if ((_rv - h).magnitude > .1f) { var to = _rv.x > -2.6f ? new Vector3(-2.75f, 0, 3.15f) : h; var dv = to - _rv; float ln = dv.magnitude; _rv += ln > dt * 5 ? dv * (dt * 5 / ln) : dv; walk = true; if ((_rv - h).magnitude <= .1f && _cheerT <= 0) Rival.Play("Interact"); }
+            if (walk && (_rv - was).sqrMagnitude > 1e-7f) yaw = Mathf.Atan2(_rv.x - was.x, _rv.z - was.z); Rival.Root.localPosition = Art.V(_rv.x, 0, _rv.z); Rival.Root.localRotation = Quaternion.Slerp(Rival.Root.localRotation, Art.Q(0, yaw, 0), Mathf.Min(1, dt * 12)); if (_cheerT > 0 && (_cheerT -= dt) <= 0 && !walk) Rival.Play("Interact"); Rival.Tick(dt); _loot.gameObject.SetActive(s.Thief > 0 && s.ThiefHolds); for (int i = 0; i < 9; i++) _rcup[i].gameObject.SetActive(i < s.Rival % 10);
         }
 
         private void TickGiant(float dt)

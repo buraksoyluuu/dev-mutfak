@@ -8,7 +8,7 @@ namespace DevMutfak.Game
     public sealed class Stage
     {
         public readonly Camera Cam; public readonly Transform Root, Belt, Pot, Counter, Side; public readonly float BeltLength; public Vector3 PotMouth { get; private set; } // bant uzayında (sağ el)
-        public float PotSize { get; private set; } = 1; public float PotKick, Heat, Swirl, Foam; public bool FoamReady; public int JuiceFood = -1; public float JuiceLevel;
+        public float PotSize { get; private set; } = 1; public Sparks IslandFx; public bool Away; private readonly Transform[] _far = new Transform[3]; private Transform _farWheel; public static readonly Vector3 RivalAt = new Vector3(-2.62f, 0, -2.3f); public float PotKick, Heat, Swirl, Foam; public bool FoamReady; public int JuiceFood = -1; public float JuiceLevel;
         public static readonly float[] SpotX = { .95f, -.55f, -2.05f }; public static readonly Vector3 PotAt = new Vector3(-.35f, 0, 1.05f), CrateTop = new Vector3(2.5f, 1.4f, -1.2f);
         private static readonly string[] Tier = { "#5b4bb0", "#12857f", "#c9562a", "#b8386a", "#2b56b0", "#c9922a" };
         private static readonly string[][] Themes = { new[] { "#1597b0", "#f6d59a", "#8ee6d3", "#27bcc4", "#0f86a8", "#ffe2b0" }, new[] { "#2c6f63", "#a9c77a", "#9cc9a0", "#3f9184", "#1d5a58", "#ffeab8" }, new[] { "#4f86ad", "#f7fbff", "#c4e6f0", "#6fb0cf", "#34698f", "#f2f0ff" } };
@@ -57,8 +57,14 @@ namespace DevMutfak.Game
             foreach (int s in new[] { -1, 1 }) o.Ball(Color.white, .7f, s * .24f, 1.84f, .5f, .17f, .2f, .12f).Ball(ink, .9f, s * .23f, 1.83f, .6f, .09f, .12f, .06f).Ball(Color.white, 0, s * .23f + .03f, 1.88f, .65f, .03f, seg: 8).Ball(Art.Hex("#ff5a95"), .2f, s * .43f, 1.62f, .42f, .1f, .06f, .05f, seg: 10);
             o.Ring(ink, .5f, 0, 1.62f, .57f, .12f, .03f, Art.Rot(0, 0, Mathf.PI), .5f, 12).Rod(Color.white, .2f, 0, 2.56f, 0, .36f, .33f, .26f); foreach (var h in new[] { new Vector2(-.22f, 0), new Vector2(.22f, 0), new Vector2(0, .18f), new Vector2(0, -.18f) }) o.Ball(Color.white, .15f, h.x, 2.75f, h.y, .27f, .22f, .27f, seg: 12); Art.Model("ahtapot", _oct, o);
             for (int i = 0; i < 8; i++) { int s = i % 2 == 1 ? 1 : -1, k = i / 2; var am = new MeshMaker(); for (int j = 0; j < 7; j++) { float t = j / 6f; am.Ball(pk, .4f, s * (.1f + t * .62f), -.05f + Mathf.Sin(t * 2.6f) * .24f + k * .1f, .12f + t * (.5f - k * .16f), .17f - .075f * t, seg: 10); } _oarm.Add(Art.Model("kol", _oct, am, s * .38f, 1.42f - k * .05f, .12f - k * .12f)); }
+            // rakibin tezgâhı ve uzaktan görünen kurulu parçalar
+            var rs = Art.Node("RakipTezgah", Root, RivalAt.x + .05f, 0, RivalAt.z + 1.05f); Art.Contact(rs, 0, .02f, 0, 2f, 1.4f); var rm = new MeshMaker().Box(Art.Hex("#7a4b2a"), .2f, 0, .4f, 0, 1.45f, .8f, .6f, .06f).Box(Art.Hex("#efe3ff"), .4f, 0, .84f, 0, 1.6f, .1f, .75f, .04f); for (int i = 0; i < 6; i++) rm.Box(Art.Hex(i % 2 == 0 ? "#6b3fd1" : "#efe3ff"), .15f, -.625f + i * .25f, .68f, .34f, .25f, .28f, .05f, .02f); Art.Model("tezgah", rs, rm);
+            _far[0] = Art.Node("tekneuzak", Root, -3.7f, 0, -13); Island.Boat(_far[0]); _far[1] = Art.Node("feneruzak", Root, 4.1f, -.2f, -11.5f); Island.Lighthouse(_far[1]); _far[2] = Art.Node("dolapuzak", Root, -4.4f, 0, -9.2f); _farWheel = Island.Wheel(_far[2]); SetBuilt(0);
             Fit(); SetFloor(0);
         }
+        public void SetBuilt(int n) { for (int i = 0; i < 3; i++) _far[i].gameObject.SetActive(n >= 8 + i); }
+        /// <summary>Günün ışığı: öğle, gün batımı, pembe sabah, mehtap.</summary>
+        public void SetMood(int m) { if (m == 0) return; string[] c = m == 1 ? new[] { "#ffb877", "#c4677a", "#ffcf9e", "#e58a78", "#8b5089" } : m == 2 ? new[] { "#ffd9ea", "#8fa8e0", "#e3dcff", "#a9b8f0", "#7a86cc" } : new[] { "#b9c8ff", "#26356e", "#7fa2e8", "#3f5fae", "#26356e" }; _sun.color = Art.Hex(c[0]).linear; Cam.backgroundColor = Art.Hex(c[1]); _sea.SetColor("_Sh", Art.Hex(c[2]).linear); _sea.SetColor("_Md", Art.Hex(c[3]).linear); _sea.SetColor("_Dp", Art.Hex(c[4]).linear); }
 
         private static Vector2[] Curve(Vector2[] p, int n)
         {
@@ -109,7 +115,7 @@ namespace DevMutfak.Game
             float[] g = { -4.7f, -3.4f, 1.1f, -4.9f, -2.9f, .8f, -4.6f, .9f, 1.2f, -4.9f, 1.4f, .9f, 4.7f, -1.4f, 1.1f, 4.4f, -1, .8f, 4.9f, .2f, 1, -3.1f, -7.4f, 1, 3.6f, -7, 1.2f, -4.3f, 2, .7f, -5, 7.4f, 1.2f, 4.9f, 7.2f, 1.2f }; string[] gc = { "#7ea34c", "#9ab65a", "#6a9244" }; for (int i = 0; i < g.Length; i += 3) Tuft(m, g[i], g[i + 1], g[i + 2], gc[i / 3 % 3]);
             void Star(float x, float z, float s, string c) { for (int i = 0; i < 5; i++) { float a = i / 5f * Mathf.PI * 2; m.Ball(Art.Hex(c), .1f, x + Mathf.Cos(a) * .42f * s, .05f, z + Mathf.Sin(a) * .42f * s, .46f * s, .13f * s, .17f * s, Art.Rot(0, -a, 0), 8); } } Star(3.55f, -1.9f, .55f, "#e0704a"); Star(-3.3f, .5f, .42f, "#e8a13d");
             foreach (var s in new[] { new Vector2(-2.9f, -.4f), new Vector2(3.2f, .35f), new Vector2(-3.6f, 1.6f), new Vector2(-2.7f, -4.6f) }) m.Ball(Art.Hex("#f5e0d0"), .4f, s.x, .02f, s.y, .15f, .08f, .12f, seg: 10);
-            Art.Model("kumsal", t, m, mat: Art.LitTwoSided); Palm(t, -4.2f, -5.4f, 4.3f, 1.05f, 0); Palm(t, 4.3f, -3.4f, 3.6f, .92f, 2.6f); Palm(t, -4.35f, -.9f, 2.7f, .78f, .4f);
+            Art.Model("kumsal", t, m, mat: Art.LitTwoSided); Palm(t, -4.2f, -5.4f, 4.3f, 1.05f, 0); Palm(t, 4.3f, -3.4f, 3.6f, .92f, 2.6f); Palm(t, -5.3f, -3.4f, 3.2f, .8f, .4f);
         }
         private void Palm(Transform t, float x, float z, float h, float s, float ry)
         {
@@ -168,12 +174,14 @@ namespace DevMutfak.Game
 
         public void Fit()
         {
-            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
+            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 3.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
         }
-        public void Shake(float s, float time) { Cam.transform.position = Art.V(Mathf.Sin(time * 71) * s, 14.5f + Mathf.Sin(time * 93) * s, 14); }
+        public void Look(bool away) { Away = away; Fit(); }
+        public void Shake(float s, float time) { if (Away) return; Cam.transform.position = Art.V(Mathf.Sin(time * 71) * s, 14.5f + Mathf.Sin(time * 93) * s, 14); }
 
         public void Tick(float dt, float time)
         {
+            if (_far[2].gameObject.activeSelf) _farWheel.localRotation = Art.Q(0, 0, time * .3f);
             for (int i = 0; i < _palms.Count; i++) _palms[i].localRotation = Art.Q(Mathf.Cos(time * .8f + i) * .03f, 0, Mathf.Sin(time * 1.1f + i) * .035f);
             _slat = (_slat + dt * 2.7f) % (BeltLength / _slats.Count); for (int i = 0; i < _slats.Count; i++) _slats[i].localPosition = Art.V(0, .012f, i * BeltLength / _slats.Count + _slat);
             PotKick += (-220 * _potSq - 11 * PotKick) * dt; _potSq += PotKick * dt; float q = Mathf.Clamp(_potSq, -.25f, .25f), bo = Heat * Mathf.Sin(time * 26) * .012f; Pot.localScale = new Vector3((1 - q * .5f - bo) * PotSize, (1 + q + bo) * PotSize, (1 - q * .5f - bo) * PotSize);

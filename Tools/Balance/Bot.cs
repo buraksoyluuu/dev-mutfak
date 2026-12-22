@@ -27,7 +27,7 @@ namespace DevMutfak.Balance
     {
         public static void PlayDay(DaySim d, Player b, Rng r, Progress p)
         {
-            double act = 0, cut = 0, tool = 0; bool stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
+            double act = 0, cut = 0, tool = 0; bool thiefSeen = false, stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
             while (!d.Over)
             {
                 d.Step(dt); act += dt; cut += dt; tool += dt;
@@ -46,6 +46,7 @@ namespace DevMutfak.Balance
                         d.CallFood(best);
                     }
                 }
+                if (d.Thief > .45 && !thiefSeen) { thiefSeen = true; if (r.Next() < b.Tap) d.HitThief(); } if (d.Thief <= 0) thiefSeen = false;
                 if (d.FeastReady && d.Customers.Count + d.Queue.Count >= b.FeastAt) d.UseFeast();
                 if (tool > 2.6 && d.Customers.Count + d.Queue.Count > 5) { tool = 0; if (!d.UseTool(Tool.Rage)) d.UseTool(Tool.Bell); }
                 if (stir) { d.StirPot(dt * (b.Act < .4 ? 1.6 : 1)); if (d.Foam > 0) { stir = false; if (gold) d.EndStir(); act = 0; } else if (d.CookBatch < 1 || !d.Stirring) { stir = false; d.EndStir(); act = 0; } else if (++held > 90) { stir = false; d.EndStir(); } continue; }
@@ -76,7 +77,7 @@ namespace DevMutfak.Balance
                 while (run.Tries < maxTries)
                 {
                     int day, front = p.Front(f); var low = Low();
-                    if (p.BossWon(f)) { if (p.StarSum(f) >= Config.ExitGate(f) || low.Count == 0) { run.Done = p.StarSum(f) >= Config.ExitGate(f); break; } day = low[0]; }
+                    if (p.BossWon(f)) { if (true) { run.Done = true; break; } }
                     else if (p.CanPlay(f, front)) { if (ff >= 2 && low.Count > 0) { day = low[0]; ff = 0; } else day = front; }
                     else { if (low.Count == 0) break; day = low[0]; }
                     int before = p.Stars[f][day - 1]; if (b.Rich) p.Coins = 1000000000;
