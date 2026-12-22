@@ -46,7 +46,7 @@ namespace DevMutfak.Core
         public int Built(int f) { int n = 0; while (n < Config.Builds && StarSum(f) >= Config.BuildStars(f, n)) n++; return n; }
         public int NextBuildIn(int f) { int n = Built(f); return n >= Config.Builds ? 0 : Config.BuildStars(f, n) - StarSum(f); }
         public int FriendCount(int f) { int w = Stars[f].Count(x => x > 0), n = 0; while (n < Config.Friends && w >= Config.FriendDay(f, n)) n++; return n; }
-        public int[] ShownBuilds = new int[Config.Floors.Length], ShownFriends = new int[Config.Floors.Length]; public bool RivalFlag; public double Skill = 1; public int Best; public string Styles = ""; // yapıların seçilen rengi: her kat ve parça için bir karakter
+        public int[] ShownBuilds = new int[Config.Floors.Length], ShownFriends = new int[Config.Floors.Length]; public bool RivalFlag; public double Skill = 1; public int[] League = new int[Config.LeagueSize]; public int Best; public string Styles = ""; // yapıların seçilen rengi: her kat ve parça için bir karakter
         public int Style(int f, int i) { int k = f * Config.Builds + i; return k < Styles.Length ? Styles[k] - '0' : 0; }
         public void SetStyle(int f, int i, int v) { int k = f * Config.Builds + i; Styles = Styles.PadRight(k + 1, '0'); Styles = Styles.Substring(0, k) + v + Styles.Substring(k + 1); }
 
@@ -89,7 +89,8 @@ namespace DevMutfak.Core
         {
             var (d, f) = Config.Locate(r.Day); int old = Stars[f][d - 1];
             r.FirstWin = r.Won && old == 0; if (r.Stars > old) Stars[f][d - 1] = r.Stars;
-            Coins += r.CrateCoins + r.AlbumCoins; LastEarn = r.Total; RivalFlag = !r.Won; if (r.Day > 1) Skill = Math.Max(.45, Math.Min(2.6, Skill * (r.Won ? Math.Min(1.5, Math.Pow(Math.Max(1, r.Score) / (double)Math.Max(1, r.Rival), .42)) : .72))); r.Record = r.Won && Best > 0 && r.Score > Best; Best = Math.Max(Best, r.Score); Tag = r.Missed > 1 ? r.Bottleneck : null;
+            Coins += r.CrateCoins + r.AlbumCoins; LastEarn = r.Total; RivalFlag = !r.Won; { var foe = (int)Config.FoeOf(r.Day) + 1; League[0] += r.Won ? 3 : 0; League[foe] += r.Won ? 1 : 3; var lr = new Rng((ulong)(r.Day * 31 + League[0])); for (int i = 1; i < League.Length; i++) if (i != foe) League[i] += lr.Index(2) == 0 ? 3 : lr.Index(3); }
+            Skill = Math.Max(.45, Math.Min(2.6, Skill * (r.Won ? Math.Min(1.5, Math.Pow(Math.Max(1, r.Score) / (double)Math.Max(1, r.Rival), .42)) : .72))); r.Record = r.Won && Best > 0 && r.Score > Best; Best = Math.Max(Best, r.Score); Tag = r.Missed > 1 ? r.Bottleneck : null;
             if (old == 0) Streak = r.Won ? Streak + 1 : 0;
             if (r.Won)
             {
@@ -107,7 +108,7 @@ namespace DevMutfak.Core
             ["streak"] = Streak, ["giants"] = Giants, ["secrets"] = Secrets, ["album"] = Album, ["last"] = LastEarn, ["exS"] = ExtraShown, ["exT"] = ExtraTaken, ["age"] = Age == null ? -1 : (int)Age,
             ["feast"] = Feast, ["seen"] = SeenUnix, ["adDay"] = AdDay, ["adCount"] = AdCount, ["tag"] = Tag == null ? -1 : (int)Tag,
             ["stars"] = Stars.Select(a => (object)string.Concat(a)).ToList(), ["levels"] = Levels.Select(a => (object)a.Select(x => (object)x).ToList()).ToList(),
-            ["tills"] = Tills.Select(x => (object)x).ToList(), ["shB"] = ShownBuilds.Select(x => (object)x).ToList(), ["shF"] = ShownFriends.Select(x => (object)x).ToList(), ["flag"] = RivalFlag ? 1 : 0, ["best"] = Best, ["skill"] = (int)(Skill * 1000), ["styles"] = Styles, ["tools"] = Tools.Select(x => (object)x).ToList(), ["taught"] = Taught.OrderBy(x => x).Select(x => (object)x).ToList(),
+            ["tills"] = Tills.Select(x => (object)x).ToList(), ["shB"] = ShownBuilds.Select(x => (object)x).ToList(), ["shF"] = ShownFriends.Select(x => (object)x).ToList(), ["flag"] = RivalFlag ? 1 : 0, ["best"] = Best, ["league"] = League.Select(x => (object)x).ToList(), ["skill"] = (int)(Skill * 1000), ["styles"] = Styles, ["tools"] = Tools.Select(x => (object)x).ToList(), ["taught"] = Taught.OrderBy(x => x).Select(x => (object)x).ToList(),
         };
 
         public static Progress FromJson(Dictionary<string, object> j)
@@ -123,7 +124,7 @@ namespace DevMutfak.Core
             var st = A("stars"); for (int f = 0; f < p.Stars.Length && f < st.Count; f++) { var s = st[f] as string ?? ""; for (int i = 0; i < p.Stars[f].Length && i < s.Length; i++) p.Stars[f][i] = Math.Max(0, Math.Min(3, s[i] - '0')); }
             var lv = A("levels"); for (int f = 0; f < p.Levels.Length && f < lv.Count; f++) if (lv[f] is List<object> l) for (int i = 0; i < 3 && i < l.Count; i++) p.Levels[f][i] = Math.Max(0, Math.Min(Config.Floors[f].MaxLevel, Convert.ToInt32(l[i])));
             var tl = A("tills"); for (int i = 0; i < p.Tills.Length && i < tl.Count; i++) p.Tills[i] = Convert.ToInt32(tl[i]);
-            var sb = A("shB"); for (int i = 0; i < p.ShownBuilds.Length && i < sb.Count; i++) p.ShownBuilds[i] = Convert.ToInt32(sb[i]); var sf = A("shF"); for (int i = 0; i < p.ShownFriends.Length && i < sf.Count; i++) p.ShownFriends[i] = Convert.ToInt32(sf[i]); p.RivalFlag = N("flag") > 0; p.Best = (int)N("best"); p.Skill = j.ContainsKey("skill") ? N("skill") / 1000.0 : 1; p.Styles = j.TryGetValue("styles", out var sy) ? sy as string ?? "" : "";
+            var sb = A("shB"); for (int i = 0; i < p.ShownBuilds.Length && i < sb.Count; i++) p.ShownBuilds[i] = Convert.ToInt32(sb[i]); var sf = A("shF"); for (int i = 0; i < p.ShownFriends.Length && i < sf.Count; i++) p.ShownFriends[i] = Convert.ToInt32(sf[i]); p.RivalFlag = N("flag") > 0; p.Best = (int)N("best"); var lg = A("league"); for (int i = 0; i < p.League.Length && i < lg.Count; i++) p.League[i] = Convert.ToInt32(lg[i]); p.Skill = j.ContainsKey("skill") ? N("skill") / 1000.0 : 1; p.Styles = j.TryGetValue("styles", out var sy) ? sy as string ?? "" : "";
             var to = A("tools"); for (int i = 0; i < p.Tools.Length && i < to.Count; i++) p.Tools[i] = Convert.ToInt32(to[i]);
             foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s);
             return p;

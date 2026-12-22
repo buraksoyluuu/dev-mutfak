@@ -117,7 +117,7 @@ namespace DevMutfak.Core
         }
 
         // Rakip aşçı: kendi hızıyla satar, küsen her müşterinin yarısı ona gider. Fark açılınca biraz yavaşlar ya da hızlanır (yarış son ana kadar sürsün).
-        public static double RivalPace(int abs, AgeBand a) => (a == AgeBand.Under13 ? .78 : .9) * (abs == 1 ? .8 : abs == 2 ? .95 : 1); public static double RivalSteal(AgeBand a) => a == AgeBand.Under13 ? .22 : .5;
+        public static double RivalPace(int abs, AgeBand a) => (a == AgeBand.Under13 ? .78 : .9) * (abs == 1 ? 1 : abs == 2 ? 1.1 : 1); public static double RivalSteal(AgeBand a) => a == AgeBand.Under13 ? .22 : .5;
         public const double RivalStun = 4, BandFast = 1.2; public const int BandLead = 4; public static double BandSlow(AgeBand a) => a == AgeBand.Under13 ? .3 : .55;
         /// <summary>Rakip, öndeki oyuncuya bu kadar bardak kalana dek hızlanarak yetişir; geçmesi için oyuncunun yavaşlaması gerekir.</summary>
         public static double ChaseGap(AgeBand a) => a == AgeBand.Under13 ? 9 : 10;
@@ -125,10 +125,11 @@ namespace DevMutfak.Core
         public static Foe FoeOf(int abs) { if (MissionOf(abs) == Mission.Boss) return Foe.Chef; if (MissionOf(abs) == Mission.Golden) return Foe.Chef; if (MissionOf(abs) == Mission.Thief) return Foe.Pirate; switch (Locate(abs).day % 5) { case 3: case 1: return abs < 3 ? Foe.Chef : Foe.Mage; case 0: case 2: return abs < 3 ? Foe.Chef : Foe.Knight; default: return Foe.Mage; } }
         /// <summary>Deplasman: ilk katta da gün gün başka mekân (0 sahil, 1 orman, 2 kar).</summary>
         public static int VenueOf(int abs) { var (d, f) = Locate(abs); return (f + (d % 10 == 4 || d % 10 == 5 ? 1 : d % 10 == 7 || d % 10 == 8 ? 2 : 0)) % 3; }
+        public const double Star3Lead = 1.2; public const int LeagueSize = 6; // lig: biz, dört rakip, ahtapot
         public const int PerkDay = 2; public const double PerkBig = 1.4, PerkFinal = 20, PerkGiantAt = .4;
         public static (Perk, Perk) PerksOf(int abs, int salt) { int k = abs * 2 + salt, a = k % 6, b = (k + 1 + abs / 3 % 2 * 2) % 6; return ((Perk)(a + 1), (Perk)(b + 1)); }
         /// <summary>Rakibin günlük formu: kimi gün zayıf, kimi gün çok iyi; fark ustalıkla açılır.</summary>
-        public const double FormLow = .78, FormHigh = 1.14, ChaseRate = .1;
+        public const double FormLow = .74, FormHigh = 1.1, ChaseRate = .1;
         public const double SurgeSeconds = 5, FinalSeconds = 10; public static double SurgeOver(AgeBand a) => a == AgeBand.Under13 ? 1.8 : 2.2; public const double SurgeMax = 2.4, ShockSeconds = 2.5;
         // Huylu meyveler: zırhlı iki darbede açılır, bombaya dokunulmaz, pinyata vurdukça jeton döker
         public const int ArmorHits = 2, PinataHits = 8; public const double BombSeconds = 2.3, PinataSeconds = 5, BoomPause = 1.4;
