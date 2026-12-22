@@ -293,7 +293,8 @@ namespace DevMutfak.Core
         {
             int f = Foods[_r.Index(Foods.Length)];
             if (f == prev && Foods.Length > 1 && _r.Next() < .6) f = Foods[(Array.IndexOf(Foods, f) + 1) % Foods.Length];
-            if (Foods.Length > 1 && _r.Next() < Config.AutoPick)
+            bool stuck = Foods.Any(q => Customers.Count(c => c.Want == q) >= 2 && Pot[Slot(q)] < Config.PerGlass && !Glasses.Any(g => Foods[g.Food] == q)); // iki misafir aynı şeyi bekliyor ve hiç yok: sıradaki kesin o
+            if (Foods.Length > 1 && (_r.Next() < Config.AutoPick || stuck))
             {
                 double b = 0; for (int j = 0; j < Foods.Length; j++)
                 {
