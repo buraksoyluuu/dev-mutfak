@@ -1,0 +1,18 @@
+# GitHub boş Mac bulamayınca testflight işi hiç başlamadan düşüyor. Yalnız bu durumda işi yeniden başlatır (en çok 5 deneme).
+name: Mac retry
+on:
+  workflow_run:
+    workflows: ["Beta build"]
+    types: [completed]
+permissions: { actions: write }
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5 && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}" }
+        run: |
+          j=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" --jq '.jobs[]|select(.name=="testflight" and .conclusion=="cancelled" and (.steps|length)==0)|.id')
+          [ -n "$j" ] || { echo "Mac kaynaklı değil, dokunma"; exit 0; }
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$j/rerun"
