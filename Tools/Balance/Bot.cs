@@ -28,6 +28,7 @@ namespace DevMutfak.Balance
         public static void PlayDay(DaySim d, Player b, Rng r, Progress p)
         {
             double act = 0, cut = 0, tool = 0; bool thiefSeen = false, stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
+            if (d.Day >= Config.PerkDay) { var pk = Config.PerksOf(d.Day, 0); d.Perk = r.Next() < .5 ? pk.Item1 : pk.Item2; }
             while (!d.Over)
             {
                 d.Step(dt); act += dt; cut += dt; tool += dt;

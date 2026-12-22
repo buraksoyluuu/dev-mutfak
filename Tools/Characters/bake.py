@@ -5,7 +5,7 @@ kullanım: bake.py <Characters/gltf klasörü> <çıktı klasörü>"""
 import json, struct, sys, io, os
 import numpy as np
 from PIL import Image
-SRC, OUT = sys.argv[1], sys.argv[2]; FPS = 12
+SRC, OUT = sys.argv[1], sys.argv[2]; FPS = int(os.environ.get('FPS', 12))
 def load(p):
     b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); return j, b[28 + n:]
 CT = {5120: 'i1', 5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
@@ -85,3 +85,8 @@ if __name__ == '__main__':
     W = {'1H_Axe_Offhand', 'Barbarian_Round_Shield', '1H_Axe', '2H_Axe', 'Mug', 'Barbarian_Hat', 'Barbarian_Cape'}; R = {'Knife_Offhand', '1H_Crossbow', '2H_Crossbow', 'Knife', 'Throwable', 'Rogue_Cape'}
     bake('Barbarian.glb', 'rival.bytes', W, rival, hat + mus, [('Idle', 1, 1), ('Interact', 1, 1.1), ('Cheer', 1, 1.1), ('Hit_A', 0, 1), ('Sit_Floor_Down', 0, 1.2), ('Sit_Floor_Idle', 1, 1), ('Running_A', 1, 1), ('Throw', 0, 1)])
     bake('Rogue.glb', 'hero.bytes', R, hero, straw, [('Idle', 1, 1), ('Cheer', 1, 1.1), ('Hit_A', 0, 1), ('Sit_Floor_Down', 0, 1.2), ('Sit_Floor_Idle', 1, 1), ('Jump_Full_Short', 1, 1), ('Walking_A', 1, 1), ('Interact', 1, 1)])
+    V = [('Idle', 1, 1), ('Interact', 1, 1.1), ('Cheer', 1, 1.1), ('Hit_A', 0, 1), ('Sit_Floor_Down', 0, 1.2), ('Sit_Floor_Idle', 1, 1), ('Running_A', 1, 1)]; keep = lambda n, c, p: c
+    if FPS == 8:
+        bake('Mage.glb', 'mage.bytes', {'Spellbook', 'Spellbook_open', '1H_Wand', 'Mage_Cape'}, keep, [], V + [('Spellcast_Raise', 0, 1)])
+        bake('Knight.glb', 'knight.bytes', {'1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Round_Shield', 'Spike_Shield', '1H_Sword', '2H_Sword', 'Knight_Cape'}, keep, [], V + [('Throw', 0, 1)])
+        bake('Rogue_Hooded.glb', 'pirate.bytes', R, keep, [], V)

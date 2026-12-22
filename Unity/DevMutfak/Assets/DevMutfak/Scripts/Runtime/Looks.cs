@@ -42,6 +42,17 @@ namespace DevMutfak.Game
         }
     }
 
+    /// <summary>Rakiplerin ve güç kartlarının görünen yüzü.</summary>
+    public static class Cards
+    {
+        public static readonly string[] Model = { "rival", "mage", "knight", "pirate" };
+        public static string Name(DevMutfak.Core.Foe f) => new[] { L.T("Bıyık Usta", "Chef Stache"), L.T("Sihirbaz Mor", "Violet the Mage"), L.T("Şövalye Teneke", "Sir Tin"), L.T("Kapkaç", "Swipe") }[(int)f];
+        public static string Trick(DevMutfak.Core.Foe f) => new[] { L.T("Ara ara coşar", "Goes on hot streaks"), L.T("Meyveyi zırha çevirir", "Armors your fruit"), L.T("Bomba yollar", "Sends bombs"), L.T("Bardağını çalar", "Steals your cups") }[(int)f];
+        public static (string icon, string name, string text) Of(DevMutfak.Core.Perk p) { switch (p) { case DevMutfak.Core.Perk.Big: return ("food0", L.T("Dev meyve", "Giant fruit"), L.T("Her meyveden 1,4 kat su", "1.4x juice from fruit")); case DevMutfak.Core.Perk.Gold: return ("star", L.T("Altın kazan", "Golden pot"), L.T("Her 3. pişirme altın bardak", "Every 3rd batch is golden")); case DevMutfak.Core.Perk.Calm: return ("serve", L.T("Sakin misafir", "Calm guests"), L.T("Misafirler çok daha uzun bekler", "Guests wait much longer")); case DevMutfak.Core.Perk.Sharp: return ("knife", L.T("Körelmez bıçak", "Ever-sharp"), L.T("Bugün bıçağın hiç körelmez", "Your knife never dulls")); case DevMutfak.Core.Perk.Final: return ("rage", L.T("Uzun final", "Long finale"), L.T("x2 bardak son 20 saniye", "x2 cups for the last 20 s")); default: return ("bell", L.T("Dev dost", "Giant friend"), L.T("Gün ortasında dev gelir", "A giant drops by midday")); } }
+        // bıçak kademeleri: gözle görülür
+        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static Color BladeColor(int l) => Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
+    }
+
     /// <summary>İki dilli kısa metin. Tam yerelleştirme akşam ekranıyla gelecek.</summary>
     public static class L
     {

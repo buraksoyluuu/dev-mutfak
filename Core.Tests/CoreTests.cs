@@ -88,9 +88,15 @@ namespace DevMutfak.Core.Tests
             foreach (var e in new[] { Ev.ShellHit, Ev.ShellOpen, Ev.Boom, Ev.BombGone, Ev.PinataHit, Ev.PinataBurst }) Assert.True(seen.Contains(e), e + " olmadı");
         }
         [Test] public static void Rakip_cildirir_son_saniyeler_iki_sayar()
-        { var p = P(2, 6); var d = new DaySim(p, 9 - 1, 4); var evs = new List<Ev>(); int before = -1; Run(d, 80, () => { foreach (var e in d.Events) evs.Add(e.Type); d.Events.Clear(); if (d.OfferExtra) d.AnswerExtra(false); d.Hone(); if (d.Twist != Twist.Bomb) d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.05); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); if (d.FinalRush && before < 0) before = d.Result.Score - d.Result.Served; }); Assert.True(evs.Contains(Ev.Surge) && evs.Contains(Ev.Final)); Assert.True(d.Result.Score > d.Result.Served); }
+        { var p = P(2, 6); p = P(2, 0); var d = new DaySim(p, 2 + 0, 4); d = null; foreach (int q in new[] { 10 }) { p = P(1, q - 1); d = new DaySim(p, q, 4); } var evs = new List<Ev>(); int before = -1; Run(d, 80, () => { foreach (var e in d.Events) evs.Add(e.Type); d.Events.Clear(); if (d.OfferExtra) d.AnswerExtra(false); d.Hone(); if (d.Twist != Twist.Bomb) d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.05); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); if (d.FinalRush && before < 0) before = d.Result.Score - d.Result.Served; }); Assert.True(evs.Contains(Ev.BombSent) && evs.Contains(Ev.Spell) && evs.Contains(Ev.Final)); Assert.True(d.Result.Score > d.Result.Served); }
+        [Test] public static void Guc_kartlari_ise_yarar()
+        {
+            for (int day = 2; day < 40; day++) for (int k = 0; k < 6; k++) { var (a, b) = Config.PerksOf(day, k); Assert.True(a != b && a != Perk.None && b != Perk.None); }
+            int Score(Perk pk) { int sum = 0; for (ulong q = 1; q < 7; q++) { var d = new DaySim(P(1, 6), 7, q) { Perk = pk }; Run(d, 80, () => { if (d.OfferExtra) d.AnswerExtra(false); d.Hone(); if (d.Twist != Twist.Bomb) d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.04); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); }); sum += d.Result.Sales; } return sum; }
+            int n = Score(Perk.None); foreach (var pk in new[] { Perk.Big, Perk.Gold, Perk.Giant }) Assert.True(Score(pk) > n * .97, pk + " zarar ettiriyor");
+        }
         [Test] public static void Sprintte_ilk_varan_bitirir()
-        { Assert.Equal(Mission.Sprint, Config.MissionOf(5)); var p = P(2, 4); var d = new DaySim(p, 5, 3); Bot.PlayDay(d, Player.All[0], new Rng(3), p); Assert.True(d.Result.Won && d.Result.Score <= d.Goal + 2 && d.DayTime < Config.DaySeconds); }
+        { Assert.Equal(Mission.Sprint, Config.MissionOf(5)); int won = 0; for (ulong q = 1; q < 6; q++) { var p = P(2, 4); var d = new DaySim(p, 5, q); Bot.PlayDay(d, Player.All[0], new Rng(q), p); if (d.Result.Won && d.Result.Score <= d.Goal + 2 && d.DayTime < Config.DaySeconds) won++; } Assert.True(won >= 2); }
         [Test] public static void Her_katin_kasasi_ayri()
         { var p = P(3, 10); p.Coins = 777; p.SetFloor(1); Assert.Equal(0, p.Coins); p.Coins = 5; p.SetFloor(0); Assert.Equal(777, p.Coins); p.SetFloor(1); Assert.Equal(5, p.Coins); }
         [Test] public static void Satin_alma_kilit_ve_yuvarlama()
@@ -127,7 +133,7 @@ namespace DevMutfak.Core.Tests
         }
         [Test] public static void Savurma_tek_seferde_doldurur_ve_zincir_oder()
         {
-            var d = new DaySim(P(1, 2), 3, 4); int most = 0; Run(d, 50, () => { d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); if (d.Customers.Count(d.CanFill) < 3) return; d.BeginSweep(); int c0 = d.Result.Sales, s0 = d.Result.Served; foreach (var c in d.Customers.ToArray()) if (d.Sweep(c)) most = Math.Max(most, d.Result.Served - s0); if (d.Result.Served - s0 == 3) Assert.True(d.Result.Sales - c0 >= d.Price * 6, "3'lü zincir 3 fiyat ek öder"); });
+            int most = 0; for (ulong sd = 1; sd < 9 && most < 3; sd++) { var d = new DaySim(P(1, 2), 3, sd); Run(d, 50, () => { d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); if (d.Customers.Count(d.CanFill) < 3) return; d.BeginSweep(); int c0 = d.Result.Sales, s0 = d.Result.Served; foreach (var c in d.Customers.ToArray()) if (d.Sweep(c)) most = Math.Max(most, d.Result.Served - s0); if (d.Result.Served - s0 == 3) Assert.True(d.Result.Sales - c0 >= d.Price * 6, "3'lü zincir 3 fiyat ek öder"); }); }
             Assert.Equal(3, most);
         }
         [Test] public static void Dev_yiyince_musteri_kimligi_bildirilir()

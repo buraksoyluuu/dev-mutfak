@@ -24,6 +24,7 @@ namespace DevMutfak.Game
         private static int U(byte[] b, int i) => b[i] | b[i + 1] << 8;
         /// <summary>then: tek seferlik animasyon bitince geçilecek döngü.</summary>
         public void Play(string clip, string then = null) { var c = _d.Clips[clip]; _next = then == null ? null : _d.Clips[then]; if (c == _c && c.Loop) return; _c = c; _t = 0; }
+        public bool Has(string clip) => _d.Clips.ContainsKey(clip);
         private void Pose()
         {
             float f = _t * _c.Fps; int a, b; if (_c.Loop) { a = (int)f % _c.N; b = (a + 1) % _c.N; } else { a = Mathf.Min((int)f, _c.N - 1); b = Mathf.Min(a + 1, _c.N - 1); } float u = f - Mathf.Floor(f), w = 1 - u; var B = _d.B; int s = _d.V * 9, pa = _c.At + a * s, pb = _c.At + b * s, na = pa + _d.V * 6, nb = pb + _d.V * 6; Vector3 lo = _d.Lo, d = _d.D;
