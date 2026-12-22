@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+
+namespace DevMutfak.Core
+{
+    public enum DayKind { Normal, Hard, Bonus, Boss }
+    public enum Station { Knife, Cook, Serve }
+    public enum AgeBand { Under13 = 0, Teen = 1, Adult = 2 }
+    public enum Tool { Rage, Bell }
+
+    public sealed class Floor
+    {
+        public readonly string Id; public readonly int Days, MaxLevel; public readonly double Base, Growth, CostMul;
+        public Floor(string id, int days, double b, double g, int max, double cm) { Id = id; Days = days; Base = b; Growth = g; MaxLevel = max; CostMul = cm; }
+    }
+
+    /// <summary>Yiyecek kuralı. Görünüş (renk, doku) Unity katmanındadır. Family: aynı renkten iki meyve aynı gün gelmez.</summary>
+    public sealed class Food
+    {
+        public readonly string Id; public readonly int Family, FromDay;
+        public Food(string id, int family, int from) { Id = id; Family = family; FromDay = from; }
+    }
+
+    /// <summary>Oyunun bütün sayıları. Denge değişikliği yalnızca burada yapılır (kaynak: web prototipi v7).</summary>
+    public static class Config
+    {
+        public static readonly Floor[] Floors =
+        {
+            new Floor("beach", 10, 40, 1.065, 8, 1),
+            new Floor("forest", 20, 42, 1.07, 10, 1.6),
+            new Floor("snow", 30, 44, 1.05, 12, 2.5),
+        };
+
+        public static readonly Food[] Foods =
+        {
+            new Food("watermelon", 0, 1), new Food("orange", 1, 1), new Food("melon", 1, 2), new Food("kiwi", 2, 3),
+            new Food("dragonfruit", 3, 5), new Food("tomato", 0, 7), new Food("galaxy", 4, 9), new Food("pineapple", 1, 11),
+            new Food("mango", 1, 16), new Food("coconut", 3, 23), new Food("snowfruit", 4, 31), new Food("pomegranate", 0, 38),
+            new Food("blueberry", 5, 46), new Food("golden", 9, int.MaxValue),
+        };
+        public static int GoldenFood => Foods.Length - 1;
+
+        // Gün
+        public const double DaySeconds = 55, RushFrom = .5, RushTo = .75, RushRate = 2.5, CalmRate = .5;
+        public const double DemandMul = .82, Under13Mul = .9, HardMul = 1.2, BonusMul = .85, BossMul = 1.15, BonusPay = 1.5;
+        public const int DemandCap = 190, FirstDayDemand = 22;
+        public const double Star2 = .9; public const int Star3MaxMiss = 1;
+        public const double GateBoss = .55, GateExit = .63, ReqTop = .5;
+        public const double ExtraSeconds = 15, ExtraOfferRatio = .25; public const int ExtraOfferMin = 3;
+
+        // Kes
+        public const int PiecesPerFood = 112, MaxPieces = 420, BluntStrokes = 3, HoneTaps = 3;
+        public const double BladeGap = .46, CutCooldown = .1, FrenzySeconds = 6, PerfectMul = 1.5, GoldenMul = 3, MinCutShare = .07, CrumbShare = .14;
+        public static double Wear(int l) => 24 + 5 * l;
+        public static int Blades(int l) => Math.Min(7, 1 + (l + 1) / 2);
+        public static double BurstVolume(int l) => Math.Min(.24, .08 + .02 * l);
+
+        // Pişir
+        public const int PerGlass = 40, PotCapacity = 160, CookDay = 3, Batch = 3, CounterPerFood = 3;
+        public const double AutoCook = .85, EasyCook = 1.25;
+        public static double CookSeconds(int l) => 2.75 / Math.Pow(1.22, l);
+        public static int CookTaps(int l) => Math.Max(2, 5 - l / 2);
+
+        // Servis
+        public const int ServeDay = 2, Spots = 3;
+        public const double Patience = 14, TapPatience = 1.2, AutoFill = 1.2;
+        public static double ServeSeconds(int l) => 2.05 / Math.Pow(1.22, l);
+        public static int FillTaps(int l) => l < 3 ? 3 : l < 6 ? 2 : 1;
+
+        // Taşan meyve
+        public const int CrateCapacity = 320; public const double CrateRefill = 26, CrateSale = .5, SpillSale = .25;
+
+        // Jokerler
+        public const int FeastDay = 3, RageDay = 4, BellDay = 5, FeastMin = 10, FeastEatMin = 4, ToolMax = 5, MercyMax = 6;
+        public const double FeastShare = .22, FeastEatShare = .08, CalledFoodCharge = 1.5, FeastAutoUnder13 = 6, FeastAutoTeen = 9, AutoPick = .6;
+        public const int SecretsPerDay = 2, SeedPrice = 2, AlbumSize = 12;
+
+        // Reklam ve çevrimdışı
+        public static readonly int[] AdCap = { 10, 20, 20 };
+        public const double GiftShare = .4, OfflinePerHour = .06, OfflineMaxHours = 8; public const int GiftMin = 15, GiftPerNight = 2;
+
+        /// <summary>JavaScript Math.round ile aynı: yarımlar yukarı.</summary>
+        public static int Round(double x) => (int)Math.Floor(x + .5);
+
+        public static int FirstDay(int floor) { int d = 0; for (int i = 0; i < floor; i++) d += Floors[i].Days; return d; }
+        public static int TotalDays => FirstDay(Floors.Length);
+        /// <summary>Mutlak günü (1..60) kat ve kat içi güne çevirir.</summary>
+        public static (int day, int floor) Locate(int abs)
+        {
+            int f = 0; while (f < Floors.Length - 1 && abs > FirstDay(f) + Floors[f].Days) f++;
+            return (abs - FirstDay(f), f);
+        }
+        public static DayKind Kind(int abs)
+        {
+            var (d, f) = Locate(abs);
+            if (d == Floors[f].Days) return DayKind.Boss;
+            if (d % 5 == 0) return DayKind.Hard;
+            return d > 1 && d % 5 == 1 ? DayKind.Bonus : DayKind.Normal;
+        }
+        public static int Price(int abs, bool replayOfFullDay = false) =>
+            Round(5 * Math.Pow(1.055, Locate(abs).day - 1) * (Kind(abs) == DayKind.Bonus ? BonusPay : 1) * (replayOfFullDay ? .5 : 1));
+        public static int Demand(int abs, AgeBand age)
+        {
+            var (d, f) = Locate(abs); var q = Floors[f];
+            double b = abs < 2 ? FirstDayDemand : q.Base * DemandMul * (abs == 2 ? .8 : abs == 3 ? .9 : 1);
+            var k = Kind(abs);
+            double m = k == DayKind.Boss ? BossMul : k == DayKind.Hard ? HardMul : k == DayKind.Bonus ? BonusMul : 1;
+            return Math.Min(DemandCap, Round((age == AgeBand.Under13 ? Under13Mul : 1) * b * Math.Pow(q.Growth, d - 1) * m));
+        }
+        public static int Goal(int abs, AgeBand age) => (int)Math.Ceiling(Demand(abs, age) * Math.Min(.72, .55 + .02 * Locate(abs).day));
+        public static int Cost(int level, int floor) =>
+            Round((level > 2 ? 150 * Math.Pow(1.53, level) : level == 0 ? 60 : level == 1 ? 130 : 260) * Floors[floor].CostMul / 5) * 5;
+        public static int StarsForLevel(int level, int floor) => level < 2 ? 0 :
+            Round(Floors[floor].Days * 3 * ReqTop * Math.Pow((level - 1) / (double)(Floors[floor].MaxLevel - 2), 1.5));
+        public static int BossGate(int floor) => (int)Math.Ceiling((Floors[floor].Days - 1) * 3 * GateBoss);
+        public static int ExitGate(int floor) => (int)Math.Ceiling(Floors[floor].Days * 3 * GateExit);
+        public static int FeastNeed(int abs, AgeBand age) => Math.Max(FeastMin, Round(Demand(abs, age) * FeastShare));
+        public static int FeastEats(int abs, AgeBand age) => Math.Max(FeastEatMin, Round(Demand(abs, age) * FeastEatShare));
+
+        /// <summary>Günün meyveleri: en yeniden geriye, her renk ailesinden bir tane, en çok 3.</summary>
+        public static int[] DayFoods(int abs)
+        {
+            if (abs < 2) return new[] { 0 };
+            int n = abs < 3 ? 2 : 3; var o = new List<int>(); var used = new HashSet<int>();
+            for (int i = Foods.Length - 1; i >= 0 && o.Count < n; i--)
+                if (Foods[i].FromDay <= abs && used.Add(Foods[i].Family)) o.Insert(0, i);
+            return o.ToArray();
+        }
+    }
+
+    /// <summary>Platformdan bağımsız, tohumlu rastgelelik (aynı tohum her cihazda aynı gün).</summary>
+    public sealed class Rng
+    {
+        private ulong _s;
+        public Rng(ulong seed) { _s = seed * 0x9E3779B97F4A7C15UL + 0x1234567UL; if (_s == 0) _s = 1; Next(); Next(); }
+        public double Next() { _s ^= _s << 13; _s ^= _s >> 7; _s ^= _s << 17; return (_s >> 11) / (double)(1UL << 53); }
+        public double Range(double a, double b) => a + Next() * (b - a);
+        public int Index(int n) => (int)(Next() * n);
+    }
+}

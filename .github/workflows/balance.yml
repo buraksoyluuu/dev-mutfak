@@ -1,0 +1,20 @@
+# Elle: Actions › balance › Run workflow. Sayı değiştikten sonra oyuncu tiplerinin süresini ölçer.
+name: balance
+on:
+  workflow_dispatch:
+    inputs:
+      runs: { description: "Oyuncu başına koşu", default: "10" }
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: '8.0.x' }
+      - run: |
+          set -o pipefail
+          dotnet run --project Tools/Balance -c Release -- "$RUNS" | tee -a "$GITHUB_STEP_SUMMARY"
+        env: { RUNS: "${{ inputs.runs }}" }

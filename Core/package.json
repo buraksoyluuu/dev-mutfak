@@ -1,0 +1,7 @@
+{
+  "name": "com.devmutfak.core",
+  "version": "0.1.0",
+  "displayName": "Dev Mutfak Core",
+  "description": "Dev Mutfak oyun kuralları ve simülasyon (Unity'den bağımsız).",
+  "unity": "6000.0"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "DevMutfak.Core",
+  "rootNamespace": "DevMutfak.Core",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "noEngineReferences": true
+}

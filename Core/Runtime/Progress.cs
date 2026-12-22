@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+
+namespace DevMutfak.Core
+{
+    public enum LockState { Open, NeedStars, Max }
+
+    /// <summary>Kalıcı ilerleme ve kuralları. Jeton harcanır, yıldız kilit açar; her katın mutfağı ve kasası ayrıdır.</summary>
+    public sealed class Progress
+    {
+        public int Coins, Floor, Lose, FailDay, FailCount, Streak, Giants, Secrets, Album, LastEarn;
+        public AgeBand? Age;                     // yalnız yaş grubu saklanır, doğum yılı saklanmaz
+        public double Feast; public long SeenUnix, Seq;
+        public string AdDay = ""; public int AdCount;
+        public int[][] Stars = Config.Floors.Select(f => new int[f.Days]).ToArray();
+        public int[][] Levels = Config.Floors.Select(_ => new int[3]).ToArray();
+        public int[] Tills = new int[Config.Floors.Length];
+        public int[] Tools = { 2, 2 };
+        public Station? Tag;                     // akşam önerilen istasyon
+        public HashSet<string> Taught = new HashSet<string>();
+
+        public AgeBand Band => Age ?? AgeBand.Under13;
+        /// <summary>Tarafsız yaş sorusu: doğum günü bilinmediği için küçük yaş varsayılır.</summary>
+        public void SetBirthYear(int birthYear, int currentYear)
+        {
+            int a = currentYear - birthYear - 1;
+            Age = a < 13 ? AgeBand.Under13 : a < 18 ? AgeBand.Teen : AgeBand.Adult;
+        }
+
+        public int Level(Station s) => Levels[Floor][(int)s];
+        public int StarSum(int f) => Stars[f].Sum();
+        /// <summary>Kattaki ilk kazanılmamış gün (hepsi kazanıldıysa son gün).</summary>
+        public int Front(int f) { int i = Array.IndexOf(Stars[f], 0); return i < 0 ? Config.Floors[f].Days : i + 1; }
+        public bool BossWon(int f) => Stars[f][Config.Floors[f].Days - 1] > 0;
+        public bool FloorOpen(int f) => f == 0 || (BossWon(f - 1) && StarSum(f - 1) >= Config.ExitGate(f - 1));
+        public bool CanPlay(int f, int day) => FloorOpen(f) && day >= 1 && day <= Front(f)
+            && (day < Config.Floors[f].Days || StarSum(f) >= Config.BossGate(f));
+        public int TopFloor { get { int f = 0; while (f + 1 < Config.Floors.Length && FloorOpen(f + 1)) f++; return f; } }
+        public int TopDay => Config.FirstDay(TopFloor) + Front(TopFloor);
+        /// <summary>Sıradaki yeni gün (mutlak); yıldız kapısı kapalıysa ya da içerik bittiyse null.</summary>
+        public int? NextDay { get { int f = TopFloor, d = Front(f); return !BossWon(f) && CanPlay(f, d) ? Config.FirstDay(f) + d : (int?)null; } }
+
+        public void SetFloor(int f) { if (f == Floor) return; Tills[Floor] = Coins; Floor = f; Coins = Tills[f]; }
+
+        public LockState Lock(Station s)
+        {
+            int l = Level(s); if (l >= Config.Floors[Floor].MaxLevel) return LockState.Max;
+            return StarSum(Floor) < Config.StarsForLevel(l, Floor) ? LockState.NeedStars : LockState.Open;
+        }
+        public int Cost(Station s) => Config.Cost(Level(s), Floor);
+        /// <summary>Fiyata %3 (en az 3 jeton) kala satıcı üstünü tamamlar.</summary>
+        public bool CanAfford(Station s) { int c = Cost(s); return Coins >= c - Math.Max(3, Config.Round(c * .03)); }
+        public bool Buy(Station s)
+        {
+            if (Lock(s) != LockState.Open || !CanAfford(s)) return false;
+            Coins = Math.Max(0, Coins - Cost(s)); Levels[Floor][(int)s]++; if (Tag == s) Tag = null; return true;
+        }
+        /// <summary>Akşam parlayan tek kart: darboğaz, yoksa en düşük seviye.</summary>
+        public Station? Recommended
+        {
+            get
+            {
+                var open = new[] { Station.Knife, Station.Cook, Station.Serve }.Where(s => Lock(s) == LockState.Open).ToList();
+                if (open.Count == 0) return null;
+                return Tag != null && open.Contains(Tag.Value) ? Tag : open.OrderBy(Level).First();
+            }
+        }
+
+        public int AdsLeft(string today) { if (AdDay != today) { AdDay = today; AdCount = 0; } return Config.AdCap[(int)Band] - AdCount; }
+        public void CountAd(string today) { AdsLeft(today); AdCount++; }
+        public int MissingCoinGift => Math.Max(Config.GiftMin, Config.Round(LastEarn * Config.GiftShare));
+        public int OfflineEarn(long now) => Config.Round(LastEarn * Config.OfflinePerHour * Math.Min(Config.OfflineMaxHours, Math.Max(0, now - SeenUnix) / 3600.0));
+
+        /// <summary>Aynı günde üst üste kayıp: devin yardımı buna göre artar.</summary>
+        public int FailsOn(int abs) => Math.Max(Lose, FailDay == abs ? FailCount : 0);
+
+        /// <summary>Günün sonucunu işler: yıldız, seri, hediyeler, öneri.</summary>
+        public void Finish(DayResult r)
+        {
+            var (d, f) = Config.Locate(r.Day); int old = Stars[f][d - 1];
+            r.FirstWin = r.Won && old == 0; if (r.Stars > old) Stars[f][d - 1] = r.Stars;
+            Coins += r.CrateCoins + r.AlbumCoins; LastEarn = r.Total; Tag = r.Missed > 1 ? r.Bottleneck : null;
+            if (old == 0) Streak = r.Won ? Streak + 1 : 0;
+            if (r.Won)
+            {
+                Lose = 0; if (FailDay == r.Day) FailCount = 0;
+                r.ToolGift = old == 0 && (Config.Kind(r.Day) == DayKind.Hard || d % 3 == 0);
+                if (r.ToolGift) for (int i = 0; i < Tools.Length; i++) Tools[i] = Math.Min(Config.ToolMax, Tools[i] + 1);
+            }
+            else { Lose++; if (FailDay == r.Day) FailCount++; else { FailDay = r.Day; FailCount = 1; } }
+        }
+
+        // ---- kayıt ----
+        public Dictionary<string, object> ToJson() => new Dictionary<string, object>
+        {
+            ["v"] = 1, ["seq"] = Seq, ["coins"] = Coins, ["floor"] = Floor, ["lose"] = Lose, ["failDay"] = FailDay, ["failCount"] = FailCount,
+            ["streak"] = Streak, ["giants"] = Giants, ["secrets"] = Secrets, ["album"] = Album, ["last"] = LastEarn, ["age"] = Age == null ? -1 : (int)Age,
+            ["feast"] = Feast, ["seen"] = SeenUnix, ["adDay"] = AdDay, ["adCount"] = AdCount, ["tag"] = Tag == null ? -1 : (int)Tag,
+            ["stars"] = Stars.Select(a => (object)string.Concat(a)).ToList(), ["levels"] = Levels.Select(a => (object)a.Select(x => (object)x).ToList()).ToList(),
+            ["tills"] = Tills.Select(x => (object)x).ToList(), ["tools"] = Tools.Select(x => (object)x).ToList(), ["taught"] = Taught.OrderBy(x => x).Select(x => (object)x).ToList(),
+        };
+
+        public static Progress FromJson(Dictionary<string, object> j)
+        {
+            var p = new Progress();
+            double N(string k, double d = 0) => j.TryGetValue(k, out var v) && v != null ? Convert.ToDouble(v) : d;
+            List<object> A(string k) => j.TryGetValue(k, out var v) && v is List<object> l ? l : new List<object>();
+            p.Seq = (long)N("seq"); p.Coins = (int)N("coins"); p.Floor = Math.Max(0, Math.Min(Config.Floors.Length - 1, (int)N("floor"))); p.Lose = (int)N("lose");
+            p.FailDay = (int)N("failDay"); p.FailCount = (int)N("failCount"); p.Streak = (int)N("streak"); p.Giants = (int)N("giants"); p.Secrets = (int)N("secrets");
+            p.Album = (int)N("album"); p.LastEarn = (int)N("last"); int a = (int)N("age", -1); p.Age = a < 0 ? (AgeBand?)null : (AgeBand)a;
+            p.Feast = N("feast"); p.SeenUnix = (long)N("seen"); p.AdDay = j.TryGetValue("adDay", out var ad) ? ad as string ?? "" : ""; p.AdCount = (int)N("adCount");
+            int t = (int)N("tag", -1); p.Tag = t < 0 ? (Station?)null : (Station)t;
+            var st = A("stars"); for (int f = 0; f < p.Stars.Length && f < st.Count; f++) { var s = st[f] as string ?? ""; for (int i = 0; i < p.Stars[f].Length && i < s.Length; i++) p.Stars[f][i] = Math.Max(0, Math.Min(3, s[i] - '0')); }
+            var lv = A("levels"); for (int f = 0; f < p.Levels.Length && f < lv.Count; f++) if (lv[f] is List<object> l) for (int i = 0; i < 3 && i < l.Count; i++) p.Levels[f][i] = Math.Max(0, Math.Min(Config.Floors[f].MaxLevel, Convert.ToInt32(l[i])));
+            var tl = A("tills"); for (int i = 0; i < p.Tills.Length && i < tl.Count; i++) p.Tills[i] = Convert.ToInt32(tl[i]);
+            var to = A("tools"); for (int i = 0; i < p.Tools.Length && i < to.Count; i++) p.Tools[i] = Convert.ToInt32(to[i]);
+            foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s);
+            return p;
+        }
+    }
+
+    public sealed class DayResult
+    {
+        public int Day, Goal, Demand, Served, Missed, Stars, Sales, SeedCoins, SpillCoins, CrateCoins, AlbumCoins;
+        public bool Won, FirstWin, ToolGift; public Station Bottleneck;
+        public int Total => Sales + SeedCoins + SpillCoins + CrateCoins + AlbumCoins;
+    }
+
+    /// <summary>Kayıt: "DM1 crc32\njson", A/B iki dosya; sağlam olanların en yenisi okunur.</summary>
+    public static class SaveCodec
+    {
+        public static string Encode(Progress p) { var j = MiniJson.Serialize(p.ToJson()); return $"DM1 {Crc32(j):x8}\n{j}"; }
+        public static Progress Decode(string t)
+        {
+            if (string.IsNullOrEmpty(t) || !t.StartsWith("DM1 ", StringComparison.Ordinal)) return null;
+            int nl = t.IndexOf('\n'); if (nl < 0) return null; var json = t.Substring(nl + 1);
+            if (!uint.TryParse(t.Substring(4, nl - 4), System.Globalization.NumberStyles.HexNumber, null, out var crc) || crc != Crc32(json)) return null;
+            try { return Progress.FromJson((Dictionary<string, object>)MiniJson.Parse(json)); } catch { return null; }
+        }
+        public static Progress Choose(string a, string b)
+        {
+            Progress x = Decode(a), y = Decode(b);
+            return x != null && (y == null || x.Seq >= y.Seq) ? x : y ?? new Progress();
+        }
+        /// <summary>Son sağlam dosyanın üzerine yazılmaz.</summary>
+        public static string NextSlot(Progress p) => p.Seq % 2 == 0 ? "A" : "B";
+        public static uint Crc32(string s)
+        {
+            uint c = 0xFFFFFFFF; foreach (var b in Encoding.UTF8.GetBytes(s)) { c ^= b; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? (c >> 1) ^ 0xEDB88320u : c >> 1; }
+            return ~c;
+        }
+    }
+}

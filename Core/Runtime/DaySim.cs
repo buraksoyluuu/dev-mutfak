@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DevMutfak.Core
+{
+    public enum Ev { FoodDropped, FoodLanded, Cut, BluntStroke, Dulled, Honed, FrenzyStart, PerfectCut, ChunkBurst, SecretFound, SecretLost, PotTap, Cooked, GlassFilled, Served, SeriesBonus, Missed, CustomerCame, RushStart, FeastReady, GiantCame, GiantAte, Spilled, GoalReached, FoodCalled }
+    public readonly struct GameEvent { public readonly Ev Type; public readonly int A, B; public GameEvent(Ev t, int a = 0, int b = 0) { Type = t; A = a; B = b; } }
+
+    /// <summary>Banttaki bir meyve parçası. Offset/Target: kesildikçe açılan aralık.</summary>
+    public sealed class Chunk { public int Id; public Body Body; public double Share; public Vec3 Offset, Target, Center; public double DieIn; }
+    public sealed class Customer { public int Id, Spot, Want; public double Patience, WalkIn, Fill; public bool Called; public bool AtCounter => WalkIn <= 0; }
+    public sealed class Glass { public int Food; public double FlyIn; public bool Called; }
+
+    /// <summary>
+    /// Bir günün bütün kuralları: Kes → Pişir → Servis. Çizim, ses ve dokunma Unity katmanındadır; o katman
+    /// Step/Cut/Hone/TapPot/TapCustomer çağırır, durumu okur ve Events listesini tüketir.
+    /// </summary>
+    public sealed class DaySim
+    {
+        private struct Piece { public double T; public int Food; public double V; public bool Called, Flying; }
+
+        public readonly int Day, Demand, Goal, Price; public readonly DayKind Kind; public readonly int[] Foods; public readonly DayResult Result;
+        public readonly List<GameEvent> Events = new List<GameEvent>();
+        public readonly List<Chunk> Chunks = new List<Chunk>(); public readonly List<Customer> Customers = new List<Customer>(); public readonly List<Glass> Glasses = new List<Glass>();
+        public readonly List<double> Queue = new List<double>();
+        public readonly double[] Pot = new double[3];
+        public double Clock, DayTime, Sharp = 1, Frenzy, CookProgress; public bool Over, OfferExtra, ExtraUsed;
+        public int CookSlot { get; private set; } = -1; public int CookBatch { get; private set; }
+        public bool FoodOn { get; private set; } public bool Landed { get; private set; } public int FoodKind { get; private set; } public int JuiceKind { get; private set; }
+        public double? GuideAngle { get; private set; } public Vec3? SecretPos { get; private set; } public bool SecretIsItem { get; private set; }
+        public int? NextFood { get; private set; } public int Cuts { get; private set; } public bool GiantHere => _giant >= 0; public int CrateCount => _crate.Count;
+        public int FeastNeed { get; } public bool FeastReady => _p.Feast >= FeastNeed && !GiantHere && _p.TopDay >= Config.FeastDay;
+        public bool IsBlunt => Sharp <= 0 && Frenzy <= 0;
+        public int PiecesInFlight => _pieces.Count;
+
+        private readonly Progress _p; private readonly Rng _r; private readonly int _knife, _cook, _serve, _eats; private readonly double[] _called = new double[3];
+        private readonly List<Piece> _pieces = new List<Piece>(); private readonly List<Piece> _crate = new List<Piece>(); private readonly int[] _incoming = new int[3]; private readonly double[] _bn = new double[3];
+        private double _arrive = .9, _dropIn, _wait = .3, _lastCut = -9, _serveT, _giant = -1, _eat, _feastWait, _refill, _spill, _mercyAt; private bool _rush, _foodCalled, _perfect, _goalSaid;
+        private double _foodValue; private int _foodN, _bells, _saw, _hone, _secretChunk = -1, _secretsToday, _ids, _runFood = -1, _run, _mercy; private int? _pick, _keep; private Customer _first;
+        private static readonly Body Whole = Slicer.Fruit(); private static readonly double WholeVolume = Whole.Volume;
+
+        public DaySim(Progress p, int absDay, ulong seed)
+        {
+            _p = p; _r = new Rng(seed); Day = absDay; var (d, f) = Config.Locate(absDay); p.SetFloor(f);
+            Kind = Config.Kind(absDay); Demand = Config.Demand(absDay, p.Band); Goal = Config.Goal(absDay, p.Band); Price = Config.Price(absDay, p.Stars[f][d - 1] >= 3);
+            Foods = Config.DayFoods(absDay); _knife = p.Level(Station.Knife); _cook = p.Level(Station.Cook); _serve = p.Level(Station.Serve);
+            FeastNeed = Config.FeastNeed(absDay, p.Band); _eats = Config.FeastEats(absDay, p.Band);
+            Result = new DayResult { Day = absDay, Goal = Goal, Demand = Demand };
+            int fails = p.FailsOn(absDay);
+            _bells = fails >= 1 ? Math.Min(Config.MercyMax, fails) : p.Stars[f][d - 1] == 0 && p.Streak >= 2 ? (p.Streak >= 4 ? 2 : 1) : 0;
+            if (fails >= 3 && p.TopDay >= Config.FeastDay) p.Feast = FeastNeed;
+            _mercy = fails >= 3 ? Math.Min(3, fails - 2) : 0; _mercyAt = _mercy > 2 ? .36 : .52;
+        }
+
+        private void Emit(Ev t, int a = 0, int b = 0) => Events.Add(new GameEvent(t, a, b));
+        private int Slot(int food) => Math.Max(0, Array.IndexOf(Foods, food));
+        private void Earn(int coins) { _p.Coins += coins; Result.Sales += coins; }
+
+        // ================= KES =================
+        /// <summary>Düzlem n·p = d (meyve yerel uzayı). perfect: Slicer.IsPerfect sonucu.</summary>
+        public bool Cut(Vec3 n, double d, bool perfect = false)
+        {
+            if (Over || !FoodOn || !Landed || Clock - _lastCut < Config.CutCooldown || Chunks.Count == 0 || Config.MaxPieces - _pieces.Count < 30) return false;
+            n = n.Normalized; bool blunt = IsBlunt;
+            if (blunt && ++_saw < Config.BluntStrokes) { _lastCut = Clock; Emit(Ev.BluntStroke, _saw); return false; }
+            _saw = 0; perfect &= GuideAngle != null; GuideAngle = null;
+            int blades = blunt ? 1 : Frenzy > 0 ? Math.Max(5, Math.Min(8, Config.Blades(_knife) + 3)) : Config.Blades(_knife);
+            if (!Run(n, d, blades))
+            {   // boşluk: aynı açıyla en büyük parçanın ortasından
+                var big = Chunks.Where(c => c.DieIn <= 0).OrderByDescending(c => c.Share).FirstOrDefault();
+                if (big == null || !Run(n, n.Dot(big.Center) + n.Dot(big.Offset), blades)) return false;
+            }
+            _lastCut = Clock; Cuts++; Emit(Ev.Cut, blades);
+            if (Frenzy <= 0) { bool was = Sharp > 0; Sharp = Math.Max(0, Sharp - 1 / Config.Wear(_knife)); if (Sharp < 1e-9) Sharp = 0; if (was && Sharp <= 0) Emit(Ev.Dulled); }
+            double lim = Config.BurstVolume(_knife) + Cuts * .018;
+            foreach (var c in Chunks) if (c.DieIn <= 0 && c.Share < lim) c.DieIn = _r.Range(.2, .34);
+            var left = Chunks.Where(c => c.DieIn <= 0).ToList();
+            if (left.Count > 0 && left.Sum(c => c.Share) < Config.CrumbShare) foreach (var c in left) c.DieIn = _r.Range(.25, .45);
+            if (perfect) { _perfect = true; Sharp = Math.Min(1, Sharp + .25); foreach (var c in Chunks) c.DieIn = _r.Range(.1, .3); Emit(Ev.PerfectCut); }
+            return true;
+        }
+
+        private bool Run(Vec3 n, double d, int blades)
+        {
+            bool hit = false;
+            for (int q = 0; q < blades; q++)
+            {
+                double dq = d + (q - (blades - 1) / 2.0) * Config.BladeGap;
+                foreach (var k in Chunks.ToArray())
+                {
+                    if (k.DieIn > 0) continue; double e = dq - n.Dot(k.Offset);
+                    if (!Slicer.Split(k.Body, n, e, out var lo, out var hi)) continue;
+                    double a = lo.Volume, b = hi.Volume; if (Math.Min(a, b) / (a + b) < Config.MinCutShare) continue;
+                    hit = true; int secretSide = -1;
+                    if (_secretChunk == k.Id) { double s = n.Dot(SecretPos.Value) - e; if (Math.Abs(s) < .3) FindSecret(); else secretSide = s > 0 ? 1 : 0; }
+                    Chunks.Remove(k);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        var t = k.Target + n * ((i == 1 ? 1 : -1) * .2);
+                        var c = NewChunk(i == 0 ? lo : hi, i == 0 ? a : b, k.Offset);
+                        c.Target = new Vec3(Clamp(t.X, -.5, .5), Math.Min(.3, Math.Max(0, t.Y) + .02), Clamp(t.Z, -.06, .7));
+                        if (i == secretSide) _secretChunk = c.Id;
+                    }
+                }
+            }
+            return hit;
+        }
+        private Chunk NewChunk(Body b, double volume, Vec3 off) { var c = new Chunk { Id = ++_ids, Body = b, Share = volume / WholeVolume, Offset = off, Target = off, Center = b.Center }; Chunks.Add(c); return c; }
+        private static double Clamp(double x, double a, double b) => x < a ? a : x > b ? b : x;
+
+        private void FindSecret()
+        {
+            _secretChunk = -1; SecretPos = null; _p.Secrets++;
+            if (SecretIsItem) { _p.Album++; Emit(Ev.SecretFound, 1, _p.Album); }
+            else { int c = Price * Config.SeedPrice; _p.Coins += c; Result.SeedCoins += c; Emit(Ev.SecretFound, 0, c); }
+        }
+
+        /// <summary>Bileme dokunuşu. Üçüncüde bıçak bilenir ve çılgın bıçak başlar.</summary>
+        public bool Hone()
+        {
+            if (Over || Sharp >= .35 || Frenzy > 0) return false;
+            if (++_hone < Config.HoneTaps) return true;
+            Emit(Ev.Honed); StartFrenzy(); return true;
+        }
+        private void StartFrenzy() { Sharp = 1; _hone = _saw = 0; Frenzy = Config.FrenzySeconds; Emit(Ev.FrenzyStart); }
+
+        // ================= PİŞİR =================
+        public bool TapPot()
+        {
+            if (Over || Day < Config.CookDay || CookSlot < 0 || CookBatch < 1) return false;
+            CookProgress += 1.0 / Config.CookTaps(_cook); Emit(Ev.PotTap); return true;
+        }
+
+        private void StepPot(double dt)
+        {
+            var on = new int[3]; foreach (var g in Glasses) on[g.Food]++;
+            int best = -1; double bv = -1e9;
+            for (int j = 0; j < Foods.Length; j++)
+            {
+                if (Pot[j] < Config.PerGlass || on[j] >= Config.CounterPerFood) continue;
+                double v = (Customers.Count(c => Foods[j] == c.Want) + (_first != null && _first.Want == Foods[j] ? 9 : 0) - on[j]) * 1000 + Pot[j];
+                if (v > bv) { bv = v; best = j; }
+            }
+            if (CookProgress > 0 && CookSlot >= 0 && Pot[CookSlot] >= Config.PerGlass && on[CookSlot] < Config.CounterPerFood) best = CookSlot;
+            if (best != CookSlot) { CookSlot = best; CookProgress = 0; }
+            CookBatch = best < 0 ? 0 : Math.Min(Day < Config.CookDay ? 1 : Config.Batch, Math.Min((int)(Pot[best] / Config.PerGlass), Config.CounterPerFood - on[best]));
+            if (best < 0) return;
+            CookProgress += dt * (Day < Config.CookDay ? Config.EasyCook : Config.AutoCook) / (Config.CookSeconds(_cook) * CookBatch);
+            if (CookProgress < 1) return;
+            CookProgress = 0; if (_first != null && _first.Want == Foods[best]) _first = null;
+            for (int i = 0; i < CookBatch; i++)
+            {
+                Pot[best] -= Config.PerGlass; bool called = _called[best] >= Config.PerGlass / 2.0; _called[best] = Math.Max(0, _called[best] - Config.PerGlass);
+                Glasses.Add(new Glass { Food = best, Called = called, FlyIn = .42 + i * .09 });
+            }
+            Emit(Ev.Cooked, Foods[best], CookBatch);
+        }
+
+        // ================= SERVİS =================
+        public bool CanFill(Customer c) => c.AtCounter && (c.Fill > 0 || Glasses.Any(g => g.FlyIn <= 0 && Foods[g.Food] == c.Want));
+
+        /// <summary>Müşteriye dokunuş: bardağı doldurur; suyu kazandaysa önceliğe alır; hiç yoksa meyvesini çağırır.</summary>
+        public bool TapCustomer(Customer c)
+        {
+            if (Over || Day < Config.ServeDay || !Customers.Contains(c)) return false;
+            if (CanFill(c)) { FillOnce(c, true); return true; }
+            int j = Slot(c.Want); if (Glasses.Any(g => g.Food == j)) return false;
+            if (Day >= Config.CookDay && Pot[j] >= Config.PerGlass) { _first = c; return true; }
+            return CallFood(c.Want);
+        }
+
+        public bool CallFood(int food)
+        {
+            if (Over || Foods.Length < 2 || Kind == DayKind.Bonus || !Foods.Contains(food)) return false;
+            _pick = food; bool golden = FoodKind == Config.GoldenFood;
+            if (FoodOn && !golden && JuiceKind == food) { _foodCalled = true; _pick = null; }
+            else if (FoodOn && Cuts == 0 && !golden) { _keep = JuiceKind; Chunks.Clear(); FoodOn = false; _wait = .05; _foodN--; if (SecretPos != null) { SecretPos = null; _secretChunk = -1; _secretsToday--; } }
+            Emit(Ev.FoodCalled, food); return true;
+        }
+
+        private void FillOnce(Customer c, bool byPlayer)
+        {
+            if (c.Fill <= 0) { var g = Glasses.First(x => x.FlyIn <= 0 && Foods[x.Food] == c.Want); Glasses.Remove(g); c.Called = g.Called; }
+            c.Fill = Math.Min(1, c.Fill + 1.0 / Config.FillTaps(_serve) + .001); if (byPlayer) c.Patience = Math.Min(Config.Patience, c.Patience + Config.TapPatience);
+            Emit(Ev.GlassFilled, c.Id, byPlayer ? 1 : 0); if (c.Fill < 1) return;
+            Customers.Remove(c); Earn(Price); Result.Served++; _p.Feast = Math.Min(FeastNeed, _p.Feast + (c.Called ? Config.CalledFoodCharge : 1)); Emit(Ev.Served, c.Id, Price);
+            if (c.Want == _runFood) _run++; else { _runFood = c.Want; _run = 1; }
+            if (_run >= 3 && Foods.Length > 1) { _run = 0; Earn(Price * 2); Emit(Ev.SeriesBonus, c.Want, Price * 2); }
+            CheckGoal();
+        }
+        private void CheckGoal() { if (!_goalSaid && Result.Served >= Goal) { _goalSaid = true; Emit(Ev.GoalReached); } }
+
+        // ================= JOKERLER =================
+        public bool UseFeast() { if (Over || !FeastReady) return false; _p.Feast = 0; CallGiant(); return true; }
+        private void CallGiant() { _giant = 0; _eat = 0; _p.Giants++; Emit(Ev.GiantCame); }
+        public bool UseTool(Tool t, bool fromAd = false)
+        {
+            if (Over || _p.TopDay < (t == Tool.Rage ? Config.RageDay : Config.BellDay)) return false;
+            if (!fromAd) { if (_p.Tools[(int)t] <= 0) return false; _p.Tools[(int)t]--; }
+            if (t == Tool.Rage) StartFrenzy(); else _bells++;
+            return true;
+        }
+
+        // ================= ZAMAN =================
+        public void Step(double dt)
+        {
+            if (Over || OfferExtra) return; Clock += dt;
+            StepFood(dt); StepPieces(dt); StepPot(dt);
+            foreach (var g in Glasses) g.FlyIn -= dt;
+            if (Frenzy > 0) { Frenzy -= dt; _wait = Math.Min(_wait, .05); }
+            StepGiant(dt); StepDay(dt); if (!Over && !OfferExtra) StepCustomers(dt);
+        }
+
+        private void StepFood(double dt)
+        {
+            if (!FoodOn) { _wait -= dt; if (_wait <= 0) DropFood(); return; }
+            if (!Landed) { _dropIn -= dt; if (_dropIn <= 0) { Landed = true; Emit(Ev.FoodLanded); } return; }
+            if (Clock - _lastCut < .05) return;
+            double e = 1 - Math.Exp(-13 * dt);
+            foreach (var c in Chunks.ToArray())
+            {
+                c.Offset = Vec3.Lerp(c.Offset, c.Target, e);
+                if (c.DieIn > 0 && (c.DieIn -= dt) <= 0) Burst(c);
+            }
+            if (Chunks.Count == 0) { FoodOn = false; _wait = .35 / Math.Pow(1.06, _knife); }
+        }
+
+        private int AutoFood(int prev, bool ahead)
+        {
+            int f = Foods[_r.Index(Foods.Length)];
+            if (f == prev && Foods.Length > 1 && _r.Next() < .6) f = Foods[(Array.IndexOf(Foods, f) + 1) % Foods.Length];
+            if (Foods.Length > 1 && _r.Next() < Config.AutoPick)
+            {
+                double b = 0; for (int j = 0; j < Foods.Length; j++)
+                {
+                    double n = Customers.Count(c => c.Want == Foods[j]) * Config.PerGlass - Pot[j] - Glasses.Count(g => g.Food == j) * Config.PerGlass - (ahead && Foods[j] == prev ? Config.PiecesPerFood : 0);
+                    if (n > b) { b = n; f = Foods[j]; }
+                }
+            }
+            return f;
+        }
+
+        private void DropFood()
+        {
+            _foodCalled = _pick != null; int f = _pick ?? NextFood ?? AutoFood(JuiceKind, false); _pick = null;
+            JuiceKind = Kind == DayKind.Bonus ? Foods[Foods.Length - 1] : f; NextFood = AutoFood(JuiceKind, true); if (_keep != null) { NextFood = _keep; _keep = null; }
+            if (_bells > 0) { _bells--; FoodKind = Config.GoldenFood; _foodValue = Config.GoldenMul; } else { FoodKind = JuiceKind; _foodValue = 1; }
+            bool golden = FoodKind == Config.GoldenFood; _foodN++; _perfect = false; Cuts = 0; FoodOn = true; Landed = false;
+            _dropIn = .63 + (golden || (Kind == DayKind.Boss && _foodN % 3 == 1) ? .65 : 0);
+            Chunks.Clear(); var k = NewChunk(Whole, WholeVolume, new Vec3()); SecretPos = null; _secretChunk = -1;
+            if (golden || (Day > 1 && _foodN % 4 == 3 && _secretsToday < Config.SecretsPerDay))
+            {
+                if (!golden) _secretsToday++; SecretIsItem = _p.Secrets % 3 == 2 && _p.Album < Config.AlbumSize;
+                SecretPos = new Vec3(_r.Range(-.6, .6), _r.Range(-.3, .45), _r.Range(-.95, .95)); _secretChunk = k.Id;
+            }
+            GuideAngle = (Day > 1 || _foodN > 3) && _foodN % 3 == 2 ? _r.Range(0, Math.PI) : (double?)null; Emit(Ev.FoodDropped, FoodKind, JuiceKind);
+        }
+
+        private void Burst(Chunk c)
+        {
+            if (_secretChunk == c.Id) { _secretChunk = -1; SecretPos = null; Emit(Ev.SecretLost); }
+            int n = Math.Max(3, Config.Round(c.Share * Config.PiecesPerFood)); Chunks.Remove(c); Emit(Ev.ChunkBurst, c.Id, n);
+            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = _foodValue * (_perfect ? Config.PerfectMul : 1), Called = _foodCalled });
+        }
+
+        private void StepPieces(double dt)
+        {
+            for (int i = _pieces.Count - 1; i >= 0; i--)
+            {
+                var p = _pieces[i]; p.T -= dt;
+                if (p.T <= 0)
+                {
+                    if (p.Flying) { _pieces.RemoveAt(i); _incoming[p.Food]--; Pot[p.Food] += p.V; if (p.Called) _called[p.Food] += p.V; continue; }
+                    if (Pot[p.Food] + _incoming[p.Food] < Config.PotCapacity) { p.Flying = true; p.T = .42; _incoming[p.Food]++; }
+                    else
+                    {   // kazan dolu: sandığa, sandık da doluysa anında satışa
+                        _pieces.RemoveAt(i); if (_crate.Count < Config.CrateCapacity) { _crate.Add(p); continue; }
+                        _spill += p.V / Config.PerGlass * Price * Config.SpillSale; int c = (int)_spill; if (c > 0) { _spill -= c; _p.Coins += c; Result.SpillCoins += c; Emit(Ev.Spilled, c); }
+                        continue;
+                    }
+                }
+                _pieces[i] = p;
+            }
+            if (_crate.Count == 0 || _pieces.Count >= 70) return;
+            _refill += Config.CrateRefill * dt;
+            while (_refill >= 1)
+            {
+                _refill--; int i = _crate.Count - 1; while (i >= 0 && Pot[_crate[i].Food] + _incoming[_crate[i].Food] >= Config.PotCapacity - 12) i--;
+                if (i < 0) { _refill = 0; break; }
+                var q = _crate[i]; _crate.RemoveAt(i); q.Flying = true; q.T = .42; _incoming[q.Food]++; _pieces.Add(q);
+            }
+        }
+
+        private void StepGiant(double dt)
+        {
+            if (FeastReady)
+            {
+                if (_feastWait <= 0) Emit(Ev.FeastReady); _feastWait += dt;
+                if (_feastWait > (_p.Band == AgeBand.Under13 ? Config.FeastAutoUnder13 : Config.FeastAutoTeen) && Queue.Count >= 3) UseFeast();
+            }
+            else _feastWait = 0;
+            if (_giant < 0) return; _giant += dt;
+            if (_giant > .5 && _giant < 6 && (_eat -= dt) <= 0 && (Customers.Count > 0 || Queue.Count > 0))
+            {
+                _eat = 5.5 / _eats; if (Customers.Count > 0) Customers.RemoveAt(0); else Queue.RemoveAt(0);
+                Earn(Price); Result.Served++; Emit(Ev.GiantAte, Price); CheckGoal();
+            }
+            if (_giant >= 6.8) _giant = -1;
+        }
+
+        private void StepDay(double dt)
+        {
+            DayTime += dt; double f = DayTime / Config.DaySeconds; bool rush = f > Config.RushFrom && f < Config.RushTo;
+            if (_mercy > 0 && f >= _mercyAt && !GiantHere) { _mercy--; _mercyAt += .14; CallGiant(); }
+            if (rush && !_rush) { _rush = true; Emit(Ev.RushStart); }
+            _arrive += Demand / Config.DaySeconds * (rush ? Config.RushRate : Config.CalmRate) * dt; while (_arrive >= 1) { _arrive--; Queue.Add(Config.Patience); }
+            if (DayTime < Config.DaySeconds) return;
+            if (!ExtraUsed && Result.Served < Goal && Goal - Result.Served <= Math.Max(Config.ExtraOfferMin, (int)Math.Ceiling(Goal * Config.ExtraOfferRatio))) { OfferExtra = true; return; }
+            End();
+        }
+        /// <summary>"Az kaldı" teklifi: reklam izlendiyse 15 saniye eklenir, izlenmediyse gün biter.</summary>
+        public void AnswerExtra(bool accepted) { if (!OfferExtra) return; OfferExtra = false; ExtraUsed = true; if (accepted) DayTime = Config.DaySeconds - Config.ExtraSeconds; else End(); }
+
+        private void StepCustomers(double dt)
+        {
+            for (int i = Queue.Count - 1; i >= 0; i--) if ((Queue[i] -= dt) <= 0) { Queue.RemoveAt(i); Result.Missed++; Emit(Ev.Missed); }
+            for (int s = 0; s < Config.Spots && Queue.Count > 0; s++)
+            {
+                if (Customers.Any(c => c.Spot == s)) continue;
+                var c2 = new Customer { Id = ++_ids, Spot = s, Patience = Queue[0], WalkIn = 1.6 / (3.4 + _serve), Want = Kind == DayKind.Bonus ? Foods[Foods.Length - 1] : Foods[_r.Index(Foods.Length)] };
+                Queue.RemoveAt(0); Customers.Add(c2); Emit(Ev.CustomerCame, c2.Id, c2.Want);
+            }
+            foreach (var c in Customers.ToArray())
+            {
+                c.WalkIn -= dt; if ((c.Patience -= dt) > 0) continue;
+                if (c.Fill > 0) Glasses.Add(new Glass { Food = Slot(c.Want), Called = c.Called, FlyIn = .42 }); // yarım bardak tezgâha döner
+                Customers.Remove(c); if (_first == c) _first = null; Result.Missed++; Emit(Ev.Missed, c.Id);
+            }
+            _serveT += dt;
+            if (Customers.Count + Queue.Count > 2) _bn[Glasses.Count >= 4 ? (int)Station.Serve : Pot.Sum() >= Config.PerGlass * 2 ? (int)Station.Cook : (int)Station.Knife] += dt;
+            if (_serveT <= Config.ServeSeconds(_serve) * (Day < Config.ServeDay ? 1 : Config.AutoFill) / Config.FillTaps(_serve)) return;
+            var next = Customers.Where(CanFill).OrderByDescending(c => c.Fill > 0).ThenBy(c => c.Patience).FirstOrDefault();
+            if (next != null) { _serveT = 0; FillOnce(next, false); }
+        }
+
+        private void End()
+        {
+            Over = true; var r = Result; r.Won = r.Served >= Goal;
+            r.Stars = !r.Won ? 0 : r.Served < Demand * Config.Star2 ? 1 : r.Missed <= Config.Star3MaxMiss ? 3 : 2;
+            r.CrateCoins = Config.Round(_crate.Count / (double)Config.PerGlass * Price * Config.CrateSale);
+            r.AlbumCoins = _p.Album > 0 ? Math.Max(_p.Album, Config.Round(r.Sales * .01 * _p.Album)) : 0;
+            r.Bottleneck = (Station)Array.IndexOf(_bn, _bn.Max());
+        }
+    }
+}
