@@ -138,7 +138,7 @@ namespace DevMutfak.Game
         public void Evening(Progress p, DayResult r)
         {
             Clear(_panel); Show(_panel, true); Show(_paused, false); var card = Img(_panel, Cream, 0, 0, 362, 520, 28, Mid).rectTransform; card.gameObject.GetComponent<Image>().raycastTarget = true;
-            for (int i = 0; i < 3; i++) { var s = Icon(card, "star", (i - 1) * 70, i == 1 ? 26 : 12, i == 1 ? 78 : 64, i == 1 ? 78 : 64, TC); if (i >= r.Stars) s.color = Art.Hex("#b9aa94"); }
+            for (int i = 0; i < 3; i++) { var s = Icon(card, "star", (i - 1) * 70, i == 1 ? 26 : 12, i == 1 ? 78 : 64, i == 1 ? 78 : 64, TC); if (i >= r.Stars) s.color = Art.Hex("#40272c", .28f); // kazanılmayan yıldız soluk }
             Txt(card, r.Won ? L.T("Harika gün!", "Great day!") : L.T("Az kaldı!", "So close!"), 28, 0, -64, 340, 34, TC, TextAnchor.MiddleCenter); Txt(card, L.T($"{r.Served}/{r.Goal} müşteri · {r.Missed} küskün", $"{r.Served}/{r.Goal} served · {r.Missed} left"), 15, 0, -98, 340, 22, TC, TextAnchor.MiddleCenter, false);
             Icon(card, "coin", -46, -124, 30, 30, TC); Txt(card, "+" + Num(r.Total), 24, 24, -124, 110, 30, TC, TextAnchor.MiddleLeft, true, Green); var pl = Txt(card, L.T("Kasada ", "Balance ") + Num(p.Coins), 15, 0, -158, 340, 20, TC, TextAnchor.MiddleCenter, false); pl.color = Art.Hex("#7d6a5c");
             var rec = p.Recommended; if (rec != null && !p.CanAfford(rec.Value)) { Station? alt = null; for (int i = 0; i < 3; i++) if (p.Lock((Station)i) == LockState.Open && p.CanAfford((Station)i) && (alt == null || p.Cost((Station)i) < p.Cost(alt.Value))) alt = (Station)i; rec = alt; } // parası yetmeyen öne çıkarılmaz
