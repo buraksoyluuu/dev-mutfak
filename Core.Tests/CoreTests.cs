@@ -104,9 +104,9 @@ namespace DevMutfak.Core.Tests
         [Test] public static void Teklif_ihtiyac_aninda_ve_cocuga_yalniz_kalici_urun()
         {
             var lost = new DayResult { Day = 7 }; var win = new DayResult { Day = 7, Won = true }; var p = P(2, 6); p.Age = AgeBand.Adult; p.Tools[0] = 1; Assert.True(p.OfferFor(win) == null, "ihtiyaç yokken teklif yok");
-            p.FailDay = 7; p.FailCount = 2; Assert.True(p.OfferFor(lost) == Item.Bag); Assert.True(p.OfferFor(lost) != Item.Bag, "aynı ürün üst üste çıkmaz"); int t = p.Tools[0]; p.Grant(Item.Bag); Assert.Equal(t + Config.BagTools, p.Tools[0]);
-            p.Piggy = Config.PiggyCap(0); Assert.True(p.OfferFor(win) == Item.Piggy); int c = p.Coins; p.Grant(Item.Piggy); Assert.Equal(c + Config.PiggyCap(0), p.Coins); Assert.Equal(0, p.Piggy);
-            var kid = P(2, 6); kid.Age = AgeBand.Under13; kid.FailDay = 7; kid.FailCount = 3; kid.Piggy = Config.PiggyCap(0); for (int i = 0; i < 20; i++) { kid.Tools[0] = kid.Tools[1] = i % 2; kid.NewBlade = i % 3 == 0; var o = kid.OfferFor(i % 2 == 0 ? win : lost); Assert.True(o == null || o <= Item.Skin, "13 altına tüketilen ürün satılmaz"); }
+            p.FailDay = 7; p.FailCount = 2; Assert.True(p.OfferFor(lost) == Item.Bag); Assert.True(p.OfferFor(lost) == null, "iki akşam üst üste teklif çıkmaz"); p.OfferDay = 0; int t = p.Tools[0]; p.Grant(Item.Bag); Assert.Equal(t + Config.BagTools, p.Tools[0]);
+            p.Piggy = Config.PiggyCap(0); p.OfferDay = 0; Assert.True(p.OfferFor(win) == Item.Piggy); int c = p.Coins; p.Grant(Item.Piggy); Assert.Equal(c + Config.PiggyCap(0), p.Coins); Assert.Equal(0, p.Piggy);
+            var kid = P(2, 6); kid.Age = AgeBand.Under13; kid.FailDay = 7; kid.FailCount = 3; kid.Piggy = Config.PiggyCap(0); for (int i = 0; i < 20; i++) { kid.Tools[0] = kid.Tools[1] = i % 2; kid.NewBlade = i % 3 == 0; kid.OfferDay = 0; var o = kid.OfferFor(i % 2 == 0 ? win : lost); Assert.True(o == null || o <= Progress.LastForever, "13 altına tüketilen ürün satılmaz"); }
         }
         [Test] public static void Sprintte_ilk_varan_bitirir()
         { Assert.Equal(Mission.Sprint, Config.MissionOf(5)); int won = 0; for (ulong q = 1; q < 6; q++) { var p = P(2, 4); var d = new DaySim(p, 5, q); Bot.PlayDay(d, Player.All[0], new Rng(q), p); if (d.Result.Won && d.Result.Score <= d.Goal + 2 && d.DayTime < Config.DaySeconds) won++; } Assert.True(won >= 2); }

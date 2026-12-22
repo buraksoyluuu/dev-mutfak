@@ -128,7 +128,7 @@ namespace DevMutfak.Game
         {
             var N = Art.V(n); var eye = Fruit.InverseTransformPoint(Stage.Cam.transform.position); var e = (eye - N * Vector3.Dot(N, eye)).normalized; var rot = Quaternion.LookRotation(N, e);
             for (int q = 0; q < Mathf.Min(blades, 8); q++) { int i = _ki++ % 8; _kt[i] = 0; _kp[i] = N * (float)(d + (q - (blades - 1) / 2.0) * Config.BladeGap); _ke[i] = e; _knives[i].localRotation = rot; _knives[i].gameObject.SetActive(true); }
-            if (Cards.Tier(_blade) > 0) Fx.Glitter(FruitWorld + new Vector3(0, .4f, -.6f), 12, Cards.BladeColor(_blade)); _stop = .05f; ShakeAmount = Mathf.Max(ShakeAmount, .1f); var look = FoodLook.All[Sim.FoodKind]; var along = Vector3.Cross(e, N); Fx.Slash(Fruit.TransformPoint(N * (float)d + e * .7f), Fruit.TransformVector(along).normalized, Fruit.TransformVector(N).normalized, look.F2, look.F1);
+            if (Cards.Skin) { Fx.Splash(FruitWorld + new Vector3(0, .3f, -.4f), 26, 5.5f, Art.Hex("#ff7a2a"), Art.Hex("#ffd24a")); Fx.Glitter(FruitWorld, 30, Art.Hex("#ff5a2a")); ShakeAmount = .2f; } else if (Cards.Tier(_blade) > 0) Fx.Glitter(FruitWorld + new Vector3(0, .4f, -.6f), 12, Cards.BladeColor(_blade)); _stop = .05f; ShakeAmount = Mathf.Max(ShakeAmount, .1f); var look = FoodLook.All[Sim.FoodKind]; var along = Vector3.Cross(e, N); Fx.Slash(Fruit.TransformPoint(N * (float)d + e * .7f), Fruit.TransformVector(along).normalized, Fruit.TransformVector(N).normalized, look.F2, look.F1);
         }
 
         // ---------- kare ----------
@@ -175,7 +175,7 @@ namespace DevMutfak.Game
             for (int i = _fly.Count - 1; i >= 0; i--) { var f = _fly[i]; f.Age += dt / .17f; float t = Mathf.Min(1, f.Age); var to = f.G.A.Hold.position; var p = Vector3.Lerp(f.From, to, t); p.y += Mathf.Sin(t * Mathf.PI) * 1.1f; f.T.position = p; f.T.localRotation = Art.Q(0, 0, t * 6.28f); f.T.localScale = Vector3.one * 1.3f; if (t >= 1) { Object.Destroy(f.T.gameObject); _fly.RemoveAt(i); } }
             var s = Sim; foreach (var c in s.Customers)
             {
-                if (!_guests.TryGetValue(c.Id, out var g)) { _guests[c.Id] = g = new Guest { C = c, A = Take(_kind++ % Animal.Kinds) }; g.A.Root.localRotation = Art.Q(0, .35f, 0); if (c.Crown) { g.A.Root.localScale = Vector3.one * 1.32f; g.Crown = Art.Node("tac", g.A.Body, 0, 1.7f, 0); g.Crown.localScale = Vector3.one * 1.45f; Art.Put(g.Crown, _crownM, Art.Lit, false); } }
+                if (!_guests.TryGetValue(c.Id, out var g)) { _guests[c.Id] = g = new Guest { C = c, A = Take(_kind++ % Animal.Kinds) }; g.A.Root.localRotation = Art.Q(0, .35f, 0); if (c.Crown) { g.A.Root.localScale = Vector3.one * 1.22f; g.Crown = Art.Node("tac", g.A.Body, 0, 1.7f, 0); g.Crown.localScale = Vector3.one * 1.2f; Art.Put(g.Crown, _crownM, Art.Lit, false); } }
                 float w = Mathf.Clamp01((float)c.WalkIn / .47f), x = Mathf.Lerp(Stage.SpotX[c.Spot], -6.2f, w); g.A.Root.localPosition = Art.V(x, .18f + (w > 0 ? Mathf.Abs(Mathf.Sin(Time * 14)) * .22f : 0), 4.55f); g.A.Sad = Mathf.Lerp(g.A.Sad, c.Patience < Config.Patience * .4 ? 1 : 0, Mathf.Min(1, dt * 8));
                 if (c.Fill > 0 && !g.Glass) { g.Glass = NewGlass(c.Want, g.A.Hold, out g.Juice, c.Gold); g.Glass.localScale = Vector3.one * 1.3f; } if (g.Glass) SetJuice(g, (float)c.Fill); g.A.Tick(dt, Time, g.Glass);
             }

@@ -62,7 +62,7 @@ namespace DevMutfak.Game
             _far[0] = Art.Node("tekneuzak", Root, -3.7f, 0, -13); Island.Boat(_far[0]); _far[1] = Art.Node("feneruzak", Root, 4.1f, -.2f, -11.5f); Island.Lighthouse(_far[1]); _far[2] = Art.Node("dolapuzak", Root, -4.4f, 0, -9.2f); _farWheel = Island.Wheel(_far[2]); SetBuilt(0);
             Fit(); SetFloor(0);
         }
-        public void SetBuilt(int n) { for (int i = 0; i < 3; i++) _far[i].gameObject.SetActive(n >= 8 + i); }
+        public void SetBuilt(int n) { for (int i = 0; i < 3; i++) _far[i].gameObject.SetActive(i > 0 && n >= 8 + i); }
         /// <summary>Günün ışığı: öğle, gün batımı, pembe sabah, mehtap.</summary>
         public void SetMood(int m) { if (m == 0) return; string[] c = m == 1 ? new[] { "#ffb877", "#c4677a", "#ffcf9e", "#e58a78", "#8b5089" } : m == 2 ? new[] { "#ffd9ea", "#8fa8e0", "#e3dcff", "#a9b8f0", "#7a86cc" } : new[] { "#b9c8ff", "#26356e", "#7fa2e8", "#3f5fae", "#26356e" }; _sun.color = Art.Hex(c[0]).linear; Cam.backgroundColor = Art.Hex(c[1]); _sea.SetColor("_Sh", Art.Hex(c[2]).linear); _sea.SetColor("_Md", Art.Hex(c[3]).linear); _sea.SetColor("_Dp", Art.Hex(c[4]).linear); }
 

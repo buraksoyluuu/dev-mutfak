@@ -49,8 +49,10 @@ namespace DevMutfak.Game
         public static string Name(DevMutfak.Core.Foe f) => new[] { L.T("Bıyık Usta", "Chef Stache"), L.T("Sihirbaz Mor", "Violet the Mage"), L.T("Şövalye Teneke", "Sir Tin"), L.T("Kapkaç", "Swipe") }[(int)f];
         public static string Trick(DevMutfak.Core.Foe f) => new[] { L.T("Ara ara coşar", "Goes on hot streaks"), L.T("Meyveyi zırha çevirir", "Armors your fruit"), L.T("Bomba yollar", "Sends bombs"), L.T("Bardağını çalar", "Steals your cups") }[(int)f];
         public static (string icon, string name, string text) Of(DevMutfak.Core.Perk p) { switch (p) { case DevMutfak.Core.Perk.Big: return ("food0", L.T("Dev meyve", "Giant fruit"), L.T("Her meyveden 1,4 kat su", "1.4x juice from fruit")); case DevMutfak.Core.Perk.Gold: return ("star", L.T("Altın kazan", "Golden pot"), L.T("Her 3. pişirme altın bardak", "Every 3rd batch is golden")); case DevMutfak.Core.Perk.Calm: return ("serve", L.T("Sakin misafir", "Calm guests"), L.T("Misafirler çok daha uzun bekler", "Guests wait much longer")); case DevMutfak.Core.Perk.Sharp: return ("knife", L.T("Körelmez bıçak", "Ever-sharp"), L.T("Bugün bıçağın hiç körelmez", "Your knife never dulls")); case DevMutfak.Core.Perk.Final: return ("rage", L.T("Uzun final", "Long finale"), L.T("x2 bardak son 20 saniye", "x2 cups for the last 20 s")); default: return ("bell", L.T("Dev dost", "Giant friend"), L.T("Gün ortasında dev gelir", "A giant drops by midday")); } }
+        /// <summary>Kostüm: yendiğin rakibin kıyafeti. 0 kendi kıyafetin.</summary>
+        public static int Dress; public static string HeroModel => Dress == 0 ? "hero" : Model[Dress]; public static string HeroFace => "face_" + HeroModel;
         // bıçak kademeleri: gözle görülür
-        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static bool Skin; public static Color BladeColor(int l) => Skin ? Art.Hex("#7dff5a") : Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
+        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static bool Skin; public static Color BladeColor(int l) => Skin ? Art.Hex("#ff5a2a") : Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
     }
 
     /// <summary>Kısa metin: Türkçe ve İngilizce kodda, öbür diller Resources/lang/kod.txt içinde (İngilizce metin = çeviri; # sayı). Listede olmayan telefon dili İngilizce görür; Türkçe yalnız Türkçe telefonda.</summary>
@@ -76,7 +78,7 @@ namespace DevMutfak.Game
     /// <summary>Fiyatlar mağazadan yerel para birimiyle gelir. Mağaza bağlanana kadar temsili fiyat gösterilir; Türkiye'de her zaman TL.</summary>
     public static class Store
     {
-        public static Func<DevMutfak.Core.Item, string> Live; private static readonly string[] Usd = { "1.99", "4.99", "0.99", "0.99", "2.99" }, Try = { "79,99", "199,99", "39,99", "39,99", "119,99" };
+        public static Func<DevMutfak.Core.Item, string> Live; private static readonly string[] Usd = { "1.99", "4.99", "0.99", "2.99", "0.99", "2.99" }, Try = { "59,99", "129,99", "29,99", "89,99", "29,99", "89,99" };
         public static string Price(DevMutfak.Core.Item i) { var p = Live?.Invoke(i); if (!string.IsNullOrEmpty(p)) return p; int k = (int)i; return L.Turkish ? "\u20BA" + Try[k] : L.Code == "en" ? "$" + Usd[k] : L.Code == "pt" ? "US$ " + Usd[k].Replace('.', ',') : Usd[k].Replace('.', ',') + " \u20AC"; }
     }
 }
