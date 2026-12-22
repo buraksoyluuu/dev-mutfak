@@ -21,7 +21,7 @@ namespace DevMutfak.Game
             Root = new GameObject("Sahne").transform; Cam = Object.FindObjectOfType<Camera>(); if (!Cam) Cam = new GameObject("Kamera", typeof(Camera), typeof(AudioListener)).GetComponent<Camera>();
             Cam.clearFlags = CameraClearFlags.SolidColor; Cam.nearClipPlane = .5f; Cam.farClipPlane = 80; Cam.allowHDR = false; Cam.allowMSAA = true;
             var old = Object.FindObjectOfType<Light>(); _sun = old ? old : new GameObject("Gunes", typeof(Light)).GetComponent<Light>(); _sun.type = LightType.Directional; _sun.intensity = 1.25f; _sun.shadows = LightShadows.Soft; _sun.shadowStrength = .62f; _sun.shadowBias = .04f; _sun.shadowNormalBias = .3f; _sun.transform.rotation = Quaternion.LookRotation(Art.V(8, -13, -5));
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight; RenderSettings.ambientSkyColor = Art.Hex("#c3d9ea"); RenderSettings.ambientEquatorColor = Art.Hex("#c9b89f"); RenderSettings.ambientGroundColor = Art.Hex("#a8835a"); RenderSettings.fog = false;
+            RenderSettings.fog = false;
 
             _ground = Art.NewLit(false); _ground.SetFloat("_Grain", .13f); _ground.SetVector("_GrainScale", new Vector4(9, 9, 22, 0)); _ground.SetFloat("_Rim", 0); BuildIsland();
             _sea = new Material(Resources.Load<Shader>("Shaders/DMWater")); var sea = Art.Node("deniz", Root, 0, -.2f, 0); Art.Put(sea, new MeshMaker().Face(Color.white, 0, new Vector3(-45, 0, -45), new Vector3(-45, 0, 45), new Vector3(45, 0, 45), Vector3.up).Face(Color.white, 0, new Vector3(-45, 0, -45), new Vector3(45, 0, 45), new Vector3(45, 0, -45), Vector3.up).Build("deniz"), _sea, false);
@@ -144,12 +144,12 @@ namespace DevMutfak.Game
         // ---------- kurallardan gelen görünüm ----------
         public void SetFloor(int f)
         {
-            var t = Themes[f % 3]; Cam.backgroundColor = Art.Hex(t[0]); _ground.color = Art.Hex(t[1]); _sea.SetColor("_Sh", Art.Hex(t[2])); _sea.SetColor("_Md", Art.Hex(t[3])); _sea.SetColor("_Dp", Art.Hex(t[4])); _sea.SetFloat("_Ice", f == 2 ? 1 : 0); _sun.color = Art.Hex(t[5]); for (int i = 0; i < 3; i++) _env[i].gameObject.SetActive(i == f % 3);
+            var t = Themes[f % 3]; Cam.backgroundColor = Art.Hex(t[0]); _ground.color = Art.Hex(t[1]).linear; _sea.SetColor("_Sh", Art.Hex(t[2]).linear); _sea.SetColor("_Md", Art.Hex(t[3]).linear); _sea.SetColor("_Dp", Art.Hex(t[4]).linear); _sea.SetFloat("_Ice", f == 2 ? 1 : 0); _sun.color = Art.Hex(t[5]).linear; for (int i = 0; i < 3; i++) _env[i].gameObject.SetActive(i == f % 3);
         }
         /// <summary>Kazan her seviyede büyür, her iki seviyede renk ve altın halka alır. Servis her seviyede bir kol ekler.</summary>
         public void SetLevels(int cook, int serve)
         {
-            PotSize = 1 + Mathf.Min(.5f, .07f * cook); float x = PotAt.x - (PotSize - 1) * 1.2f; Pot.localPosition = Art.V(x, 0, PotAt.z); _potM.color = Art.Hex(Tier[cook / 2 % Tier.Length]); for (int i = 0; i < 4; i++) _rings[i].gameObject.SetActive(i < cook / 2);
+            PotSize = 1 + Mathf.Min(.5f, .07f * cook); float x = PotAt.x - (PotSize - 1) * 1.2f; Pot.localPosition = Art.V(x, 0, PotAt.z); _potM.color = Art.Hex(Tier[cook / 2 % Tier.Length]).linear; for (int i = 0; i < 4; i++) _rings[i].gameObject.SetActive(i < cook / 2);
             var p = Belt.InverseTransformPoint(Art.V(x, 1.6f, PotAt.z)); PotMouth = new Vector3(p.x, p.y, -p.z); _armN = Mathf.Min(8, 2 + serve); for (int i = 0; i < 8; i++) _oarm[i].gameObject.SetActive(i < _armN);
         }
         public void SetHeap(Mesh wedge, Material m)
@@ -173,7 +173,7 @@ namespace DevMutfak.Game
             _slat = (_slat + dt * 2.7f) % (BeltLength / _slats.Count); for (int i = 0; i < _slats.Count; i++) _slats[i].localPosition = Art.V(0, .012f, i * BeltLength / _slats.Count + _slat);
             PotKick += (-220 * _potSq - 11 * PotKick) * dt; _potSq += PotKick * dt; float q = Mathf.Clamp(_potSq, -.25f, .25f), bo = Heat * Mathf.Sin(time * 26) * .012f; Pot.localScale = new Vector3((1 - q * .5f - bo) * PotSize, (1 + q + bo) * PotSize, (1 - q * .5f - bo) * PotSize);
             _heatShown = Mathf.Lerp(_heatShown, Heat, Mathf.Min(1, dt * 9)); for (int i = 0; i < 8; i++) { bool on = _heatShown > .04f; _flames[i].gameObject.SetActive(on); if (on) _flames[i].localScale = new Vector3(.7f + _heatShown * .6f, _heatShown * (.7f + .35f * Mathf.Sin(time * 17 + i * 1.7f)), .7f + _heatShown * .6f); }
-            bool has = JuiceFood >= 0 && JuiceLevel > .01f; _juice.gameObject.SetActive(has); if (has) { var c = FoodLook.All[JuiceFood].F2; _juiceM.color = c; float y = .5f + .86f * JuiceLevel; _juice.localPosition = Art.V(0, y, 0); float r = y < 1.2f ? 1.08f : 1.08f - (y - 1.2f) * .8f; _juice.localScale = new Vector3(r, 1, r); for (int i = 0; i < _bub.Length; i++) { float t = (time * (.5f + .7f * _heatShown) + i * .37f) % 1, a = i * 2.4f; _bub[i].localPosition = Art.V(Mathf.Cos(a) * .2f * (1 + i % 4), .01f, Mathf.Sin(a) * .2f * (1 + i % 4)); _bub[i].localScale = Vector3.one * (.02f + .11f * Mathf.Sin(t * Mathf.PI) * (.5f + _heatShown)); } }
+            bool has = JuiceFood >= 0 && JuiceLevel > .01f; _juice.gameObject.SetActive(has); if (has) { var c = FoodLook.All[JuiceFood].F2; _juiceM.color = c.linear; float y = .5f + .86f * JuiceLevel; _juice.localPosition = Art.V(0, y, 0); float r = y < 1.2f ? 1.08f : 1.08f - (y - 1.2f) * .8f; _juice.localScale = new Vector3(r, 1, r); for (int i = 0; i < _bub.Length; i++) { float t = (time * (.5f + .7f * _heatShown) + i * .37f) % 1, a = i * 2.4f; _bub[i].localPosition = Art.V(Mathf.Cos(a) * .2f * (1 + i % 4), .01f, Mathf.Sin(a) * .2f * (1 + i % 4)); _bub[i].localScale = Vector3.one * (.02f + .11f * Mathf.Sin(t * Mathf.PI) * (.5f + _heatShown)); } }
             _octV += (-200 * _octSq - 10 * _octV) * dt; _octSq += _octV * dt; q = Mathf.Clamp(_octSq, -.25f, .25f); _oct.localScale = new Vector3(1 - q * .5f, 1 + q, 1 - q * .5f); _oct.localRotation = Art.Q(0, 0, Mathf.Sin(time * 2) * .03f);
             for (int i = 0; i < 8; i++) { _armK[i] = Mathf.Max(0, _armK[i] - dt * 3.2f); float k = Mathf.Sin(_armK[i] * Mathf.PI); _oarm[i].localRotation = Art.Q(Mathf.Sin(time * 3 + i) * .1f - k * .9f, -k * .8f, 0); }
         }

@@ -12,7 +12,7 @@ Shader "DM/Food"
     {
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
-        #pragma surface surf DM fullforwardshadows addshadow vertex:vert finalcolor:tone noforwardadd nolightmap nometa exclude_path:deferred exclude_path:prepass
+        #pragma surface surf DM fullforwardshadows addshadow vertex:vert finalcolor:tone noambient noforwardadd nolightmap nometa exclude_path:deferred exclude_path:prepass
         #pragma target 3.0
         #include "DMCommon.cginc"
         fixed4 _A, _B, _C, _F1, _F2, _W, _S; float4 _P, _Q;
@@ -68,9 +68,9 @@ Shader "DM/Food"
                 }
             }
             o.Albedo = k; o.Specular = g; o.Gloss = g * g * .5;
-            o.Emission = dmSky(normalize(i.worldNormal), normalize(i.viewDir), g) + k * .04;
+            float3 n = normalize(i.worldNormal); o.Emission = dmSky(n, normalize(i.viewDir), g) + k * (.04 + dmAmbient(n));
         }
-        void tone(Input i, SurfaceOutput o, inout fixed4 c) { c.rgb = dmTone(c.rgb); }
+        void tone(Input i, SurfaceOutput o, inout fixed4 c) { c.rgb = dmEncode(dmTone(c.rgb)); }
         ENDCG
     }
 }

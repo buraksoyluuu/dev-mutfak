@@ -15,7 +15,7 @@ namespace DevMutfak.EditorTools
 {
     /// <summary>
     /// Proje ayarlarını koddan uygular ve APK / AAB / Xcode projesi üretir. CI (GameCI buildMethod) ve menü aynı yolu kullanır.
-    /// Ad ve paket kimliği henüz kesin değil: DM_NAME, DM_BUNDLE_ID, DM_ANDROID_PACKAGE (CI değişkenleri) varsayılanı ezer.
+    /// Ad ve paket kimliği Burak'ın kararı (22.12.2026). DM_NAME, DM_BUNDLE_ID, DM_ANDROID_PACKAGE (CI değişkenleri) varsayılanı ezer.
     /// </summary>
     public static class BuildScript
     {
@@ -31,10 +31,10 @@ namespace DevMutfak.EditorTools
         [MenuItem("Dev Mutfak/Proje ayarlarını uygula")]
         public static void Configure()
         {
-            PlayerSettings.companyName = "Burak Soylu"; PlayerSettings.productName = Env("DM_NAME", "Dev Mutfak");
+            PlayerSettings.companyName = "Burak Soylu"; PlayerSettings.productName = Env("DM_NAME", "Giant Juice");
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Env("DM_ANDROID_PACKAGE", "com.kilimgames.devmutfak")); PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Env("DM_BUNDLE_ID", "com.kilimgames.devmutfak"));
             PlayerSettings.bundleVersion = Env("DM_VERSION", "0.1.0"); int build = int.TryParse(Env("DM_BUILD", "1"), out var b) ? b : 1; PlayerSettings.Android.bundleVersionCode = build; PlayerSettings.iOS.buildNumber = build.ToString();
-            PlayerSettings.SplashScreen.show = false; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.statusBarHidden = true;
+            PlayerSettings.SplashScreen.show = false; PlayerSettings.colorSpace = ColorSpace.Gamma; PlayerSettings.statusBarHidden = true;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait; PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24; PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             PlayerSettings.iOS.targetOSVersionString = "14.0"; PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; PlayerSettings.iOS.appleEnableAutomaticSigning = true; PlayerSettings.iOS.appleDeveloperTeamID = Env("APPLE_TEAM_ID", "3UTU4G8NGA");

@@ -22,4 +22,8 @@ float3 dmSky(float3 n, float3 v, float gloss)
     float3 e = lerp(float3(.55, .38, .22), float3(.62, .82, .95), smoothstep(-.2, .5, r.y)) + smoothstep(.82, .93, dot(r, normalize(float3(-.5, .75, -.35)))) * 1.2;
     return e * gloss * (.06 + .5 * f);
 }
+// Proje Gamma renk uzayındadır (her Android'de aynı görünsün diye); hesap doğrusal yapılır, sonuç burada sRGB'ye çevrilir.
+float3 dmEncode(float3 c) { c = max(c, 0.); return lerp(1.055 * pow(c, float3(.41667, .41667, .41667)) - .055, c * 12.92, step(c, float3(.0031308, .0031308, .0031308))); }
+// Gökten, ufuktan ve yerden gelen dolgu ışığı (doğrusal).
+float3 dmAmbient(float3 n) { return lerp(lerp(float3(.584, .479, .347), float3(.392, .235, .102), saturate(-n.y)), float3(.546, .694, .823), saturate(n.y)); }
 #endif

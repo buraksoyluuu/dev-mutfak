@@ -30,7 +30,7 @@ namespace DevMutfak.Game
         private static string Read(string slot) { try { var f = PathOf(slot); return File.Exists(f) ? File.ReadAllText(f) : ""; } catch (Exception e) { Debug.LogWarning("[DM] kayıt okunamadı: " + e.Message); return ""; } }
         private static Progress Load() => SaveCodec.Choose(Read("A"), Read("B"));
         private void Save() { try { _p.Seq++; _p.SeenUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); File.WriteAllText(PathOf(SaveCodec.NextSlot(_p)), SaveCodec.Encode(_p)); } catch (Exception e) { Debug.LogWarning("[DM] kayıt yazılamadı: " + e.Message); } }
-        private void OnApplicationPause(bool pause) { if (!pause || _p == null) return; Save(); if (!_night) { _paused = true; _h.ShowPause(true); } }
+        private void OnApplicationPause(bool pause) { if (!pause || _p == null || _sim == null) return; Save(); if (!_night && _sim.DayTime > 1) /* açılıştaki sahte duraklama sayılmaz */ { _paused = true; _h.ShowPause(true); } }
 
         public void StartDay(int abs)
         {

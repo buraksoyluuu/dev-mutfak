@@ -1,6 +1,6 @@
 # Dev Mutfak
 
-Dev meyveyi kes, kazanda pişir, hayvanlara servis et. Unity 6, iOS + Android, dikey. (Global ad ve paket kimliği henüz kesinleşmedi.)
+Dev meyveyi kes, kazanda pişir, hayvanlara servis et. Unity 6, iOS + Android, dikey. Mağaza adı: "Giant Juice: Cooking Games" / "Dev Mutfak: Yemek Oyunu". Paket kimliği (değişmez): `com.kilimgames.devmutfak`.
 
 | Klasör | İçerik |
 |---|---|

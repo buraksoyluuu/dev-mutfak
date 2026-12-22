@@ -14,7 +14,7 @@ Shader "DM/Lit"
         Tags { "RenderType"="Opaque" }
         Cull [_Cull]
         CGPROGRAM
-        #pragma surface surf DM fullforwardshadows addshadow vertex:vert finalcolor:tone noforwardadd nolightmap nometa exclude_path:deferred exclude_path:prepass
+        #pragma surface surf DM fullforwardshadows addshadow vertex:vert finalcolor:tone noambient noforwardadd nolightmap nometa exclude_path:deferred exclude_path:prepass
         #pragma target 3.0
         #include "DMCommon.cginc"
         fixed4 _Color; half _Rim, _Grain; float4 _GrainScale;
@@ -31,9 +31,9 @@ Shader "DM/Lit"
             c *= 1 + (n3(i.op * _GrainScale.xyz) - .5) * 2 * _Grain;
             o.Albedo = c; o.Specular = g; o.Gloss = g * g * .55;
             float3 n = normalize(i.worldNormal), v = normalize(i.viewDir);
-            o.Emission = c * pow(1 - saturate(dot(n, v)), 2.6) * _Rim + dmSky(n, v, g);
+            o.Emission = c * pow(1 - saturate(dot(n, v)), 2.6) * _Rim + dmSky(n, v, g) + c * dmAmbient(n);
         }
-        void tone(Input i, SurfaceOutput o, inout fixed4 c) { c.rgb = dmTone(c.rgb); }
+        void tone(Input i, SurfaceOutput o, inout fixed4 c) { c.rgb = dmEncode(dmTone(c.rgb)); }
         ENDCG
     }
 }

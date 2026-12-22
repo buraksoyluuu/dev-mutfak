@@ -34,7 +34,7 @@ namespace DevMutfak.Game
             get
             {
                 if (_m) return _m; _m = new Material(Resources.Load<Shader>("Shaders/DMFood"));
-                _m.SetColor("_A", A); _m.SetColor("_B", B); _m.SetColor("_C", C); _m.SetColor("_F1", F1); _m.SetColor("_F2", F2); _m.SetColor("_W", W); _m.SetColor("_S", S);
+                _m.SetColor("_A", A.linear); _m.SetColor("_B", B.linear); _m.SetColor("_C", C.linear); _m.SetColor("_F1", F1.linear); _m.SetColor("_F2", F2.linear); _m.SetColor("_W", W.linear); _m.SetColor("_S", S.linear);
                 _m.SetVector("_P", new Vector4(Stripes, Segments, Heart, Kind)); _m.SetVector("_Q", new Vector4(Seed, S0, S1, 0)); return _m;
             }
         }

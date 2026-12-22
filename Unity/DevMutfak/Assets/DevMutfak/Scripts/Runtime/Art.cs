@@ -33,7 +33,7 @@ namespace DevMutfak.Game
         public static Material NewGlow(Texture t, Color c)
         {
             if (!_glow) _glow = Resources.Load<Shader>("Shaders/DMGlow");
-            return new Material(_glow) { mainTexture = t, color = c };
+            return new Material(_glow) { mainTexture = t, color = c.linear };
         }
         /// <summary>Yumuşak yuvarlak: buhar, gölge, parıltı.</summary>
         public static Texture2D Dot

@@ -13,6 +13,7 @@ Shader "DM/Water"
             #pragma fragment frag
             #pragma target 3.0
             #include "UnityCG.cginc"
+            #include "DMCommon.cginc"
             fixed4 _Sh, _Md, _Dp; half _Ice;
             struct v2f { float4 pos : SV_POSITION; float3 w : TEXCOORD0; };
             v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.w = mul(unity_ObjectToWorld, v.vertex).xyz * float3(1, 1, -1); return o; }
@@ -40,7 +41,7 @@ Shader "DM/Water"
                     float f = smoothstep(.02, .0, abs(d - r + (N - .5) * .022)) * sin(ph * 3.14) * smoothstep(.28, .62, n(w.xz * 3.4 + i * 7.) + .18); c = lerp(c, 1, f * .9); al = max(al, f * .9);
                 }
                 float e = smoothstep(.014, .0, abs(d - .004 - sin(t * .7) * .004 + (N - .5) * .012)); c = lerp(c, 1, e * .75); al = max(al, e * .8);
-                return fixed4(c, saturate(al));
+                return fixed4(dmEncode(c), saturate(al));
             }
             ENDCG
         }
