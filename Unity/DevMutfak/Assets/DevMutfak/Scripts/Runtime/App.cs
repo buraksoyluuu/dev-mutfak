@@ -105,7 +105,7 @@ namespace DevMutfak.Game
             switch (_sp.Kind)
             {
                 case Core.Special.Giant: { var d = new Vector2(Mathf.Cos((float)_sp.WeakAngle), Mathf.Sin((float)_sp.WeakAngle)) * r * 1.2f; _h.Hand(new[] { c - d, c + d }); break; }
-                case Core.Special.FewCuts: _h.Hand(new[] { c + new Vector2(-r * 1.3f, r * .5f), c + new Vector2(r * 1.3f, -r * .3f) }); break;
+                case Core.Special.FewCuts: { float hx = Mathf.Min(r * 1.3f, Screen.width * .37f); _h.Hand(new[] { c + new Vector2(-hx, r * .5f), c + new Vector2(hx, -r * .3f) }); } break;
                 case Core.Special.Throw: { Catcher b = null; foreach (var x in _sp.Catchers) if (!x.Rival && (b == null || x.Id < b.Id)) b = x; if (b != null) _h.Hand(new[] { _ar.HandPx, _ar.CatcherPx(b, 0) }); break; }
                 case Core.Special.Dance: { float near = 9; foreach (var b in _sp.Beats) if (!b.Done) near = Mathf.Min(near, Mathf.Abs((float)(b.At - _sp.Clock))); var p = c + new Vector2(0, -20 * u); if (near < .16f) _h.Hand(new[] { p, p }); else _h.Hand(new[] { p + new Vector2(26 * u, -30 * u), p + new Vector2(26 * u, -30 * u) }); break; }
                 default: { Shot b = null; foreach (var x in _sp.Shots) if (!x.Bomb && !x.Back && x.T > .3) { b = x; break; } if (b == null) _h.Hand(null); else { var p = _ar.ShotPx(b); _h.Hand(new[] { p + new Vector2(-70 * u, -30 * u), p + new Vector2(70 * u, 30 * u) }); } break; }
