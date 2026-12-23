@@ -180,6 +180,12 @@ namespace DevMutfak.Core.Tests
             var p = new Progress(); var win = new DayResult { Day = 1, Won = true }; Assert.False(p.TryEgg(new DayResult { Day = 1 }, "20260101"), "kaybedene yumurta yok"); Assert.True(p.TryEgg(win, "20260101")); Assert.False(p.TryEgg(win, "20260101"), "günde bir"); Assert.False(p.EggReady("20260101")); p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.True(p.EggReady("20260102") && p.EggReady("20260301"), "bekler"); Assert.False(p.TryEgg(win, "20260102"), "önce çatlamalı"); int e = p.Hatch(); Assert.True(p.HasPet(e) && p.PetTotal == 1 && !p.EggReady("20260103")); Assert.True(p.TryEgg(win, "20260102") && p.Egg != e);
             for (int i = 3; i < 30; i++) { if (p.EggReady("202601" + i.ToString("00"))) p.Hatch(); p.TryEgg(win, "202601" + i.ToString("00")); } Assert.Equal(Progress.PetCount, p.PetTotal); Assert.True(p.Egg < 0);
         }
+        [Test] public static void Gunun_oyunu_gunde_bir_kez_odul_hep_gelir()
+        {
+            var p = new Progress { LastEarn = 200 }; Assert.False(p.DailyReady("20260101"), "ilk gün yok"); p.DailyDay = "20260101"; Assert.False(p.DailyReady("20260101")); var kinds = new HashSet<Special>();
+            for (int i = 2; i < 12; i++) { string d = "202601" + i.ToString("00"); Assert.True(p.DailyReady(d)); int g = p.DailyGame, z = p.DailyPrize, c0 = p.Coins, t0 = p.Tools[0] + p.Tools[1], sp = p.Specials; kinds.Add(SpecialSim.KindOf(g)); p.FinishDaily(new SpecialSim(g, AgeBand.Under13, 3), d); Assert.True(p.Coins > c0 && (z == 0 || p.Tools[0] + p.Tools[1] == t0 + 2), "ödül"); Assert.Equal(sp, p.Specials); Assert.False(p.DailyReady(d)); p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(d, p.DailyDay); } Assert.Equal(5, kinds.Count);
+            var e = new Progress(); var w = new DayResult { Day = 1, Won = true }; Assert.False(e.WarmEgg(w, "a")); e.TryEgg(w, "a"); Assert.True(e.WarmEgg(w, "a") && e.WarmEgg(w, "a") && e.WarmEgg(w, "a")); Assert.False(e.WarmEgg(w, "a")); Assert.False(e.WarmEgg(w, "b"), "hazır yumurta");
+        }
         [Test] public static void Dostlar_ise_yarar()
         {
             var p = new Progress { Age = AgeBand.Adult, SceneFrom = 1, Pets = 255 }; for (int i = 0; i < 4; i++) p.Stars[0][i] = 2; var d = new DaySim(p, 2, 5); Until(d, SceneKind.Cut); Assert.True(d.SceneTime > Scenes.CutTime + 1, "kesime süre ekler"); Until(d, SceneKind.Final); Assert.True(d.Glasses.Count >= Scenes.FinalCups + 3, "finale bardak getirir");

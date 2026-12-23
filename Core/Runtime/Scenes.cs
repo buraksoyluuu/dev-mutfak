@@ -70,7 +70,7 @@ namespace DevMutfak.Core
         private void StagedRival(double dt)
         {
             double pace = _foeTotal * Weight(SceneAt) / _weight / Now.Time, diff = Score - _rival; bool fin = On == SceneKind.Final, kid = _p.Band == AgeBand.Under13; double m = diff > 6 ? 1 + Math.Min(fin ? 1.6 : 1.8, 1.6 * (diff - 6) / (Score * .5 + 15)) : diff < (kid ? -3 : -9) ? kid ? .35 : .6 : 1;
-            double v = pace * m; if (Day > 2 && !fin && SceneAt == _foeBest) { v = Math.Max(v, Math.Min(pace * (kid ? 2.2 : 3), (Score + (kid ? 2 : 5) - _rival) / Math.Max(1.5, SceneLeft))); if (!_attack) { _attack = true; Emit(Ev.Attack); } } _rival += v * dt;
+            double v = pace * m; if (Day > 2 && !fin && SceneAt == _foeBest) { v = Math.Max(v, Math.Min(pace * (kid ? 2.2 : 3), (Score + (kid ? 2 : 5) - _rival) / Math.Max(1.5, SceneLeft))); if (!_attack) { _attack = true; Emit(Ev.Attack); } } if (fin && Day > 2) v = Math.Max(v, (Score * (kid ? .66 : .7) - _rival) / Math.Max(2, SceneLeft)); /* finalde rakip peşini bırakmaz */ _rival += v * dt;
         }
         private bool _attack, _petCut;
 

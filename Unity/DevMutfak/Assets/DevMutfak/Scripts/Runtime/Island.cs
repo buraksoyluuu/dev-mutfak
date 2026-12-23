@@ -69,8 +69,14 @@ namespace DevMutfak.Game
         /// <summary>Gece yuvası: yumurta parlar, kabuğun aralığından iki göz bakar.</summary>
         public void Nest(bool on)
         {
-            if (!on) { if (_nest) Object.Destroy(_nest.gameObject); _nest = _eyes = null; return; } if (!_egg) return; Nest(false); _nest = Art.Node("yuva", Root, EggAt.x, 0, EggAt.z); var g = Art.NewGlow(Art.Dot, Art.Hex("#ffd98a", .55f)); var q = Art.Node("isik", _nest, 0, .75f, -1.1f); Art.Put(q, new Mesh { name = "isik", vertices = new[] { new Vector3(-2.3f, -2.1f, 0), new Vector3(-2.3f, 2.1f, 0), new Vector3(2.3f, 2.1f, 0), new Vector3(2.3f, -2.1f, 0) }, uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) }, colors = new[] { Color.white, Color.white, Color.white, Color.white }, triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 } }, g, false);
+            if (!on) { if (_nest) Object.Destroy(_nest.gameObject); if (_eyes) Object.Destroy(_eyes.gameObject); _nest = _eyes = null; return; } if (!_egg) return; Nest(false); _nest = Art.Node("yuva", Root, EggAt.x, 0, EggAt.z); var g = Art.NewGlow(Art.Dot, Art.Hex("#ffd98a", .55f)); var q = Art.Node("isik", _nest, 0, .75f, -1.1f); Art.Put(q, new Mesh { name = "isik", vertices = new[] { new Vector3(-2.3f, -2.1f, 0), new Vector3(-2.3f, 2.1f, 0), new Vector3(2.3f, 2.1f, 0), new Vector3(2.3f, -2.1f, 0) }, uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) }, colors = new[] { Color.white, Color.white, Color.white, Color.white }, triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 } }, g, false);
             var m = new MeshMaker(); for (int i = 0; i < 16; i++) { float a = i * .3927f, r = .82f + .1f * (i % 3); m.Rod(Art.Hex(i % 2 == 0 ? "#c79a55" : "#e0bd78"), .1f, Mathf.Cos(a) * r, .1f + .07f * (i % 2), Mathf.Sin(a) * r, .06f, .08f, 1f, Art.Rot(Mathf.PI / 2, 0, 0) * Art.Rot(0, 0, a + .35f * (i % 3 - 1)), 8); } Art.Model("saman", _nest, m);
+            Eyes();
+        }
+        /// <summary>Gün içinde kazandıkça: önce gözler, sonra çatlaklar.</summary>
+        public void Warm(int n) { if (!EggShown) return; if (n > 0 && !_eyes) Eyes(); for (int i = 0; i < 3; i++) _crack[i].gameObject.SetActive(i < n - 1); }
+        private void Eyes()
+        {
             float y = .74f, rr = EggR(y); Color dk = Art.Hex("#2a1830"); _eyes = Art.Node("goz", _egg, 0, y, rr - .06f); var e = new MeshMaker().Ball(dk, .1f, 0, 0, 0, .34f, .17f, .1f, seg: 16); foreach (int s in new[] { -1, 1 }) e.Ball(Color.white, .9f, s * .13f, 0, .07f, .1f, .115f, .05f, seg: 14).Ball(dk, 1, s * .12f, -.01f, .11f, .055f, .07f, .03f, seg: 10).Ball(Color.white, 0, s * .12f + .02f, .03f, .135f, .02f, seg: 6); Art.Put(_eyes, e.Build("goz"), Art.Lit, false); _nestT = 0;
         }
         public void Poke() { _eggK = 1; _nestT = 1.1f; _fx.Glitter(EggMid + Vector3.up * .4f, 24, Art.Hex("#ffd24a")); }
