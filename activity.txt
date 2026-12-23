@@ -1,0 +1,92 @@
+package: name='com.kilimgames.devmutfak' versionCode='19' versionName='0.3.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'24'
+launchable-activity: name='com.unity3d.player.UnityPlayerGameActivity'  label='' icon=''
+package:com.kilimgames.devmutfak
+  bash arg: -p
+  bash arg: com.kilimgames.devmutfak
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, com.kilimgames.devmutfak, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.kilimgames.devmutfak"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.kilimgames.devmutfak"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=61ms (0ms mobile, 0ms wifi, 61ms not connected)
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        bf50f86 com.kilimgames.devmutfak/com.unity3d.player.UnityPlayerGameActivity filter 9b6a047
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+--
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    versionCode=19 minSdk=24 targetSdk=36
+    versionName=0.3.0
+    splits=[base]
+    apkSigningVersion=2
+--
+    User 0: ceDataInode=131653 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+    overlay paths:
+      /product/overlay/EmulationPixel5/EmulationPixel5Overlay.apk
+      runtime permissions:
+Starting: Intent { cmp=com.kilimgames.devmutfak/com.unity3d.player.UnityPlayerGameActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.kilimgames.devmutfak/com.unity3d.player.UnityPlayerGameActivity
+TotalTime: 0
+WaitTime: 3
+Complete
+/data/media/0/Android/data/com.kilimgames.devmutfak:
+total 16
+drwxrws--- 2 10167 1078 4096 2026-12-23 08:00 cache
+drwxrws--- 3 10167 1078 4096 2026-12-23 08:01 files
+
+/data/media/0/Android/data/com.kilimgames.devmutfak/files:
+total 16
+drwxr-s--- 4 10167 1078 4096 2026-12-23 08:00 il2cpp
+-rw-rw---- 1 10167 1078  235 2026-12-23 07:46 saveA.txt
+/data/media/0/Android/data/com.kilimgames.devmutfak:
+total 16
+drwxrws--- 2 10167 1078 4096 2026-12-23 08:00 cache
+drwxrws--- 3 10167 1078 4096 2026-12-23 08:03 files
+
+/data/media/0/Android/data/com.kilimgames.devmutfak/files:
+total 16
+drwxr-s--- 4 10167 1078 4096 2026-12-23 08:00 il2cpp
+-rw-rw---- 1 10167 1078  235 2026-12-23 07:46 saveA.txt
+/data/media/0/Android/data/com.kilimgames.devmutfak:
+total 16
+drwxrws--- 2 10167 1078 4096 2026-12-23 08:00 cache
+drwxrws--- 3 10167 1078 4096 2026-12-23 08:04 files
+
+/data/media/0/Android/data/com.kilimgames.devmutfak/files:
+total 16
+drwxr-s--- 4 10167 1078 4096 2026-12-23 08:00 il2cpp
+-rw-rw---- 1 10167 1078  235 2026-12-23 07:46 saveA.txt
+/data/media/0/Android/data/com.kilimgames.devmutfak:
+total 16
+drwxrws--- 2 10167 1078 4096 2026-12-23 08:00 cache
+drwxrws--- 3 10167 1078 4096 2026-12-23 08:06 files
+
+/data/media/0/Android/data/com.kilimgames.devmutfak/files:
+total 16
+drwxr-s--- 4 10167 1078 4096 2026-12-23 08:00 il2cpp
+-rw-rw---- 1 10167 1078  235 2026-12-23 07:46 saveA.txt
+/data/media/0/Android/data/com.kilimgames.devmutfak:
+total 16
+drwxrws--- 2 10167 1078 4096 2026-12-23 08:00 cache
+drwxrws--- 3 10167 1078 4096 2026-12-23 08:07 files
+
+/data/media/0/Android/data/com.kilimgames.devmutfak/files:
+total 16
+drwxr-s--- 4 10167 1078 4096 2026-12-23 08:00 il2cpp
+-rw-rw---- 1 10167 1078  235 2026-12-23 07:46 saveA.txt
+pid 8213
