@@ -27,7 +27,7 @@ namespace DevMutfak.Balance
     {
         public static void PlayDay(DaySim d, Player b, Rng r, Progress p)
         {
-            double act = 0, cut = 0, tool = 0; bool thiefSeen = false, stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
+            double act = 0, cut = 0, tool = 0, mini = 0, tap = d.Staged ? Math.Max(.45, b.Tap) : b.Tap; bool thiefSeen = false, stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
             if (d.Day >= Config.PerkDay) { var pk = Config.PerksOf(d.Day, 0); d.Perk = r.Next() < .5 ? pk.Item1 : pk.Item2; }
             while (!d.Over)
             {
@@ -47,24 +47,36 @@ namespace DevMutfak.Balance
                         var mx = d.Customers.FirstOrDefault(c => c.Mix); if (mx != null && !d.Glasses.Any(g => d.Foods[g.Food] == mx.Want)) best = mx.Want; d.CallFood(best);
                     }
                 }
-                if (d.Thief > .45 && !thiefSeen) { thiefSeen = true; if (r.Next() < b.Tap) d.HitThief(); } if (d.Thief <= 0) thiefSeen = false;
+                if (d.Thief > .45 && !thiefSeen) { thiefSeen = true; if (r.Next() < tap) d.HitThief(); } if (d.Thief <= 0) thiefSeen = false;
                 if (d.FeastReady && d.Customers.Count + d.Queue.Count >= b.FeastAt) d.UseFeast();
                 if (tool > 2.6 && (d.Surging || !d.Ahead && d.DayTime > 15) && b.Tap > 0) { tool = 0; if (!d.UseTool(Tool.Rage)) d.UseTool(Tool.Bell); }
+                if (d.Swapping) { stir = false; act = cut = -b.Act * .8; continue; } if (d.Mini != null) { Mini(d, b, r, dt, ref mini); continue; } if (d.Staged && stir && !d.CookNowOk) stir = false;
                 if (stir) { d.StirPot(dt * (b.Act < .4 ? 1.6 : 1)); if (d.Foam > 0) { stir = false; if (gold) d.EndStir(); act = 0; } else if (d.CookBatch < 1 || !d.Stirring) { stir = false; d.EndStir(); act = 0; } else if (++held > 90) { stir = false; d.EndStir(); } continue; }
                 if (act < b.Act) continue; act = 0;
-                if (r.Next() < b.Tap)
+                if (r.Next() < tap)
                 {
-                    var ready = d.Day >= Config.ServeDay ? d.Customers.Where(d.CanFill).OrderByDescending(x => x.Fill > 0).ThenBy(x => x.Patience).ToList() : null;
+                    var ready = d.CanServe ? d.Customers.Where(d.CanFill).OrderByDescending(x => x.Fill > 0).ThenBy(x => x.Patience).ToList() : null;
                     if (ready != null && ready.Count > 0)
                     {   // savuran oyuncu kısa bir kaydırmada hepsini, dokunan yalnız birini
                         if (r.Next() < b.Sweep) { d.BeginSweep(); foreach (var c in ready) d.Sweep(c); act = -.12 * ready.Count; } else d.TapCustomer(ready[0]); continue;
                     }
-                    if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && d.Glasses.Count < 4 && d.Day >= Config.CookDay) { if (r.Next() < b.Stir) { stir = true; held = 0; gold = r.Next() < b.Gold; d.StirPot(0); continue; } if (d.TapPot()) continue; }
+                    if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && (d.Glasses.Count < 4 || d.On == SceneKind.Cook) && d.CanCook) { if (r.Next() < (d.Staged ? Math.Max(.6, b.Stir) : b.Stir)) { stir = true; held = 0; gold = r.Next() < b.Gold; d.StirPot(0); continue; } if (d.TapPot()) continue; }
                 }
                 if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; } if (d.Twist == Twist.Bomb && r.Next() < .75 + b.Perfect * .3) continue;
                 bool perfect = d.GuideAngle != null && r.Next() < b.Perfect; double a = r.Range(0, Math.PI);
                 // kamera eğimi: ekrandaki çizgi, meyvede yatık bir düzlemdir
                 var n3 = new Vec3(Math.Sin(a), Math.Cos(a) * .75, Math.Cos(a) * .66).Normalized; d.Cut(n3, perfect ? 0 : r.Range(-.73, .73), perfect);
+            }
+        }
+
+        /// <summary>Kısa özel sahneler: beceri, hızla ve isabetle ölçülür.</summary>
+        private static void Mini(DaySim d, Player b, Rng r, double dt, ref double t)
+        {
+            var m = d.Mini; t += dt; double miss = Math.Min(.5, b.Act * .6); switch (m.Kind)
+            {
+                case Special.Giant: if (t > b.CutEvery * .62) { t = 0; m.Swipe(m.WeakAngle + (r.Next() < miss ? .9 : 0)); } break;
+                case Special.Throw: if (m.CanThrow && t > .45 + b.Act * 1.1) { var c = m.Catchers.FirstOrDefault(x => x.WalkIn <= 0); if (c == null) break; t = 0; m.Throw(m.XAt(c, SpecialSim.Flight) + (r.Next() < miss ? 1.6 : 0), c.Z); } break;
+                default: foreach (var x in m.Beats) if (!x.Done && Math.Abs(x.At - m.Clock) < .04) { if (r.Next() < miss * .4) break; if (r.Next() < miss) break; m.Tap(); break; } break;
             }
         }
 

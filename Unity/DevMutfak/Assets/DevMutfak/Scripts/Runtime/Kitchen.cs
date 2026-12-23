@@ -45,8 +45,10 @@ namespace DevMutfak.Game
         {
             foreach (var c in _chunks.Values) Drop(c); _chunks.Clear(); foreach (var g in _guests.Values) Free(g); _guests.Clear(); foreach (var g in _leaving) Free(g); _leaving.Clear(); foreach (var g in _glasses.Values) Object.Destroy(g.T.gameObject); _glasses.Clear(); foreach (var f in _fly) Object.Destroy(f.T.gameObject); _fly.Clear(); _cheer = 0; Stage.Swirl = Stage.Foam = 0; Slices.Clear(); if (_giant != null) { Back(_giant); _giant = null; }
             int fo = (int)sim.Foe; if (_foes[fo] == null) _foes[fo] = new Actor(Cards.Model[fo], Stage.Root, .92f); Rival = _foes[fo]; for (int i = 0; i < 4; i++) if (_foes[i] != null) On(_foes[i].Root, i == fo); _loot.SetParent(Rival.Root, false); _blade = p.Level(Station.Knife); KnifeSharp.color = Cards.BladeColor(_blade).linear;
-            Sim = sim; Slow = 0; _rv = Stage.RivalAt; _down = false; _cheerT = 0; Rival.Play("Interact"); _crate = 0; int vn = Config.VenueOf(sim.Day); Stage.SetFloor(vn); { var (dd, ff) = Config.Locate(sim.Day); if (vn == ff % 3) Stage.SetMood(new[] { 3, 0, 0, 0, 1, 0, 2, 1, 3, 0 }[dd % 10]); Stage.SetBuilt(p.Built(ff)); } Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
+            Sim = sim; Slow = 0; _rv = Stage.RivalAt; _down = false; _cheerT = 0; Rival.Play("Interact"); _crate = 0; Mood(); Stage.SetBuilt(p.Built(Config.Locate(sim.Day).floor)); Stage.Focus(sim.Staged ? sim.Plan[0].Kind : (SceneKind?)null, true); Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
         }
+        /// <summary>Günün gökyüzü; kısa özel sahneden dönünce yeniden kurulur.</summary>
+        public void Mood() { int vn = Config.VenueOf(Sim.Day); Stage.SetFloor(vn); var (dd, ff) = Config.Locate(Sim.Day); if (vn == ff % 3) Stage.SetMood(new[] { 3, 0, 0, 0, 1, 0, 2, 1, 3, 0 }[dd % 10]); }
         private void Drop(ChunkView c) { Object.Destroy(c.M); Object.Destroy(c.T.gameObject); }
         private Animal Take(int kind) { var l = _pool[kind]; Animal a; if (l.Count > 0) { a = l[l.Count - 1]; l.RemoveAt(l.Count - 1); a.Root.gameObject.SetActive(true); } else a = new Animal(kind, Stage.Root); a.Sad = a.Joy = a.Squash = a.SquashV = 0; a.Root.localScale = Vector3.one; return a; }
         private void Back(Animal a) { a.Root.gameObject.SetActive(false); _pool[a.Kind].Add(a); }
@@ -110,11 +112,12 @@ namespace DevMutfak.Game
                 case Ev.VipSip: if (_guests.TryGetValue(e.A, out var vg)) { vg.A.Kick(9); if (vg.Glass) { Object.Destroy(vg.Glass.gameObject); vg.Glass = null; } LastServed = vg.A.Root.position; Fx.Glitter(vg.A.Root.position + Vector3.up * 2, 14, Art.Hex("#f8c044")); } break;
                 case Ev.GiantCame: _giant = Take(_kind++ % Animal.Kinds); _gt = 0; break;
                 case Ev.GiantAte: if (e.B > 0) Leave(e.B, true); if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
+                case Ev.GuestOff: Leave(e.A, false, true); break;
                 case Ev.GoalReached: Fx.Confetti(); break;
             }
         }
         private Vector3 PotTop => Stage.Pot.position + Vector3.up * 1.6f * Stage.PotSize;
-        private void Leave(int id, bool happy) { if (!_guests.TryGetValue(id, out var g)) return; _guests.Remove(id); LastServed = g.A.Root.position; g.Leave = 0; g.Happy = happy; if (happy) { if (!g.Glass) { g.Glass = NewGlass(g.C.Want, g.A.Hold, out g.Juice, g.C.Gold); g.Glass.localScale = Vector3.one * 1.3f; } if (g.Wait > 0) g.Glass.gameObject.SetActive(false); SetJuice(g, 1); g.A.Kick(6); } else if (g.Glass) { Object.Destroy(g.Glass.gameObject); g.Glass = null; } _leaving.Add(g); }
+        private void Leave(int id, bool happy, bool calm = false) { if (!_guests.TryGetValue(id, out var g)) return; _guests.Remove(id); LastServed = g.A.Root.position; g.Leave = 0; g.Happy = happy; if (happy) { if (!g.Glass) { g.Glass = NewGlass(g.C.Want, g.A.Hold, out g.Juice, g.C.Gold); g.Glass.localScale = Vector3.one * 1.3f; } if (g.Wait > 0) g.Glass.gameObject.SetActive(false); SetJuice(g, 1); g.A.Kick(6); } else if (g.Glass) { Object.Destroy(g.Glass.gameObject); g.Glass = null; } if (calm) { Free(g); return; } _leaving.Add(g); }
         private static void SetJuice(Guest g, float f) { if (g.Juice) g.Juice.localScale = new Vector3(1, Mathf.Max(.04f, f), 1); }
         private Vector3 Center(ChunkView c) { var p = Stage.Belt.InverseTransformPoint(c.T.TransformPoint(c.M.bounds.center)); return new Vector3(p.x, p.y, -p.z); }
 
@@ -155,10 +158,10 @@ namespace DevMutfak.Game
         public void Tick(float dt, float raw)
         {
             Time += dt; float real = dt; ShakeAmount = Mathf.Max(0, ShakeAmount - raw * .8f); Stage.Shake(ShakeAmount * .5f, Time); if (Sim == null) { Stage.Tick(dt, Time); return; }
-            TickFruit(dt); TickStone(dt); TickGuests(dt); TickGlasses(dt); TickGiant(dt); TickRival(dt); var s = Sim; Slices.Tick(dt, j => j >= 0 && s.Pot[Mathf.Clamp(j, 0, 2)] >= Config.PotCapacity - 1);
+            TickFruit(dt); TickStone(dt); TickGuests(dt); TickGlasses(dt); TickGiant(dt); TickRival(dt); var s = Sim; Slices.Tick(dt, j => j >= 0 && s.Pot[Mathf.Clamp(j, 0, 2)] >= s.PotCap - 1);
             if (s.CrateCount != _crate) { if (s.CrateCount < _crate) Slices.FromCrate(Mathf.Min(6, _crate - s.CrateCount), s.Foods[Mathf.Max(0, s.CookSlot)], Mathf.Max(0, s.CookSlot)); _crate = s.CrateCount; Stage.ShowCrate(_crate); }
             _cheer -= dt; Stage.Foam = s.Stirring || s.Foam > 0 ? (float)s.CookProgress : 0; Stage.FoamReady = s.Foam > 0;
-            Stage.Heat = Mathf.Max(s.CookSlot >= 0 && s.CookBatch > 0 ? .28f : 0, Stage.Heat - real * .7f); int j2 = s.CookSlot; if (j2 < 0) { j2 = 0; for (int i = 1; i < s.Foods.Length; i++) if (s.Pot[i] > s.Pot[j2]) j2 = i; } Stage.JuiceFood = s.Pot[j2] > .5 ? s.Foods[j2] : -1; Stage.JuiceLevel = Mathf.Lerp(Stage.JuiceLevel, Mathf.Min(1, (float)(s.Pot[j2] / Config.PotCapacity)), Mathf.Min(1, dt * 6));
+            Stage.Heat = Mathf.Max(s.CookSlot >= 0 && s.CookBatch > 0 ? .28f : 0, Stage.Heat - real * .7f); int j2 = s.CookSlot; if (j2 < 0) { j2 = 0; for (int i = 1; i < s.Foods.Length; i++) if (s.Pot[i] > s.Pot[j2]) j2 = i; } Stage.JuiceFood = s.Pot[j2] > .5 ? s.Foods[j2] : -1; Stage.JuiceLevel = Mathf.Lerp(Stage.JuiceLevel, Mathf.Min(1, (float)(s.Pot[j2] / (s.Staged ? 320 : Config.PotCapacity))), Mathf.Min(1, dt * 6));
             int left = s.Over ? 0 : Mathf.Max(s.Queue.Count, Mathf.Min(_mob.Length, s.Demand - s.Result.Served - s.Result.Missed - s.Customers.Count)); for (int i = 0; i < _mob.Length; i++) { bool on = i < left; if (_mob[i].gameObject.activeSelf != on) _mob[i].gameObject.SetActive(on); if (on) { var p = _mob[i].localPosition; p.y = Mathf.Abs(Mathf.Sin(Time * (_cheer > 0 ? 11 : 3) + i * 1.3f)) * (_cheer > 0 ? .5f : .07f); _mob[i].localPosition = p; } }
             TickBlade(dt); Fx.Tick(dt); Stage.Tick(dt, Time);
         }

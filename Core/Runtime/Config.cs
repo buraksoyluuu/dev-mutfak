@@ -143,7 +143,7 @@ namespace DevMutfak.Core
         public const double SurgeSeconds = 5, FinalSeconds = 10; public static double SurgeOver(AgeBand a) => a == AgeBand.Under13 ? 1.8 : 2.2; public const double SurgeMax = 2.4, ShockSeconds = 2.5;
         // Huylu meyveler: zırhlı iki darbede açılır, bombaya dokunulmaz, pinyata vurdukça jeton döker
         public const int ArmorHits = 2, PinataHits = 8; public const double BombSeconds = 2.3, PinataSeconds = 5, BoomPause = 1.4;
-        public const double ThiefEvery = 9.5, ThiefWalk = 2.4; public const int ThiefPay = 3, VipCups = 3, VipPay = 3; public const double VipEvery = 11;
+        public const int ThrowPoints = 2; public const double ThiefEvery = 9.5, ThiefWalk = 2.4; public const int ThiefPay = 3, VipCups = 3, VipPay = 3; public const double VipEvery = 11;
 
         // Kurulan sahil: yıldız toplandıkça sırayla on parça açılır. Her birkaç kazanılan günde bir hayvan dost yerleşir.
         public const int Builds = 10; private static readonly int[] BuildAt = { 1, 3, 5, 8, 11, 14, 17, 20, 24, 28 }; private static readonly int[] FriendAt = { 1, 3, 5, 7, 9, 10 }; public const int Friends = 6;

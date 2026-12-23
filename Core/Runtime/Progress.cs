@@ -30,7 +30,13 @@ namespace DevMutfak.Core
             Age = a < 13 ? AgeBand.Under13 : a < 18 ? AgeBand.Teen : AgeBand.Adult;
         }
 
-        public int Level(Station s) => Levels[Floor][(int)s];
+        /// <summary>Bu adada alınan seviye: fiyat ve kilit buna bakar.</summary>
+        public int Local(Station s) => Levels[Floor][(int)s];
+        /// <summary>Bıçak ve kazan oyuncuyla gelir: önceki adaların emeği üstüne eklenir. Servis tezgâhı adada kalır.</summary>
+        public int Carry(Station s) { int n = 0; if (s != Station.Serve) for (int f = 0; f < Floor; f++) n += Levels[f][(int)s]; return n; }
+        public int Level(Station s) => Local(s) + Carry(s);
+        /// <summary>Sahneli günlerin başladığı mutlak gün (0: henüz belirlenmedi). Eski kayıtta sıradaki gün.</summary>
+        public int SceneFrom; public Scene[] ScenesOf(int abs) => Scenes.For(abs, SceneFrom);
         public int StarSum(int f) => Stars[f].Sum();
         /// <summary>Kattaki ilk kazanılmamış gün (hepsi kazanıldıysa son gün).</summary>
         public int Front(int f) { int i = Array.IndexOf(Stars[f], 0); return i < 0 ? Config.Floors[f].Days : i + 1; }
@@ -61,9 +67,9 @@ namespace DevMutfak.Core
         /// <summary>İhtiyaç anı: akşam başına en çok bir teklif, aynı ürün üst üste iki akşam çıkmaz. between: az önce geçiş reklamı izlendi.</summary>
         public Item? OfferFor(DayResult r)
         {
-            if (r.Day < 3) return null; bool kid = Band == AgeBand.Under13; Item? o = null; int ads = 0; for (int i = 0; i < AdSeen.Length; i++) ads += AdSeen[i];
+            if (r.Day < 3 || !r.Won) return null; /* kaybedilen akşam satış yok: "param için kaybettirildim" duygusu */ bool kid = Band == AgeBand.Under13; Item? o = null; int ads = 0; for (int i = 0; i < AdSeen.Length; i++) ads += AdSeen[i];
             if (r.Day - OfferDay < Config.OfferGap && OfferDay <= r.Day && OfferDay > 0) return null; void Try(bool when, Item i) { if (o == null && when && !Has(i) && LastOffer != (int)i && OfferShown[(int)i] < Config.OfferMax && !(kid && i > LastForever)) o = i; }
-            bool foe = r.Won && Config.FoeOf(r.Day) != Foe.Chef; Try(!r.Won && (FailsOn(r.Day) >= 2 || r.Rival - r.Score <= 3), Item.Bag); Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Starter); Try(foe && r.Day >= 4, Item.Costume); Try(ads >= Config.OfferAds * (1 + OfferShown[(int)Item.NoAds]), Item.NoAds); Try(r.Day > 5 && (NewBlade || r.Record), Item.Skin); Try(PiggyFull, Item.Piggy); Try(r.Won && r.Day >= 8, Item.Starter);
+            bool foe = r.Won && Config.FoeOf(r.Day) != Foe.Chef; Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Bag); Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Starter); Try(foe && r.Day >= 4, Item.Costume); Try(ads >= Config.OfferAds * (1 + OfferShown[(int)Item.NoAds]), Item.NoAds); Try(r.Day > 5 && (NewBlade || r.Record), Item.Skin); Try(PiggyFull, Item.Piggy); Try(r.Won && r.Day >= 8, Item.Starter);
             if (r.Day > 5) NewBlade = false; LastOffer = o == null ? -1 : (int)o.Value; if (o != null) { OfferShown[(int)o.Value]++; OfferDay = r.Day; } return o;
         }
         /// <summary>Satın alma onaylanınca verilecekler.</summary>
@@ -92,10 +98,10 @@ namespace DevMutfak.Core
 
         public LockState Lock(Station s)
         {
-            int l = Level(s); if (l >= Config.Floors[Floor].MaxLevel) return LockState.Max;
+            int l = Local(s); if (l >= Config.Floors[Floor].MaxLevel) return LockState.Max;
             return StarSum(Floor) < Config.StarsForLevel(l, Floor) ? LockState.NeedStars : LockState.Open;
         }
-        public int Cost(Station s) => Config.Cost(Level(s), Floor);
+        public int Cost(Station s) => Config.Cost(Local(s), Floor);
         /// <summary>Fiyata %3 (en az 3 jeton) kala satıcı üstünü tamamlar.</summary>
         public bool CanAfford(Station s) { int c = Cost(s); return Coins >= c - Math.Max(3, Config.Round(c * .03)); }
         public bool Buy(Station s)
@@ -110,7 +116,7 @@ namespace DevMutfak.Core
             {
                 var open = new[] { Station.Knife, Station.Cook, Station.Serve }.Where(s => Lock(s) == LockState.Open).ToList();
                 if (open.Count == 0) return null;
-                return Tag != null && open.Contains(Tag.Value) ? Tag : open.OrderBy(Level).First();
+                return Tag != null && open.Contains(Tag.Value) ? Tag : open.OrderBy(Local).First();
             }
         }
 
@@ -146,7 +152,7 @@ namespace DevMutfak.Core
             ["streak"] = Streak, ["giants"] = Giants, ["secrets"] = Secrets, ["album"] = Album, ["last"] = LastEarn, ["exS"] = ExtraShown, ["exT"] = ExtraTaken, ["age"] = Age == null ? -1 : (int)Age,
             ["feast"] = Feast, ["seen"] = SeenUnix, ["adDay"] = AdDay, ["adCount"] = AdCount, ["tag"] = Tag == null ? -1 : (int)Tag,
             ["stars"] = Stars.Select(a => (object)string.Concat(a)).ToList(), ["levels"] = Levels.Select(a => (object)a.Select(x => (object)x).ToList()).ToList(),
-            ["tills"] = Tills.Select(x => (object)x).ToList(), ["shB"] = ShownBuilds.Select(x => (object)x).ToList(), ["shF"] = ShownFriends.Select(x => (object)x).ToList(), ["flag"] = RivalFlag ? 1 : 0, ["best"] = Best, ["spN"] = Specials, ["spB"] = SpecialBest.Select(x => (object)x).ToList(), ["blade"] = (int)Blade, ["spA"] = SpecialAdDay, ["adS"] = AdShown.Select(x => (object)x).ToList(), ["adT"] = AdSeen.Select(x => (object)x).ToList(), ["adB"] = SinceBetween, ["ofS"] = OfferShown.Select(x => (object)x).ToList(), ["ofB"] = Bought.Select(x => (object)x).ToList(), ["pig"] = Piggy, ["ofL"] = LastOffer, ["ofD"] = OfferDay, ["adP"] = AdPlayDay, ["dress"] = Dress, ["league"] = League.Select(x => (object)x).ToList(), ["skill"] = (int)(Skill * 1000), ["styles"] = Styles, ["tools"] = Tools.Select(x => (object)x).ToList(), ["taught"] = Taught.OrderBy(x => x).Select(x => (object)x).ToList(),
+            ["tills"] = Tills.Select(x => (object)x).ToList(), ["shB"] = ShownBuilds.Select(x => (object)x).ToList(), ["shF"] = ShownFriends.Select(x => (object)x).ToList(), ["flag"] = RivalFlag ? 1 : 0, ["best"] = Best, ["spN"] = Specials, ["spB"] = SpecialBest.Select(x => (object)x).ToList(), ["blade"] = (int)Blade, ["spA"] = SpecialAdDay, ["scF"] = SceneFrom, ["adS"] = AdShown.Select(x => (object)x).ToList(), ["adT"] = AdSeen.Select(x => (object)x).ToList(), ["adB"] = SinceBetween, ["ofS"] = OfferShown.Select(x => (object)x).ToList(), ["ofB"] = Bought.Select(x => (object)x).ToList(), ["pig"] = Piggy, ["ofL"] = LastOffer, ["ofD"] = OfferDay, ["adP"] = AdPlayDay, ["dress"] = Dress, ["league"] = League.Select(x => (object)x).ToList(), ["skill"] = (int)(Skill * 1000), ["styles"] = Styles, ["tools"] = Tools.Select(x => (object)x).ToList(), ["taught"] = Taught.OrderBy(x => x).Select(x => (object)x).ToList(),
         };
 
         public static Progress FromJson(Dictionary<string, object> j)
@@ -162,7 +168,7 @@ namespace DevMutfak.Core
             var st = A("stars"); for (int f = 0; f < p.Stars.Length && f < st.Count; f++) { var s = st[f] as string ?? ""; for (int i = 0; i < p.Stars[f].Length && i < s.Length; i++) p.Stars[f][i] = Math.Max(0, Math.Min(3, s[i] - '0')); }
             var lv = A("levels"); for (int f = 0; f < p.Levels.Length && f < lv.Count; f++) if (lv[f] is List<object> l) for (int i = 0; i < 3 && i < l.Count; i++) p.Levels[f][i] = Math.Max(0, Math.Min(Config.Floors[f].MaxLevel, Convert.ToInt32(l[i])));
             var tl = A("tills"); for (int i = 0; i < p.Tills.Length && i < tl.Count; i++) p.Tills[i] = Convert.ToInt32(tl[i]);
-            var sb = A("shB"); for (int i = 0; i < p.ShownBuilds.Length && i < sb.Count; i++) p.ShownBuilds[i] = Convert.ToInt32(sb[i]); var sf = A("shF"); for (int i = 0; i < p.ShownFriends.Length && i < sf.Count; i++) p.ShownFriends[i] = Convert.ToInt32(sf[i]); p.RivalFlag = N("flag") > 0; p.Best = (int)N("best"); p.Specials = (int)N("spN"); p.Blade = (Blade)(int)N("blade"); p.SpecialAdDay = j.TryGetValue("spA", out var spa) ? spa as string ?? "" : ""; var spb = A("spB"); for (int i = 0; i < 5 && i < spb.Count; i++) p.SpecialBest[i] = Convert.ToInt32(spb[i]); p.SinceBetween = (int)N("adB"); p.Piggy = (int)N("pig"); p.LastOffer = (int)N("ofL", -1); p.OfferDay = (int)N("ofD"); p.AdPlayDay = (int)N("adP", -9); p.Dress = (int)N("dress"); var o1 = A("ofS"); var o2 = A("ofB"); for (int i = 0; i < 6; i++) { if (i < o1.Count) p.OfferShown[i] = Convert.ToInt32(o1[i]); if (i < o2.Count) p.Bought[i] = Convert.ToInt32(o2[i]); } var a1 = A("adS"); var a2 = A("adT"); for (int i = 0; i < 7; i++) { if (i < a1.Count) p.AdShown[i] = Convert.ToInt32(a1[i]); if (i < a2.Count) p.AdSeen[i] = Convert.ToInt32(a2[i]); } var lg = A("league"); for (int i = 0; i < p.League.Length && i < lg.Count; i++) p.League[i] = Convert.ToInt32(lg[i]); p.Skill = j.ContainsKey("skill") ? N("skill") / 1000.0 : 1; p.Styles = j.TryGetValue("styles", out var sy) ? sy as string ?? "" : "";
+            var sb = A("shB"); for (int i = 0; i < p.ShownBuilds.Length && i < sb.Count; i++) p.ShownBuilds[i] = Convert.ToInt32(sb[i]); var sf = A("shF"); for (int i = 0; i < p.ShownFriends.Length && i < sf.Count; i++) p.ShownFriends[i] = Convert.ToInt32(sf[i]); p.RivalFlag = N("flag") > 0; p.Best = (int)N("best"); p.Specials = (int)N("spN"); p.SceneFrom = (int)N("scF"); p.Blade = (Blade)(int)N("blade"); p.SpecialAdDay = j.TryGetValue("spA", out var spa) ? spa as string ?? "" : ""; var spb = A("spB"); for (int i = 0; i < 5 && i < spb.Count; i++) p.SpecialBest[i] = Convert.ToInt32(spb[i]); p.SinceBetween = (int)N("adB"); p.Piggy = (int)N("pig"); p.LastOffer = (int)N("ofL", -1); p.OfferDay = (int)N("ofD"); p.AdPlayDay = (int)N("adP", -9); p.Dress = (int)N("dress"); var o1 = A("ofS"); var o2 = A("ofB"); for (int i = 0; i < 6; i++) { if (i < o1.Count) p.OfferShown[i] = Convert.ToInt32(o1[i]); if (i < o2.Count) p.Bought[i] = Convert.ToInt32(o2[i]); } var a1 = A("adS"); var a2 = A("adT"); for (int i = 0; i < 7; i++) { if (i < a1.Count) p.AdShown[i] = Convert.ToInt32(a1[i]); if (i < a2.Count) p.AdSeen[i] = Convert.ToInt32(a2[i]); } var lg = A("league"); for (int i = 0; i < p.League.Length && i < lg.Count; i++) p.League[i] = Convert.ToInt32(lg[i]); p.Skill = j.ContainsKey("skill") ? N("skill") / 1000.0 : 1; p.Styles = j.TryGetValue("styles", out var sy) ? sy as string ?? "" : "";
             var to = A("tools"); for (int i = 0; i < p.Tools.Length && i < to.Count; i++) p.Tools[i] = Convert.ToInt32(to[i]);
             foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s);
             return p;

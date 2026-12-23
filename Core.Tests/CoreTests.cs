@@ -104,7 +104,7 @@ namespace DevMutfak.Core.Tests
         [Test] public static void Teklif_ihtiyac_aninda_ve_cocuga_yalniz_kalici_urun()
         {
             var lost = new DayResult { Day = 7 }; var win = new DayResult { Day = 7, Won = true }; var p = P(2, 6); p.Age = AgeBand.Adult; p.Tools[0] = 1; Assert.True(p.OfferFor(new DayResult { Day = 6, Won = true }) == null, "ihtiyaç yokken teklif yok"); Assert.True(p.OfferFor(win) == Item.Costume, "rakibi yenince kostümü"); p.OfferDay = 0;
-            p.FailDay = 7; p.FailCount = 2; Assert.True(p.OfferFor(lost) == Item.Bag); Assert.True(p.OfferFor(lost) == null, "iki akşam üst üste teklif çıkmaz"); p.OfferDay = 0; int t = p.Tools[0]; p.Grant(Item.Bag); Assert.Equal(t + Config.BagTools, p.Tools[0]);
+            int k0 = p.Tools[0], k1 = p.Tools[1]; p.Tools[0] = p.Tools[1] = 0; Assert.True(p.OfferFor(win) == Item.Bag, "güç bitince"); p.Tools[0] = k0; p.Tools[1] = k1; Assert.True(p.OfferFor(win) == null, "iki akşam üst üste teklif çıkmaz"); p.OfferDay = 0; int t = p.Tools[0]; p.Grant(Item.Bag); Assert.Equal(t + Config.BagTools, p.Tools[0]);
             p.Piggy = Config.PiggyCap(0); p.OfferDay = 0; Assert.True(p.OfferFor(new DayResult { Day = 6, Won = true }) == Item.Piggy); int c = p.Coins; p.Grant(Item.Piggy); Assert.Equal(c + Config.PiggyCap(0), p.Coins); Assert.Equal(0, p.Piggy);
             var kid = P(2, 6); kid.Age = AgeBand.Under13; kid.FailDay = 7; kid.FailCount = 3; kid.Piggy = Config.PiggyCap(0); for (int i = 0; i < 20; i++) { kid.Tools[0] = kid.Tools[1] = i % 2; kid.NewBlade = i % 3 == 0; kid.OfferDay = 0; var o = kid.OfferFor(i % 2 == 0 ? win : lost); Assert.True(o == null || o <= Progress.LastForever, "13 altına tüketilen ürün satılmaz"); }
         }
@@ -135,6 +135,40 @@ namespace DevMutfak.Core.Tests
         [Test] public static void Eski_surumde_gun_10da_kalan_kayit_devam_eder()
         {
             var p = new Progress { Coins = 996, Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = i < 8 ? 2 : 1; p.Levels[0] = new[] { 6, 6, 4 }; p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(18, p.StarSum(0)); Assert.True(p.NextDay == 11 && p.SpecialDue); var d = new DaySim(p, 11, 1); Assert.True(p.Floor == 1 && p.Cost(Station.Knife) <= 200, "yeni adada ucuz başlar: " + p.Cost(Station.Knife));
+        }
+        // ---------- sahneli gün ----------
+        private static DaySim Staged(int k, out Progress p, AgeBand age = AgeBand.Adult, int from = 11) { p = new Progress { Age = age, SceneFrom = from }; if (from > 1) for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; return new DaySim(p, from + k, 5); }
+        private static void Until(DaySim d, SceneKind k) { for (int i = 0; i < 9000 && !d.Over && (d.On != k || d.Swapping); i++) { d.Step(1 / 60.0); if (d.OfferExtra) d.AnswerExtra(false); } Assert.True(d.On == k && !d.Over, k + " sahnesi gelmedi"); }
+        [Test] public static void Sahneli_gun_bes_gun_surer_dev_gununu_degistirmez()
+        {
+            for (int d = 1; d <= 5; d++) Assert.True(Scenes.For(d, 1) != null); Assert.True(Scenes.For(6, 1) == null && Scenes.For(1, 0) == null && Scenes.For(3, 4) == null); Assert.Equal(3, Scenes.For(1, 1).Length); Assert.Equal(4, Scenes.For(11, 11).Length);
+            int n = 0; for (int d = 8; d <= 16; d++) if (Scenes.For(d, 8) != null) { n++; Assert.True(Config.Kind(d) != DayKind.Boss); } Assert.Equal(5, n); var p = new Progress { SceneFrom = 12 }; Assert.Equal(12, SaveCodec.Decode(SaveCodec.Encode(p)).SceneFrom);
+        }
+        [Test] public static void Sahnede_yalniz_o_is_yapilir()
+        {
+            var d = Staged(0, out _); Until(d, SceneKind.Cut); Assert.False(d.StirPot(1)); Assert.Equal(0, d.Customers.Count); for (int i = 0; i < 90; i++) d.Step(1 / 60.0); Assert.True(d.Cut(new Vec3(0, 1, 0), 0), "kesim sahnesinde kesilir");
+            Until(d, SceneKind.Cook); Assert.False(d.Cut(new Vec3(0, 1, 0), 0)); Assert.False(d.FoodOn); d.Step(1 / 60.0); d.StirPot(.1); Assert.True(d.CookBatch > 0 || d.Cups == 0); Until(d, SceneKind.Serve); Assert.False(d.StirPot(1)); Until(d, SceneKind.Final); Assert.True(d.FinalRush);
+        }
+        [Test] public static void Kesilen_su_sonraki_sahneye_tasinir()
+        {
+            var d = Staged(0, out _); Until(d, SceneKind.Cut); var r = new Rng(3); int before = 0; while (d.On == SceneKind.Cut) { d.Step(1 / 60.0); if (d.StoneOn) d.Hone(); d.Cut(new Vec3(r.Range(-1, 1), 1, 0), r.Range(-.5, .5)); if (d.On == SceneKind.Cut) before = d.Cups; }
+            Assert.True(before >= 8 && d.Cups >= before, $"kazana giren {before}, taşınan {d.Cups}"); int c = d.Cups; Until(d, SceneKind.Serve); Assert.True(d.Glasses.Count >= c - 2, "bardaklar dağıtmaya gelir"); Assert.True(d.Score >= before - 1, "her bardaklık su bir puan");
+        }
+        [Test] public static void Hic_dokunmayan_da_takilmaz_ve_finale_kalir()
+        {
+            for (int k = 0; k < 5; k++) { var d = Staged(k, out _, AgeBand.Under13); double t = 0; while (!d.Over && t < 120) { d.Step(1 / 60.0); t += 1 / 60.0; if (d.OfferExtra) d.AnswerExtra(false); } Assert.True(d.Over && t < 70, $"gün {k}: {t:0} sn"); Assert.False(d.Result.Won, "boş duran kazanamaz"); Assert.True(d.Result.Served > 0, "ahtapotun yardımıyla finalde bardak vardır"); }
+        }
+        [Test] public static void Sahneli_gunler_ilk_denemede_cogunlukla_kazanilir()
+        {
+            foreach (int from in new[] { 1, 11 }) foreach (var b in Player.All.Take(4)) { int won = 0, all = 0; for (int s = 1; s <= 12; s++) { var p = new Progress { Age = b.Age, SceneFrom = from }; if (from > 1) { for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; p.Levels[0] = new[] { 6, 6, 5 }; } var r = new Rng((ulong)s); for (int k = 0; k < 5; k++) { var d = new DaySim(p, from + k, (ulong)(s * 50 + k)); Bot.PlayDay(d, b, r, p); p.Finish(d.Result); all++; if (d.Result.Won) won++; Assert.True(d.Clock < 75, "gün uzun: " + d.Clock); } } double w = won / (double)all; Assert.True(w > .55 && w <= 1, $"{b.Name} {from}: %{100 * w:0}"); }
+        }
+        [Test] public static void Bicak_ve_kazan_yeni_adaya_gelir()
+        {
+            var p = new Progress(); p.Levels[0] = new[] { 6, 5, 4 }; for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; int c = p.Cost(Station.Knife); p.SetFloor(1); Assert.Equal(6, p.Level(Station.Knife)); Assert.Equal(5, p.Level(Station.Cook)); Assert.Equal(0, p.Level(Station.Serve)); Assert.True(p.Cost(Station.Knife) < c, "yeni adada ilk yükseltme ucuz"); p.Coins = 9999; Assert.True(p.Buy(Station.Knife)); Assert.Equal(7, p.Level(Station.Knife)); Assert.True(new DaySim(p, 11, 1) != null);
+        }
+        [Test] public static void Kaybedilen_aksam_satis_teklifi_yok()
+        {
+            var p = P(2, 8); p.Age = AgeBand.Adult; p.Tools[0] = p.Tools[1] = 0; p.FailDay = 8; p.FailCount = 5; p.Piggy = Config.PiggyCap(0); for (int i = 0; i < 10; i++) { p.OfferDay = 0; Assert.True(p.OfferFor(new DayResult { Day = 8, Rival = 10, Score = 9 }) == null); }
         }
         [Test] public static void Reklamla_alinan_sure_ise_yarar()
         {

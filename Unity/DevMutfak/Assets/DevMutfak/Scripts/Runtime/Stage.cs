@@ -170,19 +170,27 @@ namespace DevMutfak.Game
         public void ShowCrate(int count) { int n = count == 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(count / (float)Config.CrateCapacity * _heap.childCount), 1, _heap.childCount); for (int i = 0; i < _heap.childCount; i++) _heap.GetChild(i).gameObject.SetActive(i < n); }
         public void Give() { _octV += 6; _armK[_armI++ % _armN] = 1; }
         /// <summary>Tezgâhtaki yer: j meyve sırası, k arkaya doğru.</summary>
-        public Vector3 GlassSlot(int j, int k) => Counter.TransformPoint(Art.V(-.55f + j * .55f, 1.25f, .36f - k * .33f));
+        public Vector3 GlassSlot(int j, int k) => Counter.TransformPoint(Art.V(-.55f + j * .55f, 1.25f + k / 3 % 4 * .5f, .36f - k % 3 * .33f));
 
         public void Fit()
         {
-            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (_set != null) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = _set.Value.at; Cam.transform.rotation = Quaternion.LookRotation(_set.Value.to - _set.Value.at, Vector3.up); return; } if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 4.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
+            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (_set != null) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = _set.Value.at; Cam.transform.rotation = Quaternion.LookRotation(_set.Value.to - _set.Value.at, Vector3.up); return; } if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 4.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Aim(); // sahnenin kamerası
         }
+        // sahne kamerası: iş neredeyse oraya yaklaşır, sahne değişince kayarak geçer
+        private static readonly Vector3 HomeAt = new Vector3(0, 14.5f, 14), HomeTo = new Vector3(0, .2f, -1.35f); private Vector3 _ca = HomeAt, _ct = HomeTo, _ga = HomeAt, _gt = HomeTo;
+        public void Focus(SceneKind? k, bool jump = false)
+        {
+            switch (k) { case SceneKind.Cut: _ga = new Vector3(.2f, 12.6f, 7.7f); _gt = new Vector3(.2f, 1.5f, -1.75f); break; case SceneKind.Cook: _ga = new Vector3(PotAt.x - .1f, 9.8f, 9.2f); _gt = new Vector3(PotAt.x - .1f, 1.2f, 1); break; case SceneKind.Serve: _ga = new Vector3(-.3f, 10.6f, 14.2f); _gt = new Vector3(-.3f, .9f, 3.1f); break; default: _ga = HomeAt; _gt = HomeTo; break; } if (jump) { _ca = _ga; _ct = _gt; if (!Away) Aim(); }
+        }
+        private void Aim() { var a = Art.V(_ca.x, _ca.y, _ca.z); Cam.transform.position = a; Cam.transform.rotation = Quaternion.LookRotation(Art.V(_ct.x, _ct.y, _ct.z) - a, Vector3.up); }
         public void Look(bool away) { _set = null; Away = away; Fit(); }
         /// <summary>Özel gün sahnesi: kendi kamerası, gökyüzü ve ışığı var.</summary>
         public void LookAt(Vector3 at, Vector3 to, Color sky, Color sun) { _set = (at, to); Away = true; Cam.backgroundColor = sky; _sun.color = sun.linear; Fit(); } private (Vector3 at, Vector3 to)? _set;
-        public void Shake(float s, float time) { if (Away) return; Cam.transform.position = Art.V(Mathf.Sin(time * 71) * s, 14.5f + Mathf.Sin(time * 93) * s, 14); }
+        public void Shake(float s, float time) { if (Away) return; Aim(); Cam.transform.position += new Vector3(Mathf.Sin(time * 71) * s, Mathf.Sin(time * 93) * s, 0); }
 
         public void Tick(float dt, float time)
         {
+            if (!Away) { float ce = 1 - Mathf.Exp(-6 * dt); _ca = Vector3.Lerp(_ca, _ga, ce); _ct = Vector3.Lerp(_ct, _gt, ce); }
             if (_far[2].gameObject.activeSelf) _farWheel.localRotation = Art.Q(0, 0, time * .3f);
             for (int i = 0; i < _palms.Count; i++) _palms[i].localRotation = Art.Q(Mathf.Cos(time * .8f + i) * .03f, 0, Mathf.Sin(time * 1.1f + i) * .035f);
             _slat = (_slat + dt * 2.7f) % (BeltLength / _slats.Count); for (int i = 0; i < _slats.Count; i++) _slats[i].localPosition = Art.V(0, .012f, i * BeltLength / _slats.Count + _slat);

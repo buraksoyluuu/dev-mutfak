@@ -40,6 +40,11 @@ namespace DevMutfak.Core
         /// <summary>n. özel gün, kaçıncı günün galibiyetinden sonra açılır.</summary>
         public static int AfterDay(int n) => 2 * (n + 1);
 
+        /// <summary>Günün içindeki kısa sahne: süre sabittir, madalya sahneyi bitirmez. cups: atılacak bardak.</summary>
+        public SpecialSim(Special kind, AgeBand band, ulong seed, double time, int cups) : this((int)kind, band, seed) { Short = true; TimeLeft = TotalTime = time; if (kind == Special.Throw) Glasses = Math.Min(16, cups); if (kind == Special.Dance) { Beats.RemoveAll(b => b.At > time - .55); foreach (var b in Beats) b.At -= .5; TotalTime = TimeLeft = Beats[Beats.Count - 1].At + .5; } }
+        /// <summary>Kısa sahne; olaylardan kaçı günün kuralına işlendi.</summary>
+        public readonly bool Short; public int Read;
+
         public SpecialSim(int n, AgeBand band, ulong seed)
         {
             Kind = KindOf(n); Tier = TierOf(n); Band = band; _r = new Rng(seed); int hard = Math.Min(3, Tier);
@@ -70,7 +75,7 @@ namespace DevMutfak.Core
         public bool Swipe(double angle)
         {
             if (Over || Kind != Special.Giant || Clock - _lastHit < .1) return false; _lastHit = Clock; double q = Math.Abs(Math.IEEERemainder(angle - WeakAngle, Math.PI)); bool weak = q < (Kid ? .5 : .36);
-            if (Core) { Bonus++; Score++; Emit(SEv.Treasure, 1); if (Score >= Medals[2]) End(); return true; }
+            if (Core) { Bonus++; Score++; Emit(SEv.Treasure, 1); if (Score >= Medals[2] && !Short) End(); return true; }
             Hp -= weak ? 3 : 1; Emit(weak ? SEv.Weak : SEv.Hit, Layer); if (weak) NewWeak(); if (Hp > 0) return true;
             Layer++; Score = Layer; Hp = LayerHp; NewWeak(); Emit(SEv.Layer, Layer); return true;
         }
@@ -117,7 +122,7 @@ namespace DevMutfak.Core
             if (Over || Kind != Special.Dance) return false; var b = Beats.Where(x => !x.Done).OrderBy(x => Math.Abs(x.At - Clock)).FirstOrDefault(); if (b == null || Math.Abs(b.At - Clock) > GoodWindow) return false;
             b.Done = true; Combo++; bool p = Math.Abs(b.At - Clock) <= PerfectWindow; Score += p ? 2 : 1; if (Combo % 5 == 0) Bonus += 2; Emit(p ? SEv.Perfect : SEv.Good, b.Id, Combo); return true;
         }
-        private void StepDance() { while (Clock >= 2.2 + _tick * Interval) { Emit(SEv.Beat, _tick % 4); _tick++; } foreach (var b in Beats) if (!b.Done && Clock > b.At + GoodWindow) { b.Done = true; Combo = 0; Emit(SEv.Miss, b.Id); } }
+        private void StepDance() { while (Clock >= (Short ? 1.7 : 2.2) + _tick * Interval) { Emit(SEv.Beat, _tick % 4); _tick++; } foreach (var b in Beats) if (!b.Done && Clock > b.At + GoodWindow) { b.Done = true; Combo = 0; Emit(SEv.Miss, b.Id); } }
 
         // ---------- Boss: atılanı kes, geri yolla ----------
         public bool Strike(Shot s)
