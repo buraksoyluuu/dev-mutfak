@@ -112,6 +112,8 @@ namespace DevMutfak.Game
                 case Ev.VipSip: if (_guests.TryGetValue(e.A, out var vg)) { vg.A.Kick(9); if (vg.Glass) { Object.Destroy(vg.Glass.gameObject); vg.Glass = null; } LastServed = vg.A.Root.position; Fx.Glitter(vg.A.Root.position + Vector3.up * 2, 14, Art.Hex("#f8c044")); } break;
                 case Ev.GiantCame: _giant = Take(_kind++ % Animal.Kinds); _gt = 0; break;
                 case Ev.GiantAte: if (e.B > 0) Leave(e.B, true); if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
+                case Ev.SceneOpen: _rv = Stage.RivalAt; if (!_down) Rival.Play("Interact"); _cheerT = 0; break; /* hırsız kaldığı yerde durmaz */
+                case Ev.Attack: Rival.Play("Cheer"); _cheerT = 1.4f; break;
                 case Ev.GuestOff: Leave(e.A, false, true); break;
                 case Ev.GoalReached: Fx.Confetti(); break;
             }

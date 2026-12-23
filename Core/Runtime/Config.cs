@@ -11,7 +11,7 @@ namespace DevMutfak.Core
     /// <summary>Gün başında seçilen güç: iki karttan biri.</summary>
     public enum Perk { None, Big, Gold, Calm, Sharp, Final, Giant }
     /// <summary>Reklamın akıştaki yeri. Double: akşam 2 kat, Both: iki gücü birden al, Extra: +15 sn, Coins: eksik jeton, Between: geçiş (yalnız 13+).</summary>
-    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special }
+    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special, Egg }
     /// <summary>Satılanlar. Starter, NoAds, Skin kalıcıdır ve herkese; Bag ve Piggy yalnız 13+.</summary>
     public enum Item { Starter, NoAds, Skin, Costume, Bag, Piggy }
     public enum Twist { None, Armor, Bomb, Pinata }

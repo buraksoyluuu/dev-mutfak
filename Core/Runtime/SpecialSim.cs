@@ -131,7 +131,7 @@ namespace DevMutfak.Core
             if (s.Bomb) { Shots.Remove(s); _run = 0; Damage(); Emit(SEv.Boom, s.Id); return true; }
             s.Back = true; s.BackX = s.From + (s.To - s.From) * s.T; s.BackT = s.T; _run++; Bonus++; Emit(SEv.Returned, s.Id, _run); return true;
         }
-        private void Damage() { Hearts--; Emit(SEv.Hurt, Hearts); if (Hearts <= 0) End(); }
+        private void Damage() { if (Short) { Emit(SEv.Hurt, Hearts); return; } Hearts--; Emit(SEv.Hurt, Hearts); if (Hearts <= 0) End(); }
         private void StepBoss(double dt)
         {
             bool mad = BossHp <= BossMax / 2; foreach (var s in Shots.ToArray())

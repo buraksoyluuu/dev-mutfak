@@ -13,10 +13,15 @@ namespace DevMutfak.Game
         public readonly int Kind; public readonly Transform Root, Body, Hold; public float Squash, SquashV, Sad, Joy; public readonly float Phase;
         private readonly Transform[] _eye = new Transform[2], _brow = new Transform[2], _arm = new Transform[2], _ear = new Transform[2]; private readonly Transform _mouth; private float _blink = 2;
 
-        public Animal(int kind, Transform parent)
+        // ---- yumurtadan çıkan sekiz dost: tanıdık gövde, kendine özgü renk ve süs ----
+        public static readonly string[] PetTr = { "Çizgi", "Yıldız", "Alev", "Benek", "Işıl", "Kabuk", "Kartopu", "Altın" }, PetEn = { "Stripy", "Sparkle", "Blaze", "Dotty", "Glowy", "Shelly", "Snowy", "Goldie" };
+        private static readonly int[] Shape = { 2, 1, 3, 1, 5, 3, 0, 4 }; public static readonly string[] PetMain = { "#ff8a3a", "#fff4fb", "#2fc7a0", "#fffaf0", "#7fdcff", "#a5e06a", "#dff3ff", "#ffcf3f" }; private static readonly string[] PetTwo = { "#fff0d0", "#ffc4e6", "#fff2a0", "#ffb3c4", "#ffe27a", "#f4ffd0", "#8fd0ff", "#fff3c0" };
+        public readonly int Pet = -1;
+        public Animal(int kind, Transform parent, int pet = -1)
         {
+            Pet = pet; if (pet >= 0) kind = Shape[pet];
             Kind = kind; Phase = kind * 1.7f + Random.value * 3; Root = Art.Node("hayvan" + kind, parent); Art.Contact(Root, 0, .015f, 0, 1.75f, 1.5f); Body = Art.Node("beden", Root);
-            Color m = Art.Hex(Main[kind]), m2 = Art.Hex(Second[kind]), dk = Art.Hex("#1d1216"), white = Art.Hex("#fffdf6"); var p = P[kind]; float bx = p[0], by = p[1], bz = p[2], hx = p[3], hy = p[4], hz = p[5], H = p[6], g = kind == 3 ? .5f : .06f;
+            Color m = Art.Hex(pet >= 0 ? PetMain[pet] : Main[kind]), m2 = Art.Hex(pet >= 0 ? PetTwo[pet] : Second[kind]), dk = Art.Hex("#1d1216"), white = Art.Hex("#fffdf6"); var p = P[kind]; float bx = p[0], by = p[1], bz = p[2], hx = p[3], hy = p[4], hz = p[5], H = p[6], g = kind == 3 ? .5f : .06f;
             bool rabbit = kind == 0, bear = kind == 1, cat = kind == 2, frog = kind == 3, panda = kind == 4, chick = kind == 5;
             var k = new MeshMaker(); k.Ball(m, g, 0, .5f, 0, bx, by, bz, seg: 22).Ball(panda ? m : m2, g, 0, .46f, .1f, bx * .74f, by * .76f, bz * .9f, seg: 18);
             if (panda) k.Ball(m2, g, 0, .66f, -.01f, bx * .99f, by * .56f, bz * 1.01f, seg: 18);
@@ -39,7 +44,7 @@ namespace DevMutfak.Game
             else { if (bear || panda) k.Ball(panda ? m : m2, g, 0, H - .13f, hz * .84f, .2f, .15f, .15f, seg: 14); if (!frog) k.Ball(rabbit || cat ? Art.Hex("#e07a86") : dk, .7f, 0, H - .06f, nz, .06f, .042f, .04f, seg: 10); }
             if (rabbit) k.Ball(m2, g, 0, .34f, -bz, .15f, seg: 10);
             if (cat) { for (int i = 0; i < 6; i++) { float t = i / 5f; k.Ball(m, g, .5f * Mathf.Sin(t * 2.2f), .3f + t * .75f, -.36f - .2f * Mathf.Sin(t * 3), .085f, seg: 10); } foreach (float q in new[] { -.16f, 0, .16f }) k.Ball(Art.Hex("#d9812a"), g, q, H + hy * .86f, .12f, .03f, .1f, .14f, Art.Rot(.9f, 0, 0), 8); }
-            Art.Put(Art.Node("govde", Body), k.Build("hayvan"), Art.Lit);
+            if (pet >= 0) Ornament(k, pet, bx, by, bz, hx, hy, hz, H); Art.Put(Art.Node("govde", Body), k.Build("hayvan"), Art.Lit);
             for (int i = 0; i < 2; i++)
             {
                 int s = i * 2 - 1; float ex = frog ? s * .29f : chick ? s * .17f : s * .2f, ey = H + (frog ? .35f : chick ? .06f : .05f), ez = frog ? .21f : hz * (chick ? .9f : .89f), ew = frog ? .125f : chick ? .085f : .095f, eh = frog ? .14f : chick ? .105f : .12f;
@@ -51,6 +56,21 @@ namespace DevMutfak.Game
             }
             if (!chick) { _mouth = Art.Model("agiz", Body, new MeshMaker().Ring(dk, .4f, 0, 0, 0, frog ? .2f : .075f, .018f, null, .5f, 14), 0, H - (frog ? .06f : .115f), frog ? hz * .93f : nz - .01f, false); if (frog) _mouth.localScale = new Vector3(1, .5f, 1); }
             Hold = Art.Node("el", Body, .02f, .26f, .66f);
+        }
+
+        private static void Ornament(MeshMaker k, int pet, float bx, float by, float bz, float hx, float hy, float hz, float H)
+        {
+            Color dk = Art.Hex("#3a2030"), gold = Art.Hex("#ffc93c"); switch (pet)
+            {
+                case 0: foreach (int s in new[] { -1, 1 }) for (int i = 0; i < 3; i++) { k.Ball(dk, .1f, s * hx * .93f, H + .12f - i * .13f, .06f, .05f, .035f, .16f, seg: 8); k.Ball(dk, .1f, s * bx * .94f, .66f - i * .16f, 0, .05f, .035f, .2f, seg: 8); } for (int i = 0; i < 3; i++) k.Ball(dk, .1f, (i - 1) * .13f, H + hy * .9f, .1f, .035f, .07f, .14f, Art.Rot(.7f, 0, 0), 8); break;
+                case 1: k.Rod(gold, 1, 0, H + hy + .2f, .16f, 0, .1f, .5f, Art.Rot(.25f, 0, 0), 12); string[] rb = { "#ff5a8a", "#ffb02e", "#7ee05a", "#3ec6ff", "#a06bff" }; for (int i = 0; i < 5; i++) k.Ball(Art.Hex(rb[i]), .3f, 0, H + hy * (.95f - i * .32f), -.12f - .1f * i, .15f, .16f, .14f, seg: 10); break;
+                case 2: foreach (int s in new[] { -1, 1 }) { k.Ball(Art.Hex("#ff9b2f"), .3f, s * .78f, .86f, -.22f, .4f, .26f, .05f, Art.Rot(0, s * .4f, s * .55f), 12).Rod(Art.Hex("#fff2a0"), .4f, s * .2f, H + hy + .16f, -.1f, 0, .08f, .3f, Art.Rot(-.3f, 0, -s * .3f), 10); } for (int i = 0; i < 4; i++) k.Rod(Art.Hex("#ff9b2f"), .3f, 0, H + .3f - i * .26f, -hz * (.75f + .08f * i), 0, .1f, .22f, Art.Rot(-1.1f, 0, 0), 8); break;
+                case 3: foreach (var q in new[] { new Vector3(-.36f, .34f, .28f), new Vector3(.4f, .16f, .2f), new Vector3(.1f, .44f, -.05f), new Vector3(-.5f, -.05f, .05f) }) k.Ball(dk, .1f, q.x, H + q.y * .95f, q.z, .12f, .11f, .1f, seg: 10); foreach (var q in new[] { new Vector3(-.42f, .62f, .24f), new Vector3(.46f, .42f, .16f), new Vector3(.34f, .78f, .26f) }) k.Ball(dk, .1f, q.x, q.y, q.z, .13f, .12f, .12f, seg: 10); break;
+                case 4: k.Rod(Art.Hex("#ffe27a"), .5f, 0, H + hy + .2f, 0, .02f, .025f, .36f, null, 6).Ball(Art.Hex("#fff27a"), 1, 0, H + hy + .44f, 0, .13f, seg: 12); for (int i = 0; i < 6; i++) { float a = i * 1.05f; k.Ball(Art.Hex("#fff9c8"), 1, Mathf.Sin(a) * bx * .9f, .4f + .1f * (i % 3), Mathf.Cos(a) * bz * .9f, .06f, seg: 6); } break;
+                case 5: k.Ball(Art.Hex("#8a5a33"), .4f, 0, .58f, -.2f, .62f, .56f, .42f, seg: 20).Ring(Art.Hex("#e0b45e"), .4f, 0, .58f, -.06f, .56f, .07f, null, 1, 26); for (int i = 0; i < 5; i++) { float a = i * 1.257f; k.Ball(Art.Hex("#b07a45"), .4f, Mathf.Cos(a) * .3f, .58f + Mathf.Sin(a) * .28f, -.53f, .14f, .14f, .07f, seg: 8); } break;
+                case 6: k.Ring(Art.Hex("#e4473c"), .1f, 0, .82f, 0, .36f, .1f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 22).Box(Art.Hex("#e4473c"), .1f, .2f, .6f, .42f, .16f, .4f, .07f, .03f, Art.Rot(-.15f, 0, .1f)); for (int i = 0; i < 3; i++) k.Ball(Color.white, .1f, (i - 1) * .2f, H + hy * .96f, 0, .14f, .09f, .14f, seg: 8); break;
+                default: k.Rod(gold, 1, 0, H + hy + .06f, 0, .26f, .24f, .16f, null, 16); for (int i = 0; i < 5; i++) { float a = i * 1.257f; k.Rod(gold, 1, Mathf.Cos(a) * .23f, H + hy + .2f, Mathf.Sin(a) * .23f, 0, .08f, .2f, null, 8).Ball(Art.Hex(i % 2 == 0 ? "#e4473c" : "#3ec6ff"), 1, Mathf.Cos(a) * .25f, H + hy + .06f, Mathf.Sin(a) * .25f, .045f, seg: 6); } break;
+            }
         }
 
         public void Kick(float v) => SquashV += v;

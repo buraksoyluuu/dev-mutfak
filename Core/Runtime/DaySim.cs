@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace DevMutfak.Core
 {
-    public enum Ev { FoodDropped, FoodLanded, Cut, Dulled, StoneDropped, StoneLanded, HoneStroke, Honed, StoneGone, FrenzyStart, PerfectCut, ChunkBurst, SecretFound, SecretLost, PotTap, FoamUp, Cooked, GoldGlass, Swept, Chain, GlassFilled, Served, SeriesBonus, Missed, CustomerCame, RushStart, FeastReady, GiantCame, GiantAte, Spilled, GoalReached, FoodCalled, RivalSold, Lead, ThiefCame, ThiefStole, ThiefHit, ThiefGone, VipCame, VipSip, MixCame, MixDone, BoomerangCut, ChainCut, Surge, Spell, BombSent, SurgeEnd, Shock, Final, SceneOpen, Juiced, GuestOff, ShellHit, ShellOpen, Boom, BombGone, PinataHit, PinataBurst }
+    public enum Ev { FoodDropped, FoodLanded, Cut, Dulled, StoneDropped, StoneLanded, HoneStroke, Honed, StoneGone, FrenzyStart, PerfectCut, ChunkBurst, SecretFound, SecretLost, PotTap, FoamUp, Cooked, GoldGlass, Swept, Chain, GlassFilled, Served, SeriesBonus, Missed, CustomerCame, RushStart, FeastReady, GiantCame, GiantAte, Spilled, GoalReached, FoodCalled, RivalSold, Lead, ThiefCame, ThiefStole, ThiefHit, ThiefGone, VipCame, VipSip, MixCame, MixDone, BoomerangCut, ChainCut, Surge, Spell, BombSent, SurgeEnd, Shock, Final, SceneOpen, Attack, Early, Juiced, GuestOff, ShellHit, ShellOpen, Boom, BombGone, PinataHit, PinataBurst }
     public readonly struct GameEvent { public readonly Ev Type; public readonly int A, B; public GameEvent(Ev t, int a = 0, int b = 0) { Type = t; A = a; B = b; } }
 
     /// <summary>Banttaki bir meyve parçası. Offset/Target: kesildikçe açılan aralık.</summary>
@@ -63,7 +63,7 @@ namespace DevMutfak.Core
             // günde en çok bir yeni kural: bilinmeyenlerden sırası gelen açılır, ötekiler bekler
             var known = new HashSet<string>(RuleKeys.Where(k => p.Taught.Contains(k))); int[] from = { 3, 4, Config.MixDay, 6 }; if (Mission == Mission.Golden && !known.Contains(RuleKeys[3])) { known.Add(RuleKeys[3]); NewRule = RuleKeys[3]; } else for (int i = 0; i < 4; i++) if (absDay >= from[i] && !known.Contains(RuleKeys[i])) { known.Add(RuleKeys[i]); NewRule = RuleKeys[i]; break; }
             _armor = known.Contains(RuleKeys[0]); _bomb = known.Contains(RuleKeys[1]); _mix = known.Contains(RuleKeys[2]); _pinata = known.Contains(RuleKeys[3]);
-            if (Staged) { NewRule = null; _mix = _pinata = false; _armor = _bomb = true; Goal = Config.Round(Scenes.Pace(absDay, p.Band, _knife + _cook + _serve, Plan.Length)); _pace = (absDay < 3 ? 1 : _r.Range(.78, 1.12) * Math.Pow(Math.Max(.6, Math.Min(1.7, p.Skill)), .7)); _foeBest = _r.Index(Plan.Length - 1); { double all = 0; for (int i = 0; i < Plan.Length - 1; i++) all += Plan[i].Time; double tb = Plan[_foeBest].Time; _foeRest = Math.Max(.3, (all - 1.5 * tb) / Math.Max(1, all - tb)); } /* toplamı değişmez, yalnız dağılımı */ _idleRate = Plan.Sum(s => s.Time + (s.Kind == SceneKind.Final ? s.Time : 0)); }
+            if (Staged) { NewRule = null; _mix = _pinata = false; _armor = _bomb = true; Goal = Config.Round(Scenes.Pace(absDay, p.Band)); SetupRival(); _shield = p.HasPet(3); if (p.HasPet(1)) _bells = 1; if (p.HasPet(5)) RivalStun = 4; }
             Result = new DayResult { Day = absDay, Goal = Goal, Demand = Demand };
             int fails = p.FailsOn(absDay);
             _bells = fails >= 1 ? Math.Min(Config.MercyMax, fails) : p.Stars[f][d - 1] == 0 && p.Streak >= 2 ? (p.Streak >= 4 ? 2 : 1) : 0;
@@ -72,15 +72,15 @@ namespace DevMutfak.Core
         }
 
         private void Emit(Ev t, int a = 0, int b = 0) => Events.Add(new GameEvent(t, a, b));
-        private int Slot(int food) => Math.Max(0, Array.IndexOf(Foods, food));
-        private void Earn(int coins) { _p.Coins += coins; Result.Sales += coins; }
+        private double _tip; private int Slot(int food) => Math.Max(0, Array.IndexOf(Foods, food));
+        private void Earn(int coins) { if (Staged && _p.HasPet(7)) { _tip += coins * .15; int t = (int)_tip; _tip -= t; coins += t; } _p.Coins += coins; Result.Sales += coins; }
 
         // ================= KES =================
         /// <summary>Düzlem n·p = d (meyve yerel uzayı). perfect: Slicer.IsPerfect sonucu.</summary>
         public bool Cut(Vec3 n, double d, bool perfect = false)
         {
             if (Over || !CutNow || !FoodOn || !Landed || Clock - _lastCut < Config.CutCooldown || Chunks.Count == 0 || Config.MaxPieces - _pieces.Count < 30) return false;
-            if (Twist == Twist.Bomb) { Explode(); return false; }
+            if (Twist == Twist.Bomb) { if (Staged && _twistT < .55) return false; /* inerken yapılan kaydırma sayılmaz */ if (_shield) { _shield = false; Emit(Ev.BombGone, 0); Clear(.2); return false; } Explode(); return false; }
             if (Shell > 0)
             {
                 _lastCut = Clock; Shell--; bool pin = Twist == Twist.Pinata; Emit(pin ? Ev.PinataHit : Ev.ShellHit, Shell); if (pin) Earn(Math.Max(1, Price / 2)); if (Shell > 0) return false;
@@ -145,7 +145,7 @@ namespace DevMutfak.Core
         private void FindSecret()
         {
             _secretChunk = -1; SecretPos = null; _p.Secrets++;
-            if (SecretIsItem) { _p.Album++; Emit(Ev.SecretFound, 1, _p.Album); }
+            if (SecretIsItem) { _itemToday = true; _p.Album++; Emit(Ev.SecretFound, 1, _p.Album); }
             else { int c = Price * Config.SeedPrice; _p.Coins += c; Result.SeedCoins += c; Emit(Ev.SecretFound, 0, c); }
         }
 
@@ -169,12 +169,12 @@ namespace DevMutfak.Core
         public bool StirPot(double turns)
         {
             if (Over || !CookNowOk || !CanCook || CookSlot < 0 || CookBatch < 1) { Stirring = false; return false; }
-            Stirring = true; if (Foam > 0) return true; CookProgress += turns / (Config.StirTurns(_cook) * (Staged ? .38 : 1)); if (CookProgress >= 1) RaiseFoam(); return true;
+            Stirring = true; if (Foam > 0) return true; CookProgress += turns / (Config.StirTurns(_cook) * (Staged ? .38 / (1 + .04 * _cook) : 1)); if (CookProgress >= 1) RaiseFoam(); return true;
         }
         public void EndStir() { if (!Stirring) return; Stirring = false; if (Foam > 0 && !Over) CookNow(true); }
         private void RaiseFoam() { CookProgress = 1; Foam = 1; Emit(Ev.FoamUp); }
 
-        private int CounterMax => Staged ? 40 : Config.CounterPerFood;
+        private bool _firstGold, _itemToday; private int CounterMax => Staged ? 40 : Config.CounterPerFood;
         private void StepPot(double dt)
         {
             var on = new int[3]; foreach (var g in Glasses) on[g.Food]++;
@@ -190,19 +190,19 @@ namespace DevMutfak.Core
             CookBatch = best < 0 ? 0 : Math.Min(!CanCook ? 1 : Staged ? Scenes.Batch : Config.Batch, Math.Min((int)(Pot[best] / Config.PerGlass), CounterMax - on[best]));
             if (best < 0) return;
             if (Foam > 0) { Foam -= dt / Config.FoamSeconds(_p.Band); if (Foam <= 0) CookNow(false); return; }
-            if (On == SceneKind.Cook) { if (CookProgress >= 1 && !Stirring) CookNow(false); return; } /* kazan sahnesinde yalnız parmak pişirir */ CookProgress += On == SceneKind.Final ? dt / Scenes.FinalCook : dt * (!CanCook ? Config.EasyCook : Config.AutoCook) / (Config.CookSeconds(_cook) * CookBatch);
+            if (On == SceneKind.Cook) { if (CookProgress >= 1 && !Stirring) CookNow(false); return; } /* kazan sahnesinde yalnız parmak pişirir */ CookProgress += dt * (!CanCook ? Config.EasyCook : Config.AutoCook) / (Config.CookSeconds(_cook) * CookBatch);
             if (CookProgress < 1) return; if (Stirring) RaiseFoam(); else CookNow(false);
         }
 
         private void CookNow(bool gold)
         {
-            int best = CookSlot; CookProgress = Foam = 0; if (best < 0 || CookBatch < 1) return; if (_first != null && _first.Want == Foods[best]) _first = null; gold |= Has(Perk.Gold) && ++_cooked % 3 == 0;
+            int best = CookSlot; CookProgress = Foam = 0; if (best < 0 || CookBatch < 1) return; if (_first != null && _first.Want == Foods[best]) _first = null; gold |= Has(Perk.Gold) && ++_cooked % 3 == 0; if (Staged && _p.HasPet(4) && !_firstGold) { _firstGold = true; gold = true; } int golds = !gold ? 0 : Staged ? 1 + _cook / 4 : 1;
             for (int i = 0; i < CookBatch; i++)
             {
                 Pot[best] -= Config.PerGlass; bool called = _called[best] >= Config.PerGlass / 2.0; _called[best] = Math.Max(0, _called[best] - Config.PerGlass);
-                Glasses.Add(new Glass { Food = best, Called = called, Gold = gold && i == 0, FlyIn = .42 + i * .09 });
+                Glasses.Add(new Glass { Food = best, Called = called, Gold = i < golds, FlyIn = .42 + i * .09 });
             }
-            if (On == SceneKind.Cook) Point(CookBatch + (gold ? 1 : 0)); Emit(Ev.Cooked, Foods[best], CookBatch); if (gold) Emit(Ev.GoldGlass, Foods[best]);
+            if (On == SceneKind.Cook) Point(CookBatch + Math.Min(golds, CookBatch)); Emit(Ev.Cooked, Foods[best], CookBatch); if (gold) Emit(Ev.GoldGlass, Foods[best]);
         }
 
         // ================= SERVİS =================
@@ -243,12 +243,12 @@ namespace DevMutfak.Core
             Emit(Ev.GlassFilled, c.Id, byPlayer ? 1 : 0); if (c.Fill < 1) return;
             int pay = Price * (c.Gold ? Config.GoldMul : 1);
             bool gd = c.Gold; if (c.Need > 1) { c.Need--; c.Fill = 0; c.Gold = false; c.Patience = Config.Patience * (c.Mix ? Config.MixPatience : 1); if (c.Mix) c.Want = c.Order[c.Order.Length - c.Need]; Earn(pay); Count(gd); Emit(Ev.VipSip, c.Id, pay); CheckGoal(); return; }
-            if (c.Crown) pay += Price * Config.VipPay; if (c.Mix) { pay += Price * Config.MixPay; Emit(Ev.MixDone, c.Id, pay); } Customers.Remove(c); Earn(pay); Count(gd); if (Staged && c.Crown) Point(2); _p.Feast = Math.Min(FeastNeed, _p.Feast + (c.Called ? Config.CalledFoodCharge : 1)); Emit(Ev.Served, c.Id, pay);
+            if (c.Crown) pay += Price * Config.VipPay; if (c.Mix) { pay += Price * Config.MixPay; Emit(Ev.MixDone, c.Id, pay); } Customers.Remove(c); Earn(pay); Count(gd); if (Staged && c.Crown) Point(2); _p.Feast = Math.Min(FeastNeed, _p.Feast + (_p.HasPet(6) ? .3 : 0) + (c.Called ? Config.CalledFoodCharge : 1)); Emit(Ev.Served, c.Id, pay);
             if (c.Want == _runFood) _run++; else { _runFood = c.Want; _run = 1; }
             if (_run >= 3 && Foods.Length > 1) { _run = 0; Earn(Price * 2); Emit(Ev.SeriesBonus, c.Want, Price * 2); }
             CheckGoal();
         }
-        private void Count(bool gold = false) { Result.Served++; Result.Score += (FinalRush ? 2 : 1) * (gold && Staged ? 2 : 1); }
+        private void Count(bool gold = false) { if (On == SceneKind.Final) for (int q = 1; q < Rounds && Glasses.Count > 0; q++) { Glasses.RemoveAt(Glasses.FindIndex(g => !g.Gold) is int gi && gi >= 0 ? gi : 0); Result.Served++; Result.Score += 2; } Result.Served++; Result.Score += (FinalRush ? 2 : 1) * (gold && Staged ? 2 : 1); }
         private void Miss() { Result.Missed++; _rival += _steal; }
         private void CheckGoal() { if (!_goalSaid && Score >= Goal) { _goalSaid = true; Emit(Ev.GoalReached); } }
 
@@ -258,7 +258,7 @@ namespace DevMutfak.Core
         public bool UseTool(Tool t, bool fromAd = false)
         {
             if (Over || _p.TopDay < (t == Tool.Rage ? Config.RageDay : Config.BellDay)) return false;
-            if (Staged && !(On == SceneKind.Cut && Mini == null || On == SceneKind.Final)) return false; if (t == Tool.Rage && Frenzy > 0) return false; // sürerken basmak hak yakmaz
+            if (Staged && !(On == SceneKind.Cut && Mini == null)) return false; if (t == Tool.Rage && Frenzy > 0) return false; // sürerken basmak hak yakmaz
             if (!fromAd) { if (_p.Tools[(int)t] <= 0) return false; _p.Tools[(int)t]--; }
             if (t == Tool.Rage) StartFrenzy(); else _bells++; if (Staged) RivalStun = Config.ShockSeconds; else if (Surging) { Surging = false; RivalStun = Config.ShockSeconds; Emit(Ev.Shock); } // güç, çıldıran rakibi durdurur
             return true;
@@ -317,13 +317,13 @@ namespace DevMutfak.Core
         {
             _foodCalled = _pick != null; int f = _pick ?? NextFood ?? AutoFood(JuiceKind, false); _pick = null;
             JuiceKind = f; NextFood = AutoFood(JuiceKind, true); if (_keep != null) { NextFood = _keep; _keep = null; }
-            if (_bells > 0 || Var(Variant.Gold) && (On == SceneKind.Final || _foodN % 3 == 1)) { _bells = Math.Max(0, _bells - 1); FoodKind = Config.GoldenFood; _foodValue = Staged ? Scenes.GoldMul : Config.GoldenMul; } else { FoodKind = JuiceKind; _foodValue = 1; }
+            if (_bells > 0 || Var(Variant.Gold) && _foodN % 3 == 1) { _bells = Math.Max(0, _bells - 1); FoodKind = Config.GoldenFood; _foodValue = Staged ? Scenes.GoldMul : Config.GoldenMul; } else { FoodKind = JuiceKind; _foodValue = 1; }
             bool golden = FoodKind == Config.GoldenFood; _foodN++; _perfect = false; Cuts = 0; FoodOn = true; Landed = false;
             _dropIn = .63 + (golden || (Kind == DayKind.Boss && _foodN % 3 == 1) ? .65 : 0);
             Chunks.Clear(); var k = NewChunk(Whole, WholeVolume, new Vec3()); SecretPos = null; _secretChunk = -1;
             if (golden || (Day > 1 && _foodN % 4 == 3 && _secretsToday < Config.SecretsPerDay))
             {
-                if (!golden) _secretsToday++; SecretIsItem = _p.Secrets % 3 == 2 && _p.Album < Config.AlbumSize;
+                if (!golden) _secretsToday++; SecretIsItem = Staged ? !_itemToday && _p.Album < Config.AlbumSize : _p.Secrets % 3 == 2 && _p.Album < Config.AlbumSize; /* günde bir eşya: raf her gün biraz dolar */
                 SecretPos = new Vec3(_r.Range(-.6, .6), _r.Range(-.3, .45), _r.Range(-.95, .95)); _secretChunk = k.Id;
             }
             GuideAngle = (Day > 1 || _foodN > 3) && _foodN % 3 == 2 ? _r.Range(0, Math.PI) : (double?)null; PickTwist(golden || _foodCalled || ExtraUsed); if (Twist == Twist.Pinata || Twist == Twist.Bomb) NextFood = JuiceKind; Emit(Ev.FoodDropped, FoodKind, JuiceKind);
@@ -332,7 +332,7 @@ namespace DevMutfak.Core
         /// <summary>Kaçıncı meyvenin huylu olacağı günden bellidir: 3. günden zırh, 4. günden bomba, ödül gününde pinyata.</summary>
         private void PickTwist(bool golden)
         {
-            Twist = Twist.None; Shell = 0; _twistT = 0; if (Staged) { if (golden || On == SceneKind.Final || !Var(Variant.Bomb) || Frenzy > 0) return; if (_foodN % 3 == 0) Twist = Twist.Bomb; else if (_foodN % 4 == 1 && _foodN > 1) { Twist = Twist.Armor; Shell = Config.ArmorHits; } if (Twist != Twist.None) { GuideAngle = null; if (Twist == Twist.Bomb) { SecretPos = null; _secretChunk = -1; } } return; } if (golden || Day < 3 || Frenzy > 0 && _foodN % 2 == 0) return; int k = _foodN;
+            Twist = Twist.None; Shell = 0; _twistT = 0; if (Staged) { if (golden || !Var(Variant.Bomb) || Frenzy > 0) return; if (_foodN % 3 == 0) Twist = Twist.Bomb; else if (_foodN % 4 == 1 && _foodN > 1) { Twist = Twist.Armor; Shell = Config.ArmorHits; } if (Twist != Twist.None) { GuideAngle = null; if (Twist == Twist.Bomb) { SecretPos = null; _secretChunk = -1; } } return; } if (golden || Day < 3 || Frenzy > 0 && _foodN % 2 == 0) return; int k = _foodN;
             if (Mission == Mission.Golden) { if (k % 2 == 0) Twist = Twist.Pinata; } else if (k - _lastTwist < 3) { } else if (_bomb && k % 6 == 4) Twist = Twist.Bomb; else if (_armor && k % 5 == 3) Twist = Twist.Armor; else if (_pinata && k % 11 == 7) Twist = Twist.Pinata;
             if (_bombIn > 0) { _bombIn--; Twist = Twist.Bomb; } else if (_spell > 0) { _spell--; Twist = Twist.Armor; }
             if (Twist == Twist.None) return; _lastTwist = k; Met(Twist == Twist.Bomb ? 1 : Twist == Twist.Armor ? 0 : 3); Shell = Twist == Twist.Armor ? Config.ArmorHits : Twist == Twist.Pinata ? Config.PinataHits : 0; GuideAngle = null; if (Twist != Twist.Armor) { SecretPos = null; _secretChunk = -1; }
@@ -342,7 +342,7 @@ namespace DevMutfak.Core
         {
             if (_secretChunk == c.Id) { _secretChunk = -1; SecretPos = null; Emit(Ev.SecretLost); }
             int n = Math.Max(3, Config.Round(c.Share * Config.PiecesPerFood)); Chunks.Remove(c); Emit(Ev.ChunkBurst, c.Id, n);
-            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _blade == Blade.Magnet ? _r.Range(.2, .55) : Staged ? _r.Range(.4, 1) : _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = (Staged ? Scenes.CutMul : 1) * (Has(Perk.Big) ? Config.PerkBig : 1) * _foodValue * (_perfect ? Config.PerfectMul : 1) * (_blade == Blade.Magnet ? Config.MagnetMul : 1), Called = _foodCalled });
+            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _blade == Blade.Magnet ? _r.Range(.2, .55) : Staged ? _r.Range(.4, 1) : _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = (Staged ? Scenes.CutMul * KnifeMul : 1) * (Has(Perk.Big) ? Config.PerkBig : 1) * _foodValue * (_perfect ? Config.PerfectMul : 1) * (_blade == Blade.Magnet ? Config.MagnetMul : 1), Called = _foodCalled });
         }
 
         private void StepPieces(double dt)
@@ -378,7 +378,7 @@ namespace DevMutfak.Core
             if (FeastReady)
             {
                 if (_feastWait <= 0) Emit(Ev.FeastReady); _feastWait += dt;
-                if (_feastWait > (_p.Band == AgeBand.Under13 ? Config.FeastAutoUnder13 : Config.FeastAutoTeen) && Queue.Count >= 3) UseFeast();
+                if (_feastWait > (Staged ? _p.Band == AgeBand.Under13 ? 1.5 : 4 : _p.Band == AgeBand.Under13 ? Config.FeastAutoUnder13 : Config.FeastAutoTeen) && (Staged || Queue.Count >= 3)) UseFeast();
             }
             else _feastWait = 0;
             if (_giant < 0) return; _giant += dt;
@@ -394,7 +394,7 @@ namespace DevMutfak.Core
         private bool Has(Mission m) => Staged ? m == Mission.Thief && Var(Variant.Thief) || m == Mission.Vip && Var(Variant.Crown) : Mission == m || (Mission == Mission.Boss && m != Mission.Sprint);
         private void StepRival(double dt)
         {
-            RivalStun = Math.Max(0, RivalStun - dt); double f = Staged ? .3 : DayTime / Config.DaySeconds; if (RivalStun <= 0 && f < 1)
+            RivalStun = Math.Max(0, RivalStun - dt); double f = Staged ? .3 : DayTime / Config.DaySeconds; if (Staged) { if (RivalStun <= 0) StagedRival(dt); } else if (f < 1 && RivalStun <= 0)
             {
                 if (Mission != Mission.Golden && absSurge && _surges < (Mission == Mission.Sprint ? 1 : 2) && f >= _surgeAt[_surges]) {
                     _surges++; var m = Mission == Mission.Boss ? (Foe)(_surges % 3) : Foe;
@@ -404,7 +404,7 @@ namespace DevMutfak.Core
                 }
                 if (Surging) { _rival += dt * Math.Max(0, Math.Min(Config.SurgeMax, (Score + Config.SurgeOver(_p.Band) - _rival) * .8)); if ((_surgeT -= dt) <= 0) { Surging = false; Emit(Ev.SurgeEnd); } }
                 double diff = Score - _rival, band = diff < (_p.Band == AgeBand.Under13 ? 0 : -Config.BandLead) ? Config.BandSlow(_p.Band) : diff > Config.BandLead ? Config.BandFast : 1, rate = f > Config.RushFrom && f < Config.RushTo ? 1.7 : f < .12 ? .35 : .87;
-                double ext = ExtraUsed ? .2 : 1; /* ek sürede rakip de satar, yavaşlar */ _rival += dt / (Staged ? _idleRate : Config.DaySeconds) * Goal * _pace * (Staged ? FoeRate : rate) * band * (FinalRush ? 2 : 1) * ext; bool learn = Day <= 3 && !Staged; double gap = diff - (learn ? 3 : Config.ChaseGap(_p.Band)); if (gap > 0) _rival += dt * ext * Math.Min(FinalRush ? 3 : 1.8, gap * (learn ? .2 : Config.ChaseRate)); // ilk üç gün oyuncu tanınır // önde olanın ensesinde: yarış son ana kadar sürer
+                double ext = ExtraUsed ? .2 : 1; /* ek sürede rakip de satar, yavaşlar */ _rival += dt / Config.DaySeconds * Goal * _pace * rate * band * (FinalRush ? 2 : 1) * ext; bool learn = Day <= 3; double gap = diff - (learn ? 3 : Config.ChaseGap(_p.Band)); if (gap > 0) _rival += dt * ext * Math.Min(FinalRush ? 3 : 1.8, gap * (learn ? .2 : Config.ChaseRate)); // ilk üç gün oyuncu tanınır // önde olanın ensesinde: yarış son ana kadar sürer
             }
             if (Rival > _rivalSaid) { _rivalSaid = Rival; Emit(Ev.RivalSold, Rival); }
             if (!Staged && !FinalRush && Mission != Mission.Sprint && Day > 1 && DayTime >= Config.DaySeconds - FinalAt) { FinalRush = true; Emit(Ev.Final); }
@@ -437,7 +437,7 @@ namespace DevMutfak.Core
             End();
         }
         /// <summary>"Az kaldı" teklifi: reklam izlendiyse 15 saniye eklenir, izlenmediyse gün biter.</summary>
-        public void AnswerExtra(bool accepted) { if (!OfferExtra) return; OfferExtra = false; ExtraUsed = true; if (!accepted) { End(); return; } if (Staged) { SceneTime = SceneLeft = Config.ExtraSeconds; _bells = Math.Max(_bells, 1); return; }
+        public void AnswerExtra(bool accepted) { if (!OfferExtra) return; OfferExtra = false; ExtraUsed = true; if (!accepted) { End(); return; } if (Staged) { SceneTime = SceneLeft = Config.ExtraSeconds; for (int q = 0; q < 12; q++) Glasses.Add(new Glass { Food = q % Foods.Length, FlyIn = .2 + q * .04 }); return; }
             // izlenen reklam işe yarasın: bant boşalır, bekleyen herkese bardak hazır gelir, rakip iyice yavaşlar
             DayTime = Config.DaySeconds - Config.ExtraSeconds; _spell = _bombIn = 0; if (Twist == Twist.Pinata || Twist == Twist.Bomb) Clear(.1); int n = 0; foreach (var c in Customers) { int slot = Array.IndexOf(Foods, c.Want); if (slot >= 0 && Glasses.Count(g => g.Food == slot) < Config.CounterPerFood) Glasses.Add(new Glass { Food = slot, FlyIn = .3 + .15 * n++ }); }
         }

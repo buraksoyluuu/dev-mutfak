@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using DevMutfak.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DevMutfak.Game
+{
+    /// <summary>Oyunu yarına bağlayan ekranlar: sade akşam, yol haritası, yumurta, devin eşya rafı ve hikâyesi.</summary>
+    public sealed partial class Hud
+    {
+        public static readonly string[] ItemTr = { "Devin çorabı", "Devin tarağı", "Devin diş fırçası", "Devin düğmesi", "Devin kaşığı", "Devin topacı", "Devin beresi", "Devin ayıcığı", "Devin gözlüğü", "Devin uçurtması", "Devin battaniyesi", "Devin tacı" }, ItemEn = { "The giant's sock", "The giant's comb", "The giant's toothbrush", "The giant's button", "The giant's spoon", "The giant's spinning top", "The giant's hat", "The giant's teddy", "The giant's glasses", "The giant's kite", "The giant's blanket", "The giant's crown" };
+        public static string PetName(int i) => L.T(Animal.PetTr[i], Animal.PetEn[i]);
+        public static string PetPower(int i) => new[] { L.T("Finale 3 bardak getirir", "Brings 3 cups to the finale"), L.T("İlk meyven altın olur", "Your first fruit turns golden"), L.T("Kesmeye 2 saniye ekler", "Adds 2 seconds to slicing"), L.T("İlk bombayı yutar", "Swallows the first bomb"), L.T("İlk köpüğün altın olur", "Your first batch turns golden"), L.T("Rakibi 4 saniye oyalar", "Holds the rival for 4 seconds"), L.T("Ziyafet daha çabuk dolar", "Feast fills up faster"), L.T("Fazladan jeton toplar", "Collects extra coins") }[i];
+        private static string EggHint(int i) => new[] { L.T("İçeriden mırıltı geliyor…", "Something is purring inside…"), L.T("Üstünde yıldız tozu var…", "It is covered in stardust…"), L.T("Dokununca sıcacık…", "It feels warm to the touch…"), L.T("Benekleri kıpırdıyor…", "Its spots are moving…"), L.T("Geceleri parlıyor…", "It glows at night…"), L.T("Çok yavaş sallanıyor…", "It wobbles very slowly…"), L.T("Buz gibi soğuk…", "It is freezing cold…"), L.T("İçinden şıngırtı geliyor…", "Something jingles inside…") }[i];
+        private static string Story(int i) => new[] { L.T("Bulutların üstünde biri var. Bu gölge kimin?", "Someone lives above the clouds. Whose shadow is this?"), L.T("Kocaman bir el uzandı ve çorabını aldı!", "A huge hand reached down for its sock!"), L.T("Seni izliyor. Ama biraz utangaç…", "It is watching you. But it is a little shy…"), L.T("Merhaba! Ben Minik. Hep seninle yemek istemiştim.", "Hello! I am Tiny. I always wanted to eat with you.") }[i];
+
+        // ---------- akşam ----------
+        public Action OnShelf, OnPalette; private int _upSel = -1; private float _upK;
+        /// <summary>Tek karar: büyük geliştirme kartı. Üstünde yol haritası, altında yarın.</summary>
+        public void Evening(Progress p, DayResult r, int shown, string nextDay, string mission, string face, string deal, bool special, string tomorrow)
+        {
+            Clear(_panel); Show(_panel, true); Show(_paused, false); Show(_safe, false); Show(_world, true); _dim.color = new Color(0, 0, 0, 0); int f = p.Floor; bool kid = p.Band == AgeBand.Under13; var c = Img(_panel, Cream, 0, -30, 390, 432, 30, BC).rectTransform; c.GetComponent<Image>().raycastTarget = true;
+            var cp = Pill(_panel, 104, -58, 104, 44, TC); Icon(cp, "coin", 8, 0, 28, 28, ML); Txt(cp, Num(p.Coins), 20, 42, 0, 60, 34, ML, TextAnchor.MiddleLeft); var top = Pill(_panel, -62, -58, 214, 44, TC); bool all = shown >= Config.Builds; int to = all ? 0 : Math.Max(0, Config.BuildStars(f, shown) - p.StarSum(f)); string bt = all ? L.T("Sahilin tamam!", "Beach complete!") : L.T(Island.Tr[shown], Island.En[shown]); Txt(top, bt, bt.Length > 13 ? 14 : 17, 14, 0, 140, 40, ML, TextAnchor.MiddleLeft); if (!all) { Icon(top, "star", -44, 0, 26, 26, MR); Txt(top, to.ToString(), 18, -14, 0, 28, 30, MR, TextAnchor.MiddleRight, true, Art.Hex("#b87413")); }
+            Road(c, p, r);
+            // geliştirme: seçili istasyon büyük kart, öbürleri küçük sekme
+            var rec = p.Recommended; if (rec != null && !p.CanAfford(rec.Value)) { Station? alt = null; for (int i = 0; i < 3; i++) if (p.Lock((Station)i) == LockState.Open && p.CanAfford((Station)i) && (alt == null || p.Cost((Station)i) < p.Cost(alt.Value))) alt = (Station)i; if (alt != null) rec = alt; }
+            var st = _upSel >= 0 ? (Station)_upSel : rec ?? Station.Knife; int l = p.Level(st); var lk = p.Lock(st); bool open = lk == LockState.Open, can = open && p.CanAfford(st); string[] ic = { "knife", "cook", "serve" }, nm = { L.T("Bıçak", "Knife"), L.T("Kazan", "Pot"), L.T("Servis", "Serving") };
+            var card = Img(c, can ? Art.Hex("#ffe9ad") : Color.white, 0, -126, 350, 92, 22, TC).rectTransform; Icon(card, ic[(int)st], 12, 0, 66, 66, ML); Txt(card, nm[(int)st] + " " + (l + 1), 23, 88, -10, 150, 30, TL, TextAnchor.MiddleLeft); var fx = Txt(card, lk == LockState.Max ? L.T("En üst", "Max") : Effect(st, l), 14, 88, -41, 142, 44, TL, TextAnchor.UpperLeft, false, Teal); fx.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (open) { var ub = Btn(card, can ? Green : Art.Hex("#e4dccb"), can ? Art.Hex("#1d6337") : Sand, -10, 0, 106, 66, MR, 18, () => { _upSel = -1; OnBuy?.Invoke(st); }, out var q); ub.GetComponent<Button>().interactable = can; Txt(q, can ? L.T("Geliştir", "Upgrade") : L.T("Az kaldı", "Almost"), 16, 0, 13, 104, 24, Mid, TextAnchor.MiddleCenter, true, can ? Color.white : Ink); Icon(q, "coin", 16, 6, 22, 22, BL); Txt(q, Num(p.Cost(st)), 18, 42, 3, 60, 28, BL, TextAnchor.MiddleLeft, true, can ? Color.white : Ink); }
+            else if (lk == LockState.NeedStars) { Icon(card, "star", -62, 0, 34, 34, MR); Txt(card, Config.StarsForLevel(p.Local(st), f).ToString(), 24, -12, 0, 46, 34, MR, TextAnchor.MiddleLeft); }
+            for (int i = 0; i < 3; i++) { int k = i; bool on = (int)st == i, ok = p.Lock((Station)i) == LockState.Open && p.CanAfford((Station)i); Btn(c, on ? Gold : Color.white, on ? Art.Hex("#b87413") : Sand, (i - 1) * 118, -224, 110, 38, TC, 14, () => { _upSel = k; OnUp?.Invoke(); }, out var q); Icon(q, ic[i], 16, 0, 26, 26, ML); Txt(q, p.Level((Station)i).ToString(), 18, 8, 0, 40, 28, Mid, TextAnchor.MiddleCenter); if (ok && !on) Img(q, Red, -10, 0, 12, 12, 6, MR); }
+            Btn(c, special ? Art.Hex("#ff5fa8") : r.Won ? Red : Purple, special ? Art.Hex("#b8306f") : r.Won ? Art.Hex("#a42a23") : Art.Hex("#46278f"), 0, deal != null ? kid ? 92 : 94 : 72, 350, 66, BC, 22, () => (r.Won && p.NextDay != null ? OnGo : OnRetry)?.Invoke(), out var go); Txt(go, r.Won ? nextDay : L.T("Rövanş!", "Rematch!"), 25, 0, 9, 330, 34, Mid, TextAnchor.MiddleCenter, true, Color.white); Icon(go, face, 12, 0, 50, 50, ML); Txt(go, mission, mission.Length > 44 ? 11 : mission.Length > 34 ? 12 : 14, mission.Length > 34 ? 26 : 0, -16, 330, 20, Mid, TextAnchor.MiddleCenter, false, Color.white);
+            if (deal != null) { Btn(c, Gold, Art.Hex("#b87413"), 0, 38, kid ? 230 : 350, kid ? 42 : 48, BC, 18, () => OnDeal?.Invoke(), out var ad); Txt(ad, deal, kid ? 16 : 20, 14, 1, 300, 36, Mid, TextAnchor.MiddleCenter); Film(ad, 14, kid ? 24 : 28); }
+            var sh = Btn(_panel, Cream, Sand, -10, 414, 60, 58, BR, 18, () => OnShop?.Invoke(), out var si); Icon(si, "coin", 0, -4, 28, 28, TC); Txt(si, L.T("Mağaza", "Shop"), 11, 0, 4, 60, 16, BC, TextAnchor.LowerCenter);
+            var rf = Btn(_panel, Cream, Gold, 10, 414, 74, 66, BL, 18, () => OnShelf?.Invoke(), out var ri); Icon(ri, "shelf", 0, -3, 40, 40, TC); Txt(ri, p.ItemsShown + "/" + Config.AlbumSize, 13, 0, 4, 74, 18, BC, TextAnchor.LowerCenter);
+            if (r.Won && r.Stars < 3 && _retryOk) { Btn(_panel, Cream, Sand, 92, 414, 58, 58, BL, 18, () => OnRetry?.Invoke(), out var rt); Icon(rt, "star", 0, -4, 28, 28, TC); Txt(rt, L.T("Tekrar", "Replay"), 11, 0, 4, 58, 16, BC, TextAnchor.LowerCenter); }
+        }
+        public Action OnUp; private readonly bool _retryOk = true;
+        /// <summary>Yol: geçilen günler, sıradaki, özel günler, ada sonu düellosu ve sisin ardındaki ada.</summary>
+        private void Road(RectTransform c, Progress p, DayResult r)
+        {
+            int f = p.TopFloor, first = Config.FirstDay(f), front = p.NextDay ?? first + Config.Floors[f].Days, won = p.AllWon, last = first + Config.Floors[f].Days; bool spNow = p.SpecialDue; var e = new List<(int day, int sp)>();
+            for (int d = first + 1; d <= last; d++) { e.Add((d, -1)); int w = won + d - front + 1; if (w > 0 && w % 2 == 0) { int n = w / 2 - 1; if (n >= p.Specials || d < front) e.Add((d, n)); } } int at = e.FindIndex(x => spNow ? x.sp == p.Specials : x.day == front && x.sp < 0); if (at < 0) at = 0; int s0 = Math.Max(0, Math.Min(at - 1, e.Count - 6)), nShow = Math.Min(7, e.Count - s0); bool end = s0 + nShow >= e.Count; if (end) nShow = Math.Min(nShow, 6);
+            var box = Img(c, Art.Hex("#cfeef2"), 0, -12, 366, 104, 22, TC).rectTransform; Img(box, Color.white, 0, -34, 340, 8, 4, TC); float step = 50, x0 = -150;
+            for (int i = 0; i < nShow; i++)
+            {
+                int q = s0 + i; var (d, sp) = e[q]; bool done = q < at, now = q == at, boss = sp < 0 && d == last; float z = now ? 50 : boss ? 44 : 38; var col = done ? Art.Hex("#7fcf86") : now ? Gold : sp >= 0 ? Art.Hex("#ff9cc8") : boss ? Purple : Color.white; var b = Img(box, now ? Color.white : new Color(.16f, .3f, .35f, .25f), x0 + i * step, -38 + z / 2 + 2, z + 4, z + 4, (z + 4) / 2, TC); var n = Img(b.transform, col, 0, 0, z - 2, z - 2, (z - 2) / 2, Mid);
+                if (sp >= 0) Icon(n.transform, SpecialIcon(SpecialSim.KindOf(sp)), 0, 0, z * .62f, z * .62f, Mid); else if (boss) Icon(n.transform, "face_rival", 0, 0, z * .86f, z * .86f, Mid); else Txt(n.transform, (d - first).ToString(), now ? 22 : 17, 0, 1, z, z, Mid, TextAnchor.MiddleCenter, true, done ? Color.white : Ink); if (done && sp < 0) { int stv = p.Stars[f][d - first - 1]; for (int k = 0; k < stv; k++) Icon(b.transform, "star", (k - (stv - 1) / 2f) * 12, -5, 13, 13, BC); }
+                if (now) _roadNow = b.rectTransform;
+            }
+            if (end) Icon(box, "cloud", x0 + nShow * step, -14, 54, 54, TC);
+            var (bl, days) = p.NextPrize; string nmz = bl != null ? BladeName(bl.Value) : L.T("Yeni ada", "New island"), when = days <= 0 ? L.T("Şimdi", "Now") : days == 1 ? L.T("1 gün sonra", "In 1 day") : L.T(days + " gün sonra", "In " + days + " days"); var pr = Img(box, Color.white, 0, 6, 330, 32, 16, BC).rectTransform; Icon(pr, bl != null ? BladeIcon(bl.Value) : "cloud", 8, 0, 27, 27, ML); Txt(pr, when + ": " + nmz, 16, 42, 0, 280, 28, ML, TextAnchor.MiddleLeft);
+        }
+        private RectTransform _roadNow, _eggTag; private Text _eggTagT;
+        /// <summary>Yumurtanın üstündeki balon; null: gizle.</summary>
+        public void EggTag(Vector2? at, string s) { if (at == null) { if (_eggTag) Show(_eggTag, false); return; } if (!_eggTag) { _eggTag = Img(_world, Color.white, 0, 0, 120, 34, 16, Mid).rectTransform; var tl = Img(_eggTag, Color.white, 0, -5, 13, 13, 2, BC); tl.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); _eggTagT = Txt(_eggTag, "", 15, 0, 0, 200, 30, Mid, TextAnchor.MiddleCenter, true, Purple); } Show(_eggTag, true); if (_eggTagT.text != s) { _eggTagT.text = s; _eggTag.sizeDelta = new Vector2(28 + s.Length * 8.6f, 34); } var lp = Local(at.Value); float el = Screen.width / (2 * Unit) - _eggTag.sizeDelta.x / 2 - 6; lp.x = Mathf.Clamp(lp.x, -el, el); _eggTag.anchoredPosition = lp + new Vector2(0, 14 + 3 * Mathf.Sin(Time.unscaledTime * 4)); if (_roadNow) _roadNow.localScale = Vector3.one * (1 + .06f * Mathf.Sin(Time.unscaledTime * 5)); }
+        /// <summary>Bulunan eşya: kısa kutlama kartı.</summary>
+        public void ItemToast(int i)
+        {
+            DropCard(); var c = Img(_world, Cream, 0, 150, 300, 104, 26, Mid); _card = c.rectTransform; Img(_card, Purple, 0, 0, 300, 30, 15, TC); Txt(_card, L.T("Rafa yeni eşya!", "New find on the shelf!"), 15, 0, -3, 290, 24, TC, TextAnchor.MiddleCenter, true, Color.white); Icon(_card, "item" + i, 16, -13, 62, 62, ML); Txt(_card, L.T(ItemTr[i], ItemEn[i]), 19, 90, -42, 205, 28, TL, TextAnchor.MiddleLeft); int left = 3 - (i + 1) % 3; Txt(_card, left == 3 ? L.T("Bir şey oluyor…", "Something is happening…") : L.T($"Sır için {left} eşya daha", $"{left} more to unlock a secret"), 14, 90, -70, 205, 22, TL, TextAnchor.MiddleLeft, false, Teal); _cardT = 2.4f;
+        }
+        /// <summary>Devin rafı: bulunanlar renkli, bulunmayanlar gölge; her üç eşyada bir sahne açılır.</summary>
+        public void Shelf(int items, int story, Action<int> open)
+        {
+            var c = Pop(560, L.T("Devin rafı", "The giant's shelf")); Txt(c, L.T("Meyvelerin içinden çıkıyor. Kimin bunlar?", "Found inside the fruit. Whose are they?"), 14, 0, -50, 340, 22, TC, TextAnchor.MiddleCenter, false, Teal);
+            for (int row = 0; row < 4; row++) { float y = -80 - row * 98; Img(c, Art.Hex("#c98a4c"), -44, y - 74, 256, 10, 4, TC); for (int k = 0; k < 3; k++) { int i = row * 3 + k; var ic = Icon(c, "item" + i, -128 + k * 84, y - 6, 68, 68, TC); if (i >= items) ic.color = new Color(.2f, .12f, .2f, .22f); } int w = row; bool on = row < story; var b = Btn(c, on ? Gold : Art.Hex("#e9dfca"), on ? Art.Hex("#b87413") : Sand, 130, y - 6, 74, 74, TC, 18, () => { if (on) open(w); }, out var q); if (on) { var im = Icon(q, "story" + row, 0, 0, 66, 42, Mid); im.raycastTarget = false; } else Txt(q, "?", 34, 0, 0, 60, 50, Mid, TextAnchor.MiddleCenter, true, Art.Hex("#a8997c")); }
+            Btn(c, Cream, Cream, 0, 14, 200, 44, BC, 14, ClosePop, out var n); Txt(n, L.T("Kapat", "Close"), 19, 0, 0, 200, 40, Mid, TextAnchor.MiddleCenter);
+        }
+        public void StoryCard(int i) { var c = Pop(400, i == 3 ? L.T("Tanıştık!", "We met!") : L.T("Devin sırrı", "The giant's secret") + " " + (i + 1) + "/4"); Icon(c, "story" + i, 0, -58, 328, 205, TC); var t = Txt(c, Story(i), 18, 0, -274, 318, 52, TC, TextAnchor.UpperCenter); t.horizontalOverflow = HorizontalWrapMode.Wrap; Btn(c, Red, Art.Hex("#a42a23"), 0, 16, 230, 54, BC, 18, ClosePop, out var n); Txt(n, i == 3 ? L.T("Merhaba Minik!", "Hello Tiny!") : L.T("Merak ettim!", "I'm curious!"), 20, 0, 0, 220, 44, Mid, TextAnchor.MiddleCenter, true, Color.white); }
+        /// <summary>Yumurtaya dokununca: ipucu ve ne zaman çatlayacağı. 13 yaş üstü reklamla hemen açabilir.</summary>
+        public void EggPop(int kind, bool ad, Action now) { var c = Pop(ad ? 380 : 310, L.T("Yarın çatlıyor!", "Hatches tomorrow!")); Icon(c, "egg", 0, -56, 120, 120, TC); Txt(c, EggHint(kind), 18, 0, -184, 330, 28, TC, TextAnchor.MiddleCenter, true, Purple); Txt(c, L.T("Acele etme, seni bekler.", "No rush, it waits for you."), 15, 0, -212, 330, 24, TC, TextAnchor.MiddleCenter, false, Teal); if (ad) { Btn(c, Gold, Art.Hex("#b87413"), 0, 72, 260, 56, BC, 18, () => { ClosePop(); now(); }, out var a); Txt(a, L.T("Şimdi aç", "Open now"), 21, 14, 0, 220, 44, Mid, TextAnchor.MiddleCenter); Film(a, 16, 30); } Btn(c, Cream, Cream, 0, 14, 200, 44, BC, 14, ClosePop, out var n); Txt(n, L.T("Tamam", "OK"), 19, 0, 0, 200, 40, Mid, TextAnchor.MiddleCenter); }
+
+        // ---------- yumurta çatlıyor ----------
+        public void HatchScreen() { Clear(_panel); Show(_panel, true); Show(_safe, false); Show(_world, true); Hand(null); Show(_guide, false); EggTag(null, null); _dim.color = new Color(0, 0, 0, 0); var b = Img(_panel, Purple, 0, -84, 372, 78, 26, TC).rectTransform; Txt(b, L.T("Yumurtan hazır!", "Your egg is ready!"), 27, 0, -8, 360, 36, TC, TextAnchor.MiddleCenter, true, Gold); Txt(b, L.T("Dokun, dokun, dokun!", "Tap, tap, tap!"), 17, 0, 8, 360, 24, BC, TextAnchor.MiddleCenter, true, Color.white); }
+        public void HatchDone(int pet, int total, Action go)
+        {
+            Clear(_panel); Hand(null); var c = Img(_panel, Cream, 0, 30, 350, 214, 28, BC).rectTransform; c.GetComponent<Image>().raycastTarget = true; Txt(c, L.T("Yeni dost: ", "New friend: ") + PetName(pet) + "!", 26, 0, -14, 340, 36, TC, TextAnchor.MiddleCenter); var pw = Img(c, Art.Hex("#ffe9ad"), 0, -58, 318, 42, 18, TC).rectTransform; Txt(pw, PetPower(pet), 17, 0, 0, 310, 34, Mid, TextAnchor.MiddleCenter, true, Art.Hex("#8a5510")); for (int i = 0; i < Progress.PetCount; i++) { var d = Img(c, i < total ? Gold : Art.Hex("#e4dccb"), (i - 3.5f) * 24, -110, 16, 16, 8, TC); }
+            Btn(c, Red, Art.Hex("#a42a23"), 0, 16, 260, 60, BC, 20, go, out var g); Txt(g, L.T("Oyna!", "Play!"), 26, 0, 0, 240, 50, Mid, TextAnchor.MiddleCenter, true, Color.white);
+        }
+    }
+}

@@ -76,6 +76,7 @@ namespace DevMutfak.Balance
             {
                 case Special.Giant: if (t > b.CutEvery * .62) { t = 0; m.Swipe(m.WeakAngle + (r.Next() < miss ? .9 : 0)); } break;
                 case Special.Throw: if (m.CanThrow && t > .45 + b.Act * 1.1) { var c = m.Catchers.FirstOrDefault(x => x.WalkIn <= 0); if (c == null) break; t = 0; m.Throw(m.XAt(c, SpecialSim.Flight) + (r.Next() < miss ? 1.6 : 0), c.Z); } break;
+                case Special.Boss: if (t > b.CutEvery * .45) { var q = m.Shots.FirstOrDefault(x => !x.Bomb && !x.Back && x.T > .5); if (q != null) { t = 0; if (r.Next() > miss) m.Strike(q); } } break;
                 default: foreach (var x in m.Beats) if (!x.Done && Math.Abs(x.At - m.Clock) < .04) { if (r.Next() < miss * .4) break; if (r.Next() < miss) break; m.Tap(); break; } break;
             }
         }

@@ -8,7 +8,7 @@ namespace DevMutfak.Balance
     {
         public static int Main(string[] a)
         {
-            if (a.Length > 0 && a[0] == "sahne") { StagedDays.Run(a.Length > 1 ? int.Parse(a[1]) : 60); return 0; } if (a.Length > 0 && a[0] == "ilk") { Early.Run(20); return 0; }
+            if (a.Length > 0 && a[0] == "sahne") { StagedDays.Run(a.Length > 1 ? int.Parse(a[1]) : 40); return 0; } if (a.Length > 0 && a[0] == "ilk") { Early.Run(20); return 0; }
             int runs = a.Length > 0 ? int.Parse(a[0]) : 10; bool stuck = false; CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             Console.WriteLine($"Kat başına dakika, {runs} koşunun ortancası (en az–en çok)\n\n| Oyuncu | Kat 1 | Kat 2 | Kat 3 | Kaybedilen gün % |\n|---|---|---|---|---|");
             foreach (var b in Player.All)
