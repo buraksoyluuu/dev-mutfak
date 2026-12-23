@@ -148,6 +148,7 @@ namespace DevMutfak.Game
         public MeshMaker Surface(int us, int vs, System.Func<float, float, Vector3> f, System.Func<float, float, Color> col, float gloss, Vector3 up)
         {
             int b = _v.Count; var s = Grid(us, vs, f, null); for (int i = 0; i < s.N.Length; i++) if (up != Vector3.zero && Vector3.Dot(s.N[i], up) < 0) s.N[i] = s.N[i] * -1f;
+            if (up != Vector3.zero && (f(0, 0) - f(.5f, 0)).sqrMagnitude < 1e-8f) for (int i = 0; i <= us; i++) s.N[i] = up; // merkez noktada yön belirsiz kalmasın
             Add(s, Matrix4x4.identity, Color.white, gloss); int k = b;
             for (int j = 0; j <= vs; j++) for (int i = 0; i <= us; i++) { var c = col(i / (float)us, j / (float)vs).linear; c.a = gloss; _c[k++] = c; }
             return this;
