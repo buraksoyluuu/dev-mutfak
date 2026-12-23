@@ -51,7 +51,7 @@ namespace DevMutfak.Game
         private Animal Take(int kind) { var l = _pool[kind]; Animal a; if (l.Count > 0) { a = l[l.Count - 1]; l.RemoveAt(l.Count - 1); a.Root.gameObject.SetActive(true); } else a = new Animal(kind, Stage.Root); a.Sad = a.Joy = a.Squash = a.SquashV = 0; a.Root.localScale = Vector3.one; return a; }
         private void Back(Animal a) { a.Root.gameObject.SetActive(false); _pool[a.Kind].Add(a); }
         private void Free(Guest g) { if (g.Crown) Object.Destroy(g.Crown.gameObject); g.Crown = null; if (g.Glass) Object.Destroy(g.Glass.gameObject); g.Glass = null; Back(g.A); }
-        private Transform NewGlass(int food, Transform parent, out Transform juice, bool gold = false)
+        public Transform NewGlass(int food, Transform parent, out Transform juice, bool gold = false)
         {
             var t = Art.Node("bardak", parent); if (!_juiceM[food]) { _juiceM[food] = Art.NewLit(false); _juiceM[food].color = FoodLook.All[food].Drink.linear; } juice = Art.Node("su", t, 0, .04f, 0); Art.Put(juice, _juice, _juiceM[food]); Art.Put(Art.Node("pipet", t), _straw, Art.Lit, false); Art.Put(Art.Node("cam", t), _cup, _cupM, false); if (gold) Art.Put(Art.Node("altin", t), _gold, Art.Lit, false); return t;
         }
@@ -105,6 +105,8 @@ namespace DevMutfak.Game
                 case Ev.ThiefCame: Rival.Play("Running_A"); break;
                 case Ev.ThiefHit: _down = true; Rival.Play("Sit_Floor_Down", "Sit_Floor_Idle"); ShakeAmount = .25f; Fx.Glitter(Rival.Root.position + Vector3.up * 1.6f, 60, Art.Hex("#f8c044")); break;
                 case Ev.ThiefGone: Rival.Play("Cheer"); _cheerT = 1.6f; break;
+                case Ev.BoomerangCut: _boomT = 0; ShakeAmount = .1f; Fx.Splash(FruitWorld, 12, 4, FoodLook.All[Sim.FoodKind].F2, FoodLook.All[Sim.FoodKind].F1); break;
+                case Ev.ChainCut: Fx.Glitter(FruitWorld + new Vector3(0, .5f, -.6f), 22, Art.Hex("#5fd8ff")); break;
                 case Ev.VipSip: if (_guests.TryGetValue(e.A, out var vg)) { vg.A.Kick(9); if (vg.Glass) { Object.Destroy(vg.Glass.gameObject); vg.Glass = null; } LastServed = vg.A.Root.position; Fx.Glitter(vg.A.Root.position + Vector3.up * 2, 14, Art.Hex("#f8c044")); } break;
                 case Ev.GiantCame: _giant = Take(_kind++ % Animal.Kinds); _gt = 0; break;
                 case Ev.GiantAte: if (e.B > 0) Leave(e.B, true); if (_giant != null) { _giant.Kick(4); Fx.Glitter(_giant.Root.position + Vector3.up * 2.5f, 8, Art.Hex("#f8c044")); } break;
@@ -131,6 +133,24 @@ namespace DevMutfak.Game
             if (Cards.Skin) { Fx.Splash(FruitWorld + new Vector3(0, .3f, -.4f), 26, 5.5f, Art.Hex("#ff7a2a"), Art.Hex("#ffd24a")); Fx.Glitter(FruitWorld, 30, Art.Hex("#ff5a2a")); ShakeAmount = .2f; } else if (Cards.Tier(_blade) > 0) Fx.Glitter(FruitWorld + new Vector3(0, .4f, -.6f), 12, Cards.BladeColor(_blade)); _stop = .05f; ShakeAmount = Mathf.Max(ShakeAmount, .1f); var look = FoodLook.All[Sim.FoodKind]; var along = Vector3.Cross(e, N); Fx.Slash(Fruit.TransformPoint(N * (float)d + e * .7f), Fruit.TransformVector(along).normalized, Fruit.TransformVector(N).normalized, look.F2, look.F1);
         }
 
+        /// <summary>Kesilen gövdeyi çizilecek ağa çevirir.</summary>
+        public static Mesh ToMesh(Body b)
+        {
+            int n = b.V.Count; var m = new Mesh { name = "parca", indexFormat = n > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; var v = new Vector3[n]; var nn = new Vector3[n]; var t = new int[n];
+            for (int i = 0; i < n; i++) { v[i] = Art.V(b.V[i].P); nn[i] = Art.V(b.V[i].N); }
+            for (int i = 0; i < n; i += 3) { bool f = Vector3.Dot(Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]), nn[i] + nn[i + 1] + nn[i + 2]) >= 0; t[i] = i; t[i + 1] = f ? i + 1 : i + 2; t[i + 2] = f ? i + 2 : i + 1; }
+            m.vertices = v; m.normals = nn; m.triangles = t; m.RecalculateBounds(); return m;
+        }
+        private Transform _boom, _mag; private float _boomT = 9;
+        /// <summary>Bumerang meyvenin üstünden dönerek geçer; mıknatıs kazanın yanında durur.</summary>
+        private void TickBlade(float dt)
+        {
+            if (Sim.Blade == Blade.Magnet && !_mag) { var g = new MeshMaker().Ring(Art.Hex("#e4473c"), .7f, 0, 0, 0, .42f, .15f, Art.Rot(0, 0, Mathf.PI), .5f, 18); foreach (int s in new[] { -1, 1 }) g.Rod(Art.Hex("#e4473c"), .7f, s * .42f, .2f, 0, .15f, .15f, .4f, null, 12).Rod(Art.Hex("#eef4ff"), .9f, s * .42f, .5f, 0, .155f, .155f, .24f, null, 12); _mag = Art.Model("miknatis", Stage.Root, g); }
+            if (_mag) { On(_mag, Sim.Blade == Blade.Magnet); _mag.localPosition = Art.V(Stage.PotAt.x + 1.62f, 1.75f + Mathf.Sin(Time * 3) * .1f, Stage.PotAt.z - .5f); _mag.localRotation = Art.Q(-.5f, 0, .5f + Mathf.Sin(Time * 5) * .1f); }
+            if (Sim.Blade != Blade.Boomerang && !_boom) return; if (!_boom) { var g = new MeshMaker(); foreach (int s in new[] { -1, 1 }) g.Box(Art.Hex("#f8c044"), .5f, s * .42f, 0, .1f, 1.05f, .12f, .34f, .06f, Art.Rot(0, s * -.5f, 0)).Box(Art.Hex("#e4473c"), .5f, s * .72f, .01f, .27f, .16f, .14f, .36f, .05f, Art.Rot(0, s * -.5f, 0)); _boom = Art.Model("bumerang", Stage.Root, g); }
+            _boomT += dt / .5f; bool on = _boomT < 1; On(_boom, on); if (on) { float a = (_boomT * 2 - 1) * 2.6f; _boom.position = FruitWorld + new Vector3(Mathf.Sin(a) * 2.4f, .9f + Mathf.Cos(a) * .4f, -Mathf.Cos(a) * .9f); _boom.localRotation = Art.Q(.5f, Time * 24, 0); }
+        }
+
         // ---------- kare ----------
         public void Tick(float dt, float raw)
         {
@@ -140,7 +160,7 @@ namespace DevMutfak.Game
             _cheer -= dt; Stage.Foam = s.Stirring || s.Foam > 0 ? (float)s.CookProgress : 0; Stage.FoamReady = s.Foam > 0;
             Stage.Heat = Mathf.Max(s.CookSlot >= 0 && s.CookBatch > 0 ? .28f : 0, Stage.Heat - real * .7f); int j2 = s.CookSlot; if (j2 < 0) { j2 = 0; for (int i = 1; i < s.Foods.Length; i++) if (s.Pot[i] > s.Pot[j2]) j2 = i; } Stage.JuiceFood = s.Pot[j2] > .5 ? s.Foods[j2] : -1; Stage.JuiceLevel = Mathf.Lerp(Stage.JuiceLevel, Mathf.Min(1, (float)(s.Pot[j2] / Config.PotCapacity)), Mathf.Min(1, dt * 6));
             int left = s.Over ? 0 : Mathf.Max(s.Queue.Count, Mathf.Min(_mob.Length, s.Demand - s.Result.Served - s.Result.Missed - s.Customers.Count)); for (int i = 0; i < _mob.Length; i++) { bool on = i < left; if (_mob[i].gameObject.activeSelf != on) _mob[i].gameObject.SetActive(on); if (on) { var p = _mob[i].localPosition; p.y = Mathf.Abs(Mathf.Sin(Time * (_cheer > 0 ? 11 : 3) + i * 1.3f)) * (_cheer > 0 ? .5f : .07f); _mob[i].localPosition = p; } }
-            Fx.Tick(dt); Stage.Tick(dt, Time);
+            TickBlade(dt); Fx.Tick(dt); Stage.Tick(dt, Time);
         }
 
         private void TickFruit(float dt)
@@ -149,10 +169,7 @@ namespace DevMutfak.Game
             if (!s.FoodOn) return; var look = FoodLook.All[s.FoodKind];
             foreach (var c in s.Chunks)
             {
-                if (_chunks.ContainsKey(c.Id)) continue; var m = new Mesh { name = "parca", indexFormat = c.Body.V.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 }; int n = c.Body.V.Count; var v = new Vector3[n]; var nn = new Vector3[n]; var t = new int[n];
-                for (int i = 0; i < n; i++) { v[i] = Art.V(c.Body.V[i].P); nn[i] = Art.V(c.Body.V[i].N); }
-                for (int i = 0; i < n; i += 3) { bool f = Vector3.Dot(Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]), nn[i] + nn[i + 1] + nn[i + 2]) >= 0; t[i] = i; t[i + 1] = f ? i + 1 : i + 2; t[i + 2] = f ? i + 2 : i + 1; }
-                m.vertices = v; m.normals = nn; m.triangles = t; m.RecalculateBounds(); var o = Art.Node("parca", Fruit); Art.Put(o, m, look.Material); _chunks[c.Id] = new ChunkView { T = o, M = m };
+                if (_chunks.ContainsKey(c.Id)) continue; var m = ToMesh(c.Body); var o = Art.Node("parca", Fruit); Art.Put(o, m, look.Material); _chunks[c.Id] = new ChunkView { T = o, M = m };
             }
             _sv += (-260 * _sq - 13 * _sv) * dt; _sq += _sv * dt; float q = Mathf.Clamp(_sq, -.3f, .3f), k2 = s.Landed ? 1 / (1 + s.Cuts * .5f) : 0, tt = Time - _t0; _x = Mathf.Lerp(_x, look.Move == "sway" ? Mathf.Sin(tt * 2.4f) * .75f * k2 : 0, Mathf.Min(1, dt * 8)); _up = look.Move == "hop" ? Mathf.Abs(Mathf.Sin(tt * 3.4f)) * .7f * k2 : look.Move == "float" ? (.35f + Mathf.Sin(tt * 2) * .25f) * k2 : 0;
             float drop = 0; if (!s.Landed) { float u = 1 - (float)s.DropIn / .63f; drop = u < 0 ? 6 : 6 * (1 - u * u); } if (look.Move == "roll" && s.Cuts == 0 && s.Landed) _roll += dt * 2.2f; else if (s.Landed) _roll = Mathf.Lerp(_roll, s.Cuts > 0 ? 0 : Mathf.Sin(Time * 1.6f) * .05f, Mathf.Min(1, dt * 6));

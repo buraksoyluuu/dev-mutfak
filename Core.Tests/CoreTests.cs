@@ -108,6 +108,39 @@ namespace DevMutfak.Core.Tests
             p.Piggy = Config.PiggyCap(0); p.OfferDay = 0; Assert.True(p.OfferFor(new DayResult { Day = 6, Won = true }) == Item.Piggy); int c = p.Coins; p.Grant(Item.Piggy); Assert.Equal(c + Config.PiggyCap(0), p.Coins); Assert.Equal(0, p.Piggy);
             var kid = P(2, 6); kid.Age = AgeBand.Under13; kid.FailDay = 7; kid.FailCount = 3; kid.Piggy = Config.PiggyCap(0); for (int i = 0; i < 20; i++) { kid.Tools[0] = kid.Tools[1] = i % 2; kid.NewBlade = i % 3 == 0; kid.OfferDay = 0; var o = kid.OfferFor(i % 2 == 0 ? win : lost); Assert.True(o == null || o <= Progress.LastForever, "13 altına tüketilen ürün satılmaz"); }
         }
+        [Test] public static void Ozel_gun_takvimi()
+        {
+            var p = new Progress(); Assert.False(p.SpecialDue); p.Stars[0][0] = 1; Assert.False(p.SpecialDue); p.Stars[0][1] = 1; Assert.True(p.SpecialDue); var s = new SpecialSim(0, AgeBand.Under13, 1); int c = p.Coins; p.FinishSpecial(s, false, out var u); Assert.True(u == Blade.Chain && p.Blade == Blade.Chain && p.Coins > c); Assert.False(p.SpecialDue); Assert.True(p.HasBlade(Blade.Chain) && !p.HasBlade(Blade.Boomerang));
+            p.FinishSpecial(s, true, out u); Assert.True(u == null && p.Specials == 1); var q = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.True(q.Specials == 1 && q.Blade == Blade.Chain); for (int i = 0; i < 10; i++) Assert.True(SpecialSim.KindOf(i) == (Special)(i % 5));
+        }
+        private static void Go(SpecialSim s, Action act, double max = 90) { for (double t = 0; t < max && !s.Over; t += 1 / 60.0) { act(); s.Step(1 / 60.0); } Assert.True(s.Over, s.Kind + " bitmedi"); }
+        [Test] public static void Ozel_gunler_iyi_oyuncuya_uc_madalya_bos_durana_sifir()
+        {
+            foreach (var band in new[] { AgeBand.Under13, AgeBand.Adult }) for (int n = 0; n < 10; n++)
+            {
+                var idle = new SpecialSim(n, band, 7); if (idle.Kind != Special.FewCuts && idle.Kind != Special.Throw) { Go(idle, () => { }); Assert.Equal(0, idle.Medal); }
+                var s = new SpecialSim(n, band, 9); double wait = 0; Go(s, () =>
+                {
+                    wait -= 1 / 60.0; switch (s.Kind)
+                    {
+                        case Special.Giant: if (wait <= 0) { wait = .35; s.Swipe(s.WeakAngle); } break;
+                        case Special.Throw: if (s.CanThrow) { var c = s.Catchers.FirstOrDefault(x => !x.Rival && x.WalkIn <= 0 && s.InAir.Count == 0); if (c != null) { double x = s.XAt(c, SpecialSim.Flight); s.Throw(x, c.Z); } } break;
+                        case Special.FewCuts: if (s.Pause <= 0) { int cuts = SpecialSim.Rounds[Math.Min(s.Tier, 1)][s.Round].cuts, k = cuts - s.CutsLeft; double a = Math.PI * k / cuts + .3; s.Slice(new Vec3(Math.Cos(a), Math.Sin(a), 0), cuts > 2 ? (k % 2 == 0 ? .28 : -.2) + k * .03 : 0); } break;
+                        case Special.Dance: foreach (var b in s.Beats) if (!b.Done && Math.Abs(b.At - s.Clock) < .03) { s.Tap(); break; } break;
+                        default: foreach (var q in s.Shots.ToArray()) if (!q.Bomb && !q.Back && q.T > .6) s.Strike(q); break;
+                    }
+                }); Assert.True(s.Medal == 3, $"{s.Kind} {band} kademe {s.Tier}: madalya {s.Medal}, puan {s.Score}");
+            }
+        }
+        [Test] public static void Eski_surumde_gun_10da_kalan_kayit_devam_eder()
+        {
+            var p = new Progress { Coins = 996, Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = i < 8 ? 2 : 1; p.Levels[0] = new[] { 6, 6, 4 }; p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(18, p.StarSum(0)); Assert.True(p.NextDay == 11 && p.SpecialDue); var d = new DaySim(p, 11, 1); Assert.True(p.Floor == 1 && p.Cost(Station.Knife) <= 200, "yeni adada ucuz başlar: " + p.Cost(Station.Knife));
+        }
+        [Test] public static void Tarif_ve_bicaklar()
+        {
+            var got = new HashSet<Ev>(); foreach (Blade b in Enum.GetValues(typeof(Blade))) { var p = P(3, 6); p.Specials = 5; p.Blade = b; for (ulong q = 1; q < 4; q++) { var d = new DaySim(p, 7 + (int)q % 2, q); Assert.True(d.Blade == b); Run(d, 70, () => { if (d.OfferExtra) d.AnswerExtra(false); d.Hone(); if (d.Twist != Twist.Bomb) d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.04); var m = d.Customers.FirstOrDefault(c => c.Mix); if (m != null && !d.Glasses.Any(g => d.Foods[g.Food] == m.Want)) d.CallFood(m.Want); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); foreach (var c in d.Customers) if (c.Mix) Assert.True(c.Want == c.Order[c.Order.Length - c.Need]); }); foreach (var e in d.Events) got.Add(e.Type); } }
+            Assert.True(got.Contains(Ev.MixCame) && got.Contains(Ev.MixDone) && got.Contains(Ev.BoomerangCut));
+        }
         [Test] public static void Sprintte_ilk_varan_bitirir()
         { Assert.Equal(Mission.Sprint, Config.MissionOf(5)); int won = 0; for (ulong q = 1; q < 6; q++) { var p = P(2, 4); var d = new DaySim(p, 5, q); Bot.PlayDay(d, Player.All[0], new Rng(q), p); if (d.Result.Won && d.Result.Score <= d.Goal + 2 && d.DayTime < Config.DaySeconds) won++; } Assert.True(won >= 2); }
         [Test] public static void Her_katin_kasasi_ayri()

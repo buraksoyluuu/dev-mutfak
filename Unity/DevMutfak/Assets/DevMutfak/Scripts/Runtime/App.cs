@@ -19,8 +19,8 @@ namespace DevMutfak.Game
         private void Awake()
         {
             I = this; Application.targetFrameRate = 60; QualitySettings.vSyncCount = 0; QualitySettings.antiAliasing = 4; QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowDistance = 40; QualitySettings.shadowResolution = ShadowResolution.High; QualitySettings.shadowCascades = 1; QualitySettings.pixelLightCount = 1; Screen.sleepTimeout = SleepTimeout.NeverSleep; Input.multiTouchEnabled = true; L.Use(L.Phone());
-            _p = Load(); _stage = new Stage(); _k = new Kitchen(_stage); _isl = new Island(_stage); _h = new Hud(transform); _s = new Sfx(gameObject);
-            _h.OnFeast = () => { if (_night || _paused || _offer) return; if (!_sim.UseFeast()) PointGuests(); else Haptics.Tap(2); }; _h.OnToggle = Toggle; Toggles(); _h.OnRage = () => Use(Tool.Rage); _h.OnBell = () => Use(Tool.Bell); _h.OnPause = () => { if (_night || _offer) return; Toggles(); _paused = !_paused; _h.ShowPause(_paused); };
+            _p = Load(); _stage = new Stage(); _k = new Kitchen(_stage); _isl = new Island(_stage); _ar = new Arena(_stage, _k); _h = new Hud(transform); _s = new Sfx(gameObject);
+            _h.OnFeast = () => { if (_night || _paused || _offer) return; if (!_sim.UseFeast()) PointGuests(); else Haptics.Tap(2); }; _h.OnToggle = Toggle; Toggles(); _h.OnRage = () => Use(Tool.Rage); _h.OnBell = () => Use(Tool.Bell); _h.OnPick = f => { if (_night || _paused || _offer) return; if (_sim.CallFood(f)) { Learn("pick"); _s.Pop(); Haptics.Tap(1); } }; _h.OnPause = () => { if (_night && !Playing || _offer) return; Toggles(); _paused = !_paused; _h.ShowPause(_paused); };
             _h.OnBuy = s => { int bt = Cards.Tier(_p.Level(Station.Knife)); if (!_p.Buy(s)) return; if (Cards.Tier(_p.Level(Station.Knife)) > bt) _p.NewBlade = true; _s.Chord(2, 5); Save(); _stage.SetLevels(_p.Level(Station.Cook), _p.Level(Station.Serve)); ShowEvening(); }; _h.OnGo = Next; _h.OnRetry = () => StartDay(_res.Day);
             Cards.Skin = _p.Owns("skin"); Cards.Dress = _p.Dress; _h.OnDress = () => { Wear((_p.Dress + 1) % 4); OpenShop(); }; _h.OnDeal = Deal; _h.OnBoth = () => Reward(AdPlace.Both, L.T("İki gücü birden al", "Take both powers"), () => { var (a, b) = Config.PerksOf(_sim.Day, _p.FailsOn(_sim.Day)); _sim.Perk2 = b; Picked(a); _h.PerkIcon(Cards.Of(a).icon, Cards.Of(b).icon); }); _h.OnShop = OpenShop;
             if (_p.Age == null) _h.AskAge(a => { _p.SetAge(a); Save(); StartDay(_p.NextDay ?? _p.TopDay); }); StartDay(_p.NextDay ?? _p.TopDay);
@@ -44,19 +44,19 @@ namespace DevMutfak.Game
         private void Wear(int d) { _p.Dress = Cards.Dress = d; Cards.Foe = -1; if (_night) { _isl.Dress(); _isl.HeroCheer(); } Save(); }
         private void BuyItem(Item i, Action after) { void Ok() { _p.Grant(i); if (i == Item.Costume) Wear(_res != null && Config.FoeOf(_res.Day) != Foe.Chef ? (int)Config.FoeOf(_res.Day) : 2); Cards.Skin = _p.Owns("skin"); Save(); _s.Chord(0, 2, 4, 7); Haptics.Tap(3); _h.ClosePop(); if (_res != null) ShowEvening(); after?.Invoke(); } if (_p.Band == AgeBand.Under13) _h.AskParent(Ok); else Ok(); }
         private void OpenShop() => _h.Shop(_p, i => BuyItem(i, OpenShop));
-        private void Next() { int d = _p.NextDay ?? _res.Day; if (_p.BetweenDue(_res, _sawTonight)) { _p.AdShown[(int)AdPlace.Between]++; _s.Mute = _s.MuteMusic = true; _h.PlayAd(L.T("Sıradaki gün hazırlanıyor", "Next day is loading"), 5, () => { Toggles(); _p.AdSeen[(int)AdPlace.Between]++; StartDay(d); }); } else StartDay(d); }
+        private void Next() { int d = _p.NextDay ?? _res.Day; if (_res.Won && _p.SpecialDue) { StartSpecial(_p.Specials, false); return; } if (_p.BetweenDue(_res, _sawTonight)) { _p.AdShown[(int)AdPlace.Between]++; _s.Mute = _s.MuteMusic = true; _h.PlayAd(L.T("Sıradaki gün hazırlanıyor", "Next day is loading"), 5, () => { Toggles(); _p.AdSeen[(int)AdPlace.Between]++; StartDay(d); }); } else StartDay(d); }
 
         // ---------- kayıt: A/B iki dosya, sağlam olanın üstüne yazılmaz ----------
         private static string PathOf(string slot) => Path.Combine(Application.persistentDataPath, "save" + slot + ".txt");
         private static string Read(string slot) { try { var f = PathOf(slot); return File.Exists(f) ? File.ReadAllText(f) : ""; } catch (Exception e) { Debug.LogWarning("[DM] kayıt okunamadı: " + e.Message); return ""; } }
         private static Progress Load() => SaveCodec.Choose(Read("A"), Read("B"));
         private void Save() { try { _p.Seq++; _p.SeenUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); File.WriteAllText(PathOf(SaveCodec.NextSlot(_p)), SaveCodec.Encode(_p)); } catch (Exception e) { Debug.LogWarning("[DM] kayıt yazılamadı: " + e.Message); } }
-        private void OnApplicationPause(bool pause) { if (!pause || _p == null || _sim == null) return; Save(); if (!_night && !_offer && _sim.DayTime > 1) /* açılıştaki sahte duraklama sayılmaz */ { _paused = true; _h.ShowPause(true); } }
+        private void OnApplicationPause(bool pause) { if (!pause || _p == null || _sim == null) return; Save(); if (Playing || !_night && !_offer && _sim.DayTime > 1) /* açılıştaki sahte duraklama sayılmaz */ { _paused = true; _h.ShowPause(true); } }
 
         public void StartDay(int abs)
         {
-            _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = _offer = false; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _res = null; _touch.Clear(); _sim = new DaySim(_p, abs, (ulong)DateTime.UtcNow.Ticks); _k.Begin(_sim, _p); var (d, f) = Config.Locate(abs);
-            var (t, sub, ic) = Mission(_sim.Mission, abs); Cards.Foe = (int)_sim.Foe; _h.Foe("face_" + Cards.Model[(int)_sim.Foe]); _h.PerkIcon(null); _h.BladeTint = Cards.BladeColor(_p.Level(Station.Knife)); if (abs < Config.PerkDay) _h.Intro(L.T("Gün ", "Day ") + d, t, sub, ic); else { _offer = _choose = true; var (a, b) = Config.PerksOf(abs, _p.FailsOn(abs)); _h.Choose(L.T("Gün ", "Day ") + d, t, _sim.Foe, a, b, Picked); _h.League(_p.League); if (abs > 3 && abs % 2 == 0 && (_p.Owns("noads") || _p.CanAd(Today) && _p.AdRested)) { _h.BothButton(); _p.AdShown[(int)AdPlace.Both]++; } } Save();
+            _ar.Close(); _h.CloseSpecial(); _sp = null; _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = _offer = false; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _res = null; _touch.Clear(); _sim = new DaySim(_p, abs, (ulong)DateTime.UtcNow.Ticks); _k.Begin(_sim, _p); var (d, f) = Config.Locate(abs);
+            var (t, sub, ic) = Mission(_sim.Mission, abs); Cards.Foe = (int)_sim.Foe; _h.Foe("face_" + Cards.Model[(int)_sim.Foe]); _h.PerkIcon(null); _h.BladeTint = Cards.BladeColor(_p.Level(Station.Knife)); if (abs < Config.PerkDay) _h.Intro(L.T("Gün ", "Day ") + d, t, sub, ic); else { _offer = _choose = true; var (a, b) = Config.PerksOf(abs, _p.FailsOn(abs)); _h.Choose(L.T("Gün ", "Day ") + d, t, _sim.Foe, a, b, Picked); _h.League(_p.League); if (_p.Specials > 0) _h.Blades(_p, PickBlade); if (abs > 3 && abs % 2 == 0 && (_p.Owns("noads") || _p.CanAd(Today) && _p.AdRested)) { _h.BothButton(); _p.AdShown[(int)AdPlace.Both]++; } } Save();
         }
         private bool _choose; public bool Choosing => _choose;
         public void Picked(Perk k) { if (!_choose) return; _sim.Perk = k; _choose = _offer = false; _h.HidePanel(); _h.PerkIcon(Cards.Of(k).icon); _s.Chord(2, 4, 7); Haptics.Tap(2); var (t, sub, ic) = Mission(_sim.Mission, _sim.Day); if (_sim.Day <= Config.CookDay + 2) _h.Intro(L.T("Gün ", "Day ") + Config.Locate(_sim.Day).day, t, sub, ic == "face_rival" ? "face_" + Cards.Model[(int)_sim.Foe] : ic); }
@@ -72,10 +72,89 @@ namespace DevMutfak.Game
         }
         private static string Lines(bool up) { int i = UnityEngine.Random.Range(0, 3); return up ? i == 0 ? L.T("Hah! Öndeyim!", "Ha! I'm ahead!") : i == 1 ? L.T("Yavaşsın!", "Too slow!") : L.T("Hepsi bana!", "All mine!") : i == 0 ? L.T("Olamaz!", "No way!") : i == 1 ? L.T("Dur bakalım!", "Hold on!") : L.T("Eyvah!", "Oh no!"); }
 
+        // ---------- özel gün: kendi sahnesi, tek hareket, kaybetmek yok ----------
+        private Arena _ar; private SpecialSim _sp; private bool _again; private float _spIn, _spEnd; private int _spDid, _spN; private Vector2 _from, _last; private bool _downNow; private int _finger = -9;
+        public SpecialSim Special => _sp; public Arena Arena => _ar; private bool Playing => _sp != null && !_sp.Over; private string HandKey => "sp-" + (int)_sp.Kind;
+        private void PickBlade(Blade b) { _p.Blade = b; _sim.Blade = b; Save(); _h.Blades(_p, PickBlade); _s.Hone(1); Haptics.Tap(1); }
+        public void StartSpecial(int n, bool again)
+        {
+            _isl.Close(); _again = again; _night = true; _phase = 0; _paused = _offer = false; _spN = n; _sp = new SpecialSim(n, _p.Band, (ulong)DateTime.UtcNow.Ticks); int foe = SpecialSim.TierOf(n) % 4; _ar.Open(_sp, foe); _h.OpenSpecial(_sp, "face_" + _ar.Foe); _h.Intro(L.T("Özel gün", "Special day"), Hud.SpecialName(_sp.Kind), Hud.SpecialText(_sp.Kind), _sp.Kind == Core.Special.Boss ? "face_" + _ar.Foe : Hud.SpecialIcon(_sp.Kind)); _spIn = 2.1f; _spEnd = 0; _spDid = 0; _downNow = false; _finger = -9; _s.Chord(0, 2, 4, 7); Haptics.Tap(2); Save();
+        }
+        private void SpecialFrame(float dt)
+        {
+            if (_spIn > 0) _spIn -= dt; else if (!_sp.Over) { SpecialTouch(); _sp.Step(dt); }
+            SpecialEvents(); _ar.Tick(dt); if (!_sp.Over) SpecialHand(); else if (_spEnd > 0 && (_spEnd -= dt) <= 0) FinishSpecial(); _h.TickSpecial(dt, _sp);
+        }
+        private void FinishSpecial()
+        {
+            int c = _p.FinishSpecial(_sp, _again, out var blade); if (blade != null) _s.Chord(0, 2, 4, 5, 7); bool can = !_again && _p.SpecialAgain(Today); if (can) _p.AdShown[(int)AdPlace.Special]++; Save(); _s.Coin();
+            _h.SpecialResult(_sp, c, blade, can, () => StartDay(_p.NextDay ?? _p.TopDay), () => Reward(AdPlace.Special, L.T("Özel güne bir daha gir", "Play the special day again"), () => { _p.SpecialAdDay = Today; _h.HidePanel(); StartSpecial(_spN, true); }));
+        }
+        private void SpecialHand()
+        {
+            var u = _h.Unit; bool learned = _spDid >= 3 || _p.Taught.Contains(HandKey) && _spDid > 0; var c = _ar.Center; float r = _ar.RadiusPx;
+            if (_sp.Kind == Core.Special.Giant && !_sp.Core && _spIn <= 0) _h.GuideAt(c, (float)_sp.WeakAngle, r * 1.15f); else _h.GuideAt(c, 0, 0); if (learned || _downNow || _spIn > 1.2f) { if (_h.HandShown) _h.Hand(null); return; }
+            switch (_sp.Kind)
+            {
+                case Core.Special.Giant: { var d = new Vector2(Mathf.Cos((float)_sp.WeakAngle), Mathf.Sin((float)_sp.WeakAngle)) * r * 1.2f; _h.Hand(new[] { c - d, c + d }); break; }
+                case Core.Special.FewCuts: _h.Hand(new[] { c + new Vector2(-r * 1.3f, r * .5f), c + new Vector2(r * 1.3f, -r * .3f) }); break;
+                case Core.Special.Throw: { Catcher b = null; foreach (var x in _sp.Catchers) if (!x.Rival && (b == null || x.Id < b.Id)) b = x; if (b != null) _h.Hand(new[] { _ar.HandPx, _ar.CatcherPx(b, 0) }); break; }
+                case Core.Special.Dance: { float near = 9; foreach (var b in _sp.Beats) if (!b.Done) near = Mathf.Min(near, Mathf.Abs((float)(b.At - _sp.Clock))); var p = c + new Vector2(0, -20 * u); if (near < .16f) _h.Hand(new[] { p, p }); else _h.Hand(new[] { p + new Vector2(26 * u, -30 * u), p + new Vector2(26 * u, -30 * u) }); break; }
+                default: { Shot b = null; foreach (var x in _sp.Shots) if (!x.Bomb && !x.Back && x.T > .3) { b = x; break; } if (b == null) _h.Hand(null); else { var p = _ar.ShotPx(b); _h.Hand(new[] { p + new Vector2(-70 * u, -30 * u), p + new Vector2(70 * u, 30 * u) }); } break; }
+            }
+        }
+        private void SpecialTouch()
+        {
+            if (Input.touchCount > 0) { for (int i = 0; i < Input.touchCount; i++) { var t = Input.GetTouch(i); if (t.phase == TouchPhase.Began) SpDown(t.fingerId, t.position); else if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary) SpMove(t.fingerId, t.position); else { SpMove(t.fingerId, t.position); SpUp(t.fingerId, t.position); } } return; }
+            if (Input.GetMouseButtonDown(0)) SpDown(-1, Input.mousePosition); else if (Input.GetMouseButton(0)) SpMove(-1, Input.mousePosition); if (Input.GetMouseButtonUp(0)) SpUp(-1, Input.mousePosition);
+        }
+        private void SpDown(int id, Vector2 at) { var es = EventSystem.current; if (es && (id < 0 ? es.IsPointerOverGameObject() : es.IsPointerOverGameObject(id))) return; if (_sp.Kind == Core.Special.Dance) { _downNow = true; _sp.Tap(); _finger = id; return; } if (_downNow && id != _finger) return; _finger = id; _downNow = true; _from = _last = at; if (_sp.Kind == Core.Special.Boss) Slice(at, at); }
+        private void SpMove(int id, Vector2 at)
+        {
+            if (!_downNow || id != _finger) return; float u = _h.Unit; var d = at - _last; if (d.magnitude < 3 * u) return; var c = _ar.Center;
+            if (_sp.Kind != Core.Special.Dance && _sp.Kind != Core.Special.Throw) _h.Trail(_last, at);
+            switch (_sp.Kind)
+            {
+                case Core.Special.Giant: { var a = _last - _from; if (a.magnitude > 8 * u && Vector2.Dot(a, d) < 0) _from = _last; var v = at - _from; if (v.magnitude > 74 * u && ((at + _from) * .5f - c).magnitude < _ar.RadiusPx * 1.5f) { float an = Mathf.Atan2(v.y, v.x); if (_sp.Swipe(an)) _h.Slash((at + _from) * .5f, an, _ar.RadiusPx * 3, 1, 0, false); _from = at; } break; }
+                case Core.Special.Throw: _ar.Aim(Target(at)); break; case Core.Special.Boss: Slice(_last, at); break;
+            }
+            _last = at;
+        }
+        private void SpUp(int id, Vector2 at)
+        {
+            if (!_downNow || id != _finger) return; _downNow = false; _finger = -9; if (_sp.Kind == Core.Special.Throw) { _ar.Aim(null); var (x, z) = Target(at); if (_sp.Throw(x, z)) { _spDid++; _s.Whoosh(); Haptics.Tap(1); } }
+            if (_sp.Kind == Core.Special.FewCuts) { var v = at - _from; if (v.magnitude > 60 * _h.Unit && _ar.SliceAt(_from, at)) { _h.Slash((at + _from) * .5f, Mathf.Atan2(v.y, v.x), _ar.RadiusPx * 3.2f, 1, 0, false); _spDid++; } }
+        }
+        /// <summary>Fırlatma yardımı: dokunulan ya da kaydırılan yöndeki misafiri, varacağı yerde hedefler.</summary>
+        private (double x, double z) Target(Vector2 at)
+        {
+            var s = _from; float len = (at - s).magnitude; bool tap = len < 26 * _h.Unit; if ((s - _ar.HandPx).magnitude > 130 * _h.Unit && !tap) s = _ar.HandPx; var dir = at - s; Catcher best = null; float bs = 1; bool kid = _p.Band == AgeBand.Under13;
+            foreach (var c in _sp.Catchers) { var p = _ar.CatcherPx(c, SpecialSim.Flight); float score; if (tap) score = (_ar.CatcherPx(c, 0) - at).magnitude / ((kid ? 85 : 62) * _h.Unit); else { var q = p - s; float an = Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(q.y, q.x) * Mathf.Rad2Deg, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg)); score = an / (kid ? 17 : 11) + (p - at).magnitude / (900 * _h.Unit); } if (score < bs) { bs = score; best = c; } }
+            if (best != null) return (_sp.XAt(best, SpecialSim.Flight), best.Z); return _ar.Ground(tap ? at : s + dir * (len < 160 * _h.Unit ? 1.8f : 1));
+        }
+        private void Slice(Vector2 a, Vector2 b)
+        {
+            foreach (var s in _sp.Shots.ToArray()) { if (s.Back || s.T < .22) continue; var p = _ar.ShotPx(s); var v = b - a; float l = v.sqrMagnitude, t = l < 1 ? 0 : Mathf.Clamp01(Vector2.Dot(p - a, v) / l), r = (s.Bomb ? 30 : 40 + 26 * (float)s.T) * _h.Unit; if ((a + v * t - p).magnitude < r && _sp.Strike(s)) { _spDid++; _h.Slash(p, Mathf.Atan2(v.y, v.x), 170 * _h.Unit, 1, 0, false); } }
+        }
+        private void SpTag(string s, int size = 34) { var c = _ar.Center; _h.Float(new Vector2(c.x, c.y + _ar.RadiusPx * 1.1f), s, Hud.Gold, size); }
+        private void SpecialEvents()
+        {
+            var ev = _sp.Events; if (ev.Count == 0) return; _ar.Events(); foreach (var e in ev) switch (e.Type)
+            {
+                case SEv.Hit: _s.Cut(0); Haptics.Tap(1); _spDid++; break; case SEv.Weak: _s.Cut(3); _s.Note(3 + e.A); Haptics.Tap(2); _spDid++; SpTag("x3", 40); break; case SEv.Layer: _s.Burst(); _s.Chord(2, 4, 5, 7); Haptics.Tap(3); SpTag(e.A >= SpecialSim.Layers ? L.T("Hazine! Vur!", "Treasure! Hit it!") : e.A + "/" + SpecialSim.Layers, 44); break; case SEv.Treasure: _s.Coin(); _s.Note(_sp.Bonus % 8); Haptics.Tap(1); break;
+                case SEv.Caught: _s.Coin(); _s.Chord(3, 5, 7); Haptics.Tap(2); SpTag(_sp.Combo > 1 ? L.T($"Tam isabet x{_sp.Combo}", $"Bullseye x{_sp.Combo}") : L.T("Yakaladı!", "Caught!"), 34); break; case SEv.RivalHit: _s.Burst(); Haptics.Tap(3); SpTag(L.T("Rakibi vurdun!", "Hit the rival!"), 38); break; case SEv.Splat: _s.Thud(); break;
+                case SEv.CutMade: _s.Cut(e.A); Haptics.Tap(2); SpTag(e.A + "/" + _sp.Need, 46); break; case SEv.RoundWon: _s.Chord(0, 2, 4, 7); Haptics.Tap(3); break; case SEv.RoundLost: _s.Miss(); SpTag(L.T("Herkese yetmedi!", "Not enough slices!"), 34); break; case SEv.NewRound: if (e.A > 0) _s.Whoosh(); break;
+                case SEv.Beat: _s.Pot(e.A == 0 ? .1f : .55f); break; case SEv.Perfect: case SEv.Good: _s.Note(new[] { 0, 2, 4, 5, 7, 5, 4, 2 }[e.B % 8]); Haptics.Tap(e.Type == SEv.Perfect ? 2 : 1); _spDid++; if (e.Type == SEv.Perfect) SpTag(e.B > 2 ? L.T($"Mükemmel x{e.B}", $"Perfect x{e.B}") : L.T("Mükemmel!", "Perfect!"), 34); break; case SEv.Miss: _s.Dull(); break;
+                case SEv.Launch: _s.Whoosh(); break; case SEv.Returned: _s.Cut(Mathf.Min(7, e.B)); Haptics.Tap(2); break; case SEv.BossHit: _s.Thud(); _s.Pop(); if (e.B > 1) SpTag(L.T("Süper vuruş!", "Super hit!"), 40); break; case SEv.Hurt: _s.Miss(); Haptics.Tap(3); break; case SEv.Boom: _s.Burst(); SpTag(L.T("Bombaya dokunma!", "Don't touch bombs!"), 32); break;
+                case SEv.End: _p.Taught.Add(HandKey); _h.Hand(null); _spEnd = 2.2f; if (e.A > 0) { _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); } else _s.Dull(); break;
+            }
+            ev.Clear();
+        }
+
         // ---------- akşam ----------
         private void ShowEvening()
         {
-            int next = _res.Won ? _p.NextDay ?? _res.Day : _res.Day; var (t, _, _) = Mission(Config.MissionOf(next), next); var (nd, nf) = Config.Locate(next); _h.Evening(_p, _res, _isl.Shown, nf > _p.Floor ? L.T("Yeni ada!", "New island!") : L.T("Gün ", "Day ") + nd, t, "face_" + Cards.Model[(int)Config.FoeOf(next)], DealText());
+            int next = _res.Won ? _p.NextDay ?? _res.Day : _res.Day; var (t, _, _) = Mission(Config.MissionOf(next), next); var (nd, nf) = Config.Locate(next); if (_res.Won && _p.SpecialDue) { var k = SpecialSim.KindOf(_p.Specials); _h.Evening(_p, _res, _isl.Shown, L.T("Özel gün!", "Special day!"), Hud.SpecialName(k), Hud.SpecialIcon(k), DealText(), true); } else _h.Evening(_p, _res, _isl.Shown, nf > _p.Floor ? L.T("Yeni ada!", "New island!") : L.T("Gün ", "Day ") + nd, t, "face_" + Cards.Model[(int)Config.FoeOf(next)], DealText());
             int f = _p.Floor; if (_fresh >= 0) _h.Styles("", _p.Style(f, _fresh), _isl.Swatch(_fresh), k => { _p.SetStyle(f, _fresh, k); _isl.Paint(_fresh, k); Save(); _s.Note(3 + k); Haptics.Tap(1); ShowEvening(); });
         }
         /// <summary>Kazanma/kaybetme anı → sahil → yeni parçalar tek tek kurulur, dostlar gelir.</summary>
@@ -104,13 +183,14 @@ namespace DevMutfak.Game
         private void Guide(float dt)
         {
             _idle = _touch.Count > 0 ? 0 : _idle + dt; var s = _sim; int ready = 0; Vector2 g0 = default, g1 = default; if (s.Day >= Config.ServeDay) foreach (var c in s.Customers) if (s.CanFill(c)) { var p = _k.GuestOnScreen(c); if (ready == 0) g0 = g1 = p; if (p.x < g0.x) g0 = p; if (p.x > g1.x) g1 = p; ready++; }
-            bool Can(string k) => k == "stone" ? s.StoneOn && s.StoneIn <= 0 : k == "serve" ? ready > 0 : k == "stir" ? s.Day >= Config.CookDay && s.CookBatch > 1 && !s.Stirring : s.FoodOn && s.Landed && s.Twist != Twist.Bomb; string w = null; foreach (var k in Order) if (Can(k) && !_p.Taught.Contains(k)) { w = k; break; } bool fresh = w != null; if (w == null && _idle > (s.Day > 4 ? 9 : 4)) foreach (var k in Order) if (Can(k)) { w = k; break; }
+            int miss = -1; if (s.Day >= Config.PickDay && !_p.Taught.Contains("pick") && s.FoodOn && s.Landed) foreach (var c in s.Customers) if (c.AtCounter && c.Want != s.JuiceKind && c.Want != s.NextFood && !s.CanFill(c)) { miss = c.Want; break; }
+            bool Can(string k) => k == "pick" ? miss >= 0 && _h.PickPx(miss) != null : k == "stone" ? s.StoneOn && s.StoneIn <= 0 : k == "serve" ? ready > 0 : k == "stir" ? s.Day >= Config.CookDay && s.CookBatch > 1 && !s.Stirring : s.FoodOn && s.Landed && s.Twist != Twist.Bomb; string w = null; foreach (var k in Order) if (Can(k) && !_p.Taught.Contains(k)) { w = k; break; } bool fresh = w != null; if (w == null && _idle > (s.Day > 4 ? 9 : 4)) foreach (var k in Order) if (Can(k)) { w = k; break; }
             if (w != _want) { _want = w; _wantT = 0; } _wantT += dt; if (w == null || _touch.Count > 0 || (fresh && _wantT < .7f) || s.Over) { if (_h.HandShown) _h.Hand(null); return; }
-            float u = _h.Unit; if (w == "stir") { var c = _k.PotOnScreen(); var a = new Vector2[17]; for (int i = 0; i < 17; i++) { float q = i / 16f * Mathf.PI * 2; a[i] = new Vector2(c.x + Mathf.Cos(q) * c.z * .55f, c.y + Mathf.Sin(q) * c.z * .4f); } _h.Hand(a); }
+            if (w == "pick") { var q = _h.PickPx(miss).Value; _h.Hand(new[] { q + new Vector2(20, -20) * _h.Unit, q }); return; } float u = _h.Unit; if (w == "stir") { var c = _k.PotOnScreen(); var a = new Vector2[17]; for (int i = 0; i < 17; i++) { float q = i / 16f * Mathf.PI * 2; a[i] = new Vector2(c.x + Mathf.Cos(q) * c.z * .55f, c.y + Mathf.Sin(q) * c.z * .4f); } _h.Hand(a); }
             else if (w == "serve") _h.Hand(new[] { new Vector2(g1.x + 60 * u, g1.y), new Vector2(g0.x - 40 * u, g0.y) }); else { var c = _k.FruitOnScreen(); float an = w == "cut" && s.GuideAngle != null ? -(float)s.GuideAngle.Value : .5f; var d = new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * c.z * 1.4f; var m = new Vector2(c.x, c.y - (w == "stone" ? c.z * .35f : 0)); _h.Hand(new[] { m - d, m + d }); }
         }
         private int _fresh = -1;
-        private static readonly string[] Order = { "stone", "serve", "stir", "cut" };
+        private static readonly string[] Order = { "stone", "serve", "pick", "stir", "cut" };
 
         /// <summary>Gücü biten 13+ oyuncu günde bir kez reklamla güç alır.</summary>
         private bool ToolAd => _p.Band != AgeBand.Under13 && !_p.Taught.Contains("toolad-" + Today) && (_p.Owns("noads") || _p.CanAd(Today));
@@ -123,7 +203,7 @@ namespace DevMutfak.Game
         private void Update()
         {
             float raw = Mathf.Min(.05f, Time.unscaledDeltaTime); if (_h.AdOpen) { _h.TickAd(raw); return; } if (_h.PopOpen) return; if (Screen.width != _w || Screen.height != _hgt) { _w = Screen.width; _hgt = Screen.height; _stage.Fit(); }
-            if (Input.GetKeyDown(KeyCode.Escape)) _h.OnPause(); _s.Flow(_flow / 6, _paused || _night || _offer, raw); if (_paused) return; _h.ToolAd = ToolAd; float dt = raw; if (_k.Slow > 0) { _k.Slow -= raw; dt *= .3f; } _comboT -= dt; _potT -= dt;
+            if (Input.GetKeyDown(KeyCode.Escape)) _h.OnPause(); _s.Flow(_flow / 6, _paused || _night || _offer, raw); if (_paused) return; if (_sp != null && _night && _phase == 0) { SpecialFrame(raw); return; } _h.ToolAd = ToolAd; float dt = raw; if (_k.Slow > 0) { _k.Slow -= raw; dt *= .3f; } _comboT -= dt; _potT -= dt;
             if (_choose) { _k.Tick(dt, raw); _h.Tick(raw, _sim, _p, _k); return; }
             if (_offer) { _h.Tick(raw, _sim, _p, _k); return; }
             if (!_night) { Pointers(); _sim.Step(dt); if (_sim.OfferExtra) Offer(); Drain(); if (_sim.Over) End(); else Guide(raw); if ((_flowT -= dt) < 0) _flow = Mathf.Max(0, _flow - dt * .8f); } else Night(raw);
@@ -154,7 +234,7 @@ namespace DevMutfak.Game
                     case Ev.ShellHit: _s.Hone(1); Haptics.Tap(2); break; case Ev.ShellOpen: _s.Burst(); Haptics.Tap(3); FruitTag(L.T("Kırıldı!", "Cracked!"), 36); break;
                     case Ev.Boom: _s.Thud(); _s.Miss(); Haptics.Tap(3); _combo = 0; FruitTag(e.A > 0 ? L.T($"Bum! -{e.A} bardak", $"Boom! -{e.A} cups") : L.T("Bum!", "Boom!"), 44); _h.Taunt(L.T("Ha ha ha!", "Ha ha ha!")); break; case Ev.BombGone: _s.Chord(3, 5); FruitTag(L.T("Akıllıca! +", "Smart! +") + e.A, 32); break;
                     case Ev.PinataHit: _s.Pop(); _s.Coin(); Haptics.Tap(1); break; case Ev.PinataBurst: _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); FruitTag("+" + e.A + "!", 52); break;
-                    case Ev.Surge: _h.Mad(_p.Tools[0] > 0 && _p.TopDay >= Config.RageDay || _p.Tools[1] > 0 && _p.TopDay >= Config.BellDay ? L.T("Rakip coştu! Güç kullan!", "He's on fire! Use a power!") : L.T("Rakip coştu! Hızlan!", "He's on fire! Hurry!")); _s.Dull(); _s.Thud(); Haptics.Tap(2); break; case Ev.Spell: _h.Taunt(L.T("Abra kadabra!", "Abracadabra!")); _h.Say(L.T("Büyü! Meyve zırhlandı", "A spell! Armored fruit")); _s.Chord(6, 3, 1); Haptics.Tap(2); break; case Ev.BombSent: _h.Taunt(L.T("Al bakalım!", "Catch this!")); _s.Whoosh(); Haptics.Tap(1); break; case Ev.Shock: _h.Taunt(L.T("Neee?!", "Whaaat?!")); _s.Chord(2, 4, 7); break;
+                    case Ev.Surge: _h.Mad(_p.Tools[0] > 0 && _p.TopDay >= Config.RageDay || _p.Tools[1] > 0 && _p.TopDay >= Config.BellDay ? L.T("Rakip coştu! Güç kullan!", "He's on fire! Use a power!") : L.T("Rakip coştu! Hızlan!", "He's on fire! Hurry!")); _s.Dull(); _s.Thud(); Haptics.Tap(2); break; case Ev.Spell: _h.Taunt(L.T("Abra kadabra!", "Abracadabra!")); _h.Say(L.T("Büyü! Meyve zırhlandı", "A spell! Armored fruit")); _s.Chord(6, 3, 1); Haptics.Tap(2); break; case Ev.BombSent: _h.Taunt(L.T("Al bakalım!", "Catch this!")); _s.Whoosh(); Haptics.Tap(1); break; case Ev.MixCame: _s.Chord(2, 5); Once("mix", L.T("Karışık istiyor! Meyveyi sen seç", "Wants a mix! You pick the fruit")); break; case Ev.MixDone: { _s.Chord(2, 4, 5, 7); Haptics.Tap(3); var g = _k.Stage.Cam.WorldToScreenPoint(_k.LastServed + Vector3.up * 3); _h.Float(new Vector2(g.x, g.y), L.T("Tarif tamam! +", "Recipe done! +") + e.B, Hud.Gold, 32); break; } case Ev.BoomerangCut: _s.Whoosh(); _s.Cut(4); Haptics.Tap(1); break; case Ev.ChainCut: { var g = _k.FruitOnScreen(); _h.Slash(new Vector2(g.x, g.y), UnityEngine.Random.Range(0f, 3.1f), g.z * 2.4f, 1, 0, false); _s.Hone(2); break; } case Ev.Shock: _h.Taunt(L.T("Neee?!", "Whaaat?!")); _s.Chord(2, 4, 7); break;
                     case Ev.Final: _h.Say(_sim.Perk == Perk.Final ? L.T("Son 20 saniye!", "Last 20 seconds!") : L.T("Son 10 saniye!", "Last 10 seconds!"), 1.4f); _s.Chord(0, 4, 7); Haptics.Tap(2); break;
                     case Ev.Swept: _s.Whoosh(); Haptics.Tap(1); Learn("serve"); break;
                     case Ev.Chain: { var w = _k.Stage.Cam.WorldToScreenPoint(_k.LastServed + Vector3.up * 2.6f); _h.Float(new Vector2(w.x, w.y), "x" + e.A + "  +" + e.B, Hud.Gold, e.A == 3 ? 46 : 32); if (e.A == 3) { _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); } else _s.Chord(3, 5); break; }

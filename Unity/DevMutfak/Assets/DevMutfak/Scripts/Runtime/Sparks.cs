@@ -12,7 +12,7 @@ namespace DevMutfak.Game
         {
             _cam = cam; _p = new P[max]; _v = new Vector3[max * 4]; _c = new Color[max * 4]; var uv = new Vector2[max * 4]; var t = new int[max * 6];
             for (int i = 0; i < max; i++) { uv[i * 4 + 1] = new Vector2(0, 1); uv[i * 4 + 2] = new Vector2(1, 1); uv[i * 4 + 3] = new Vector2(1, 0); int k = i * 6, b = i * 4; t[k] = b; t[k + 1] = b + 1; t[k + 2] = b + 2; t[k + 3] = b; t[k + 4] = b + 2; t[k + 5] = b + 3; }
-            _m = new Mesh { name = "parcacik", vertices = _v, colors = _c, uv = uv, triangles = t, bounds = new Bounds(Vector3.zero, Vector3.one * 60) }; _m.MarkDynamic(); var g = new GameObject("Parcaciklar").transform; g.SetParent(root, false); Art.Put(g, _m, Art.NewGlow(Art.Dot, Color.white), false).sharedMaterial.renderQueue = 3100;
+            _m = new Mesh { name = "parcacik", vertices = _v, colors = _c, uv = uv, triangles = t, bounds = new Bounds(Vector3.zero, Vector3.one * 600) }; _m.MarkDynamic(); var g = new GameObject("Parcaciklar").transform; g.SetParent(root, false); Art.Put(g, _m, Art.NewGlow(Art.Dot, Color.white), false).sharedMaterial.renderQueue = 3100;
         }
         private void Add(Vector3 x, Vector3 v, float life, float size, float grow, float g, Color c) { _p[_i] = new P { X = x, V = v, Life = life, Size = size, Grow = grow, G = g, C = c }; _i = (_i + 1) % _p.Length; }
         public void Splash(Vector3 at, int n, float power, Color a, Color b) { for (int i = 0; i < n; i++) { float w = Random.value * 6.283f, r = Random.Range(.4f, power); Add(at, new Vector3(Mathf.Cos(w) * r, Random.Range(1.5f, power + 1.5f), Mathf.Sin(w) * r - .8f), Random.Range(.4f, .8f), Random.Range(.14f, .34f), 0, 15, i % 3 == 2 ? Color.white : i % 2 == 0 ? a : b); } }

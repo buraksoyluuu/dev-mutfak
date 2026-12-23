@@ -11,7 +11,7 @@ namespace DevMutfak.Core
     /// <summary>Gün başında seçilen güç: iki karttan biri.</summary>
     public enum Perk { None, Big, Gold, Calm, Sharp, Final, Giant }
     /// <summary>Reklamın akıştaki yeri. Double: akşam 2 kat, Both: iki gücü birden al, Extra: +15 sn, Coins: eksik jeton, Between: geçiş (yalnız 13+).</summary>
-    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool }
+    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special }
     /// <summary>Satılanlar. Starter, NoAds, Skin kalıcıdır ve herkese; Bag ve Piggy yalnız 13+.</summary>
     public enum Item { Starter, NoAds, Skin, Costume, Bag, Piggy }
     public enum Twist { None, Armor, Bomb, Pinata }
@@ -132,6 +132,10 @@ namespace DevMutfak.Core
         public const double Star3Lead = 1.2; public const int LeagueSize = 6; // lig: biz, dört rakip, ahtapot
         // reklam: günlük tavan, geçiş reklamı kuralları (Burak onayladı, 21 Aralık)
         public const int BetweenFrom = 5, BetweenEvery = 3; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferGap = 2, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
+        // Tarif: misafir üç bardaklık karışım ister, meyveyi oyuncu seçer
+        public const int MixDay = 5, PickDay = 4, MixCups = 3, MixPay = 4; public const double MixEvery = 13, MixPatience = 1.7;
+        // bıçaklar
+        public const double BoomerangBack = .28, MagnetMul = 1.12;
         public const int PerkDay = 2; public const double PerkBig = 1.4, PerkFinal = 20, PerkGiantAt = .4;
         public static (Perk, Perk) PerksOf(int abs, int salt) { int k = abs * 2 + salt, a = k % 6, b = (k + 1 + abs / 3 % 2 * 2) % 6; return ((Perk)(a + 1), (Perk)(b + 1)); }
         /// <summary>Rakibin günlük formu: kimi gün zayıf, kimi gün çok iyi; fark ustalıkla açılır.</summary>

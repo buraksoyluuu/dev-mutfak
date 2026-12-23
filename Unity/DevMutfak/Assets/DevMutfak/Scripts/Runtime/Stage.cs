@@ -117,7 +117,7 @@ namespace DevMutfak.Game
             foreach (var s in new[] { new Vector2(-2.9f, -.4f), new Vector2(3.2f, .35f), new Vector2(-3.6f, 1.6f), new Vector2(-2.7f, -4.6f) }) m.Ball(Art.Hex("#f5e0d0"), .4f, s.x, .02f, s.y, .15f, .08f, .12f, seg: 10);
             Art.Model("kumsal", t, m, mat: Art.LitTwoSided); Palm(t, -4.2f, -5.4f, 4.3f, 1.05f, 0); Palm(t, 4.3f, -3.4f, 3.6f, .92f, 2.6f); Palm(t, -5.3f, -3.4f, 3.2f, .8f, .4f);
         }
-        private void Palm(Transform t, float x, float z, float h, float s, float ry)
+        public void Palm(Transform t, float x, float z, float h, float s, float ry)
         {
             var g = Art.Node("palmiye", t, x, 0, z); g.localScale = Vector3.one * s; g.localRotation = Art.Q(0, ry, 0); Art.Contact(g, 0, .02f, 0, 1.5f); var m = new MeshMaker();
             for (int i = 0; i < 22; i++) { float q = i / 21f, r = .23f - .1f * q; m.Rod(Art.Hex(i % 2 == 0 ? "#8c6642" : "#a47c53"), .06f, q * q * .95f, h * q, 0, r * 1.12f, r * .9f, h / 21f * 1.15f, Art.Rot(0, 0, -.42f * q), 10); } Art.Model("govde", g, m);
@@ -174,9 +174,11 @@ namespace DevMutfak.Game
 
         public void Fit()
         {
-            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 4.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
+            float aspect = Mathf.Max(.3f, Screen.width / (float)Mathf.Max(1, Screen.height)); if (_set != null) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = _set.Value.at; Cam.transform.rotation = Quaternion.LookRotation(_set.Value.to - _set.Value.at, Vector3.up); return; } if (Away) { Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.42f, .212f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(60, 13.5f, 19.5f); Cam.transform.rotation = Quaternion.LookRotation(Art.V(60, -1.5f, 4.9f) - Art.V(60, 13.5f, 19.5f), Vector3.up); return; } Cam.fieldOfView = 2 * Mathf.Atan(Mathf.Max(.375f, .172f / aspect)) * Mathf.Rad2Deg; Cam.transform.position = Art.V(0, 14.5f, 14); Cam.transform.rotation = Quaternion.LookRotation(Art.V(0, .2f, -1.35f) - Art.V(0, 14.5f, 14), Vector3.up);
         }
-        public void Look(bool away) { Away = away; Fit(); }
+        public void Look(bool away) { _set = null; Away = away; Fit(); }
+        /// <summary>Özel gün sahnesi: kendi kamerası, gökyüzü ve ışığı var.</summary>
+        public void LookAt(Vector3 at, Vector3 to, Color sky, Color sun) { _set = (at, to); Away = true; Cam.backgroundColor = sky; _sun.color = sun.linear; Fit(); } private (Vector3 at, Vector3 to)? _set;
         public void Shake(float s, float time) { if (Away) return; Cam.transform.position = Art.V(Mathf.Sin(time * 71) * s, 14.5f + Mathf.Sin(time * 93) * s, 14); }
 
         public void Tick(float dt, float time)

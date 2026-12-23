@@ -44,7 +44,7 @@ namespace DevMutfak.Balance
                             double n = d.Customers.Count(c => c.Want == d.Foods[j]) - d.Glasses.Count(g => g.Food == j) - d.Pot[j] / 40 + r.Next() * .2;
                             if (n > bs) { bs = n; best = d.Foods[j]; }
                         }
-                        d.CallFood(best);
+                        var mx = d.Customers.FirstOrDefault(c => c.Mix); if (mx != null && !d.Glasses.Any(g => d.Foods[g.Food] == mx.Want)) best = mx.Want; d.CallFood(best);
                     }
                 }
                 if (d.Thief > .45 && !thiefSeen) { thiefSeen = true; if (r.Next() < b.Tap) d.HitThief(); } if (d.Thief <= 0) thiefSeen = false;
