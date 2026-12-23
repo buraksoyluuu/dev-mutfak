@@ -50,7 +50,7 @@ namespace DevMutfak.Core
         /// <summary>Sahneden sahneye taşınan: kesimde kazandaki su, sonra bardaklar.</summary>
         public int Cups => (int)((Pot[0] + Pot[1] + Pot[2] + .01) / Config.PerGlass) + Glasses.Count; public double PotCap => Staged ? 900 : Config.PotCapacity;
         /// <summary>Rakibin o sahnedeki hızı: her gün bir sahnede çok iyidir, öne geçer; ötekilerde yavaşlar.</summary>
-        private double FoeRate => Day < 2 || Now.Kind == SceneKind.Final ? 1 : SceneAt == _foeBest ? 1.75 : .72; private int _foeBest; private double _juice, _spare, _idleRate; private int _beatPour; private bool Var(Variant v) => Staged && Now.Var == v;
+        private double FoeRate => Day < 3 || Now.Kind == SceneKind.Final ? 1 : SceneAt == _foeBest ? 1.5 : _foeRest; private int _foeBest; private double _foeRest; private double _juice, _spare, _idleRate; private int _beatPour; private bool Var(Variant v) => Staged && Now.Var == v;
 
         private void Point(int n) { Result.Score += n * (FinalRush ? 2 : 1); }
         /// <summary>Kesilen su: her bardaklık bir puan.</summary>
