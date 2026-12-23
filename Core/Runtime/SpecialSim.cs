@@ -29,8 +29,10 @@ namespace DevMutfak.Core
         // Fırlat
         public readonly List<Catcher> Catchers = new List<Catcher>(); public readonly List<Throwing> InAir = new List<Throwing>(); public int Glasses { get; private set; } public const double Flight = .55, Near = 1.6, Far = -4.6; public int NextGlass { get; private set; } private double _load;
         // Tek Kesik
-        public static readonly (int need, int cuts)[][] Rounds = { new[] { (2, 1), (4, 2), (6, 3), (7, 3), (9, 4) }, new[] { (3, 2), (4, 2), (7, 3), (8, 4), (9, 4) } };
-        public readonly List<Body> Pieces = new List<Body>(); public int Round { get; private set; } public int CutsLeft { get; private set; } public int Need => Rounds[Math.Min(Tier, 1)][Math.Min(Round, 4)].need; public int Hearts { get; private set; } public double Pause { get; private set; } public bool RoundWon { get; private set; } private bool _reset;
+        public static readonly (int need, int cuts)[][] Rounds = { new[] { (2, 1), (4, 2), (6, 3), (7, 3), (9, 4) }, new[] { (3, 2), (4, 2), (7, 3), (8, 4), (9, 4) }, new[] { (4, 2), (3, 2), (5, 3), (7, 3), (10, 4) }, new[] { (3, 2), (6, 3), (4, 2), (8, 4), (7, 3) }, new[] { (2, 1), (5, 3), (7, 3), (6, 3), (11, 4) } };
+        /// <summary>İlk iki kademe özel günlerin, ötekiler günün oyununun bulmacaları.</summary>
+        public (int need, int cuts)[] Puzzle => Rounds[Tier < 2 ? Tier : 2 + (Tier - 2) % 3];
+        public readonly List<Body> Pieces = new List<Body>(); public int Round { get; private set; } public int CutsLeft { get; private set; } public int Need => Puzzle[Math.Min(Round, 4)].need; public int Hearts { get; private set; } public double Pause { get; private set; } public bool RoundWon { get; private set; } private bool _reset;
         // Kazan Dansı
         public readonly List<Beat> Beats = new List<Beat>(); public int Combo { get; private set; } public double Interval { get; } public const double Approach = 1.1; private int _tick;
         // Boss
@@ -103,7 +105,7 @@ namespace DevMutfak.Core
 
         // ---------- Tek Kesik: az kesikle herkese dilim ----------
         private void StartRound() { Pieces.Clear(); Slicer.Split(Slicer.Fruit(), new Vec3(0, 0, 1), .35, out var disc, out _); Pieces.Add(disc); // ön yüzü açık: etli yuvarlak
-            CutsLeft = Rounds[Math.Min(Tier, 1)][Round].cuts; _reset = false; RoundWon = false; Emit(SEv.NewRound, Round, Need); }
+            CutsLeft = Puzzle[Round].cuts; _reset = false; RoundWon = false; Emit(SEv.NewRound, Round, Need); }
         /// <summary>Gerçek kesim. Hiçbir parçayı bölmeyen kaydırma hak yemez.</summary>
         public bool Slice(Vec3 n, double d)
         {

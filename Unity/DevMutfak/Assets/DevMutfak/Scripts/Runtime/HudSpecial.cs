@@ -61,7 +61,7 @@ namespace DevMutfak.Game
         }
         /// <summary>Ekranda kesilecek yönü gösteren kesikli çizgi.</summary>
         public void GuideAt(Vector2 at, float angle, float half) { Show(_guide, half > 0); if (half <= 0) return; _guide.anchoredPosition = Local(at); _guide.localRotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg); float w = half * 2 / Unit / 12, r = Time.unscaledTime * 2 % 1; for (int i = 0; i < 12; i++) { _dash[i].rectTransform.anchoredPosition = new Vector2((i - 5.5f) * w, 0); _dash[i].rectTransform.sizeDelta = new Vector2(w * .62f, 8 + 5 * Mathf.Max(0, 1 - Mathf.Abs(i / 12f - r) * 5)); } }
-        public static string PrizeIcon(int z) => z == 0 ? "coin" : z == 1 ? "rage" : "bell"; public static string PrizeName(int z) => z == 0 ? L.T("Jeton yağmuru", "Coin shower") : z == 1 ? L.T("2 çılgın bıçak", "2 frenzy knives") : L.T("2 dev zili", "2 giant bells");
+        public static string PrizeIcon(int z) => z == 0 ? "coin" : z == 1 ? "rage" : z == 2 ? "bell" : "shelf"; public static string PrizeName(int z) => z == 0 ? L.T("Jeton yağmuru", "Coin shower") : z == 1 ? L.T("2 çılgın bıçak", "2 frenzy knives") : z == 3 ? L.T("Devin bir eşyası", "One of the giant's things") : L.T("2 dev zili", "2 giant bells");
         public void CloseSpecial() { if (_sp) UnityEngine.Object.Destroy(_sp.gameObject); _sp = null; Show(_guide, false); }
         public void SpecialResult(SpecialSim s, int coins, Blade? blade, bool again, Action go, Action retry, int gift = -1)
         {

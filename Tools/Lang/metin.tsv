@@ -3,8 +3,8 @@ Double it: +|Verdoppeln: +|Duplica: +|Double : +|Dobrar: +
 Get missing coins: +|Fehlende Münzen: +|Monedas que faltan: +|Pièces manquantes : +|Moedas que faltam: +
 Double earnings|Doppelter Gewinn|Doble ganancia|Gains doublés|Ganho em dobro
 Missing coins|Fehlende Münzen|Monedas que faltan|Pièces manquantes|Moedas que faltam
-Next day is loading|Nächster Tag lädt|Cargando el próximo día|Le jour suivant arrive|Carregando o próximo dia
-Day |Tag |Día |Jour |Dia 
+Next level is loading|Nächstes Level lädt|Cargando el próximo nivel|Niveau suivant en route|Carregando o próximo nível
+Level |Level |Nivel |Niveau |Nível 
 Beat the rival!|Schlag den Rivalen!|¡Gana al rival!|Bats le rival !|Vença o rival!
 Swipe to slice fruit|Wische, um Obst zu schneiden|Desliza para cortar fruta|Glisse pour couper les fruits|Deslize para cortar frutas
 Swoosh!|Wusch!|¡Zas!|Zou !|Zum!
@@ -94,7 +94,7 @@ On|An|Sí|Oui|Sim
 Off|Aus|No|Non|Não
 So close! Catch up!|Knapp! Hol auf!|¡Casi! ¡Alcánzalo!|Presque ! Rattrape-le !|Quase! Alcance-o!
 Rival is # ahead|Rivale führt mit #|El rival lleva # de ventaja|Le rival a # d'avance|O rival está # à frente
-End the day|Tag beenden|Terminar el día|Finir la journée|Encerrar o dia
+End the level|Level beenden|Terminar el nivel|Finir le niveau|Encerrar o nível
 F|I|I|I|I
 Go!|Los!|¡Ya!|Prêt !|Já!
 My beach |Mein Strand |Mi playa |Ma plage |Minha praia 
@@ -205,9 +205,9 @@ Almost!|Fast!|¡Casi!|Presque !|Quase!
 New knife!|Neues Messer!|¡Cuchillo nuevo!|Nouveau couteau !|Faca nova!
 Continue|Weiter|Seguir|Continuer|Continuar
 Play again|Nochmal spielen|Jugar otra vez|Rejouer|Jogar de novo
-Special day!|Sondertag!|¡Día especial!|Jour spécial !|Dia especial!
-Special day|Sondertag|Día especial|Jour spécial|Dia especial
-Play the special day again|Sondertag nochmal spielen|Repetir el día especial|Rejouer le jour spécial|Repetir o dia especial
+Special level!|Sonderlevel!|¡Nivel especial!|Niveau spécial !|Nível especial!
+Special level|Sonderlevel|Nivel especial|Niveau spécial|Nível especial
+Play the special level again|Sonderlevel nochmal spielen|Repetir el nivel especial|Rejouer le niveau spécial|Repetir o nível especial
 Treasure! Hit it!|Schatz! Draufhauen!|¡Tesoro! ¡Dale!|Trésor ! Tape !|Tesouro! Bata!
 Bullseye x#|Volltreffer x#|¡En el blanco! x#|Dans le mille x#|Na mosca x#
 Caught!|Gefangen!|¡Atrapado!|Attrapé !|Pegou!
@@ -262,8 +262,8 @@ Hello Tiny!|Hallo Tiny!|¡Hola, Tiny!|Bonjour Tiny !|Olá, Tiny!
 Hello! I am Tiny. I always wanted to eat with you.|Hallo! Ich bin Tiny. Ich wollte immer mit dir essen.|¡Hola! Soy Tiny. Siempre quise comer contigo.|Bonjour ! Je suis Tiny. Je rêvais de manger avec toi.|Olá! Eu sou Tiny. Sempre quis comer com você.
 Holds the rival for # seconds|Hält den Rivalen # Sekunden auf|Frena al rival # segundos|Retient le rival # secondes|Segura o rival por # segundos
 I'm curious!|Wie spannend!|¡Qué curioso!|Quel mystère !|Que curioso!
-In # day|In # Tag|En # día|Dans # jour|Em # dia
-In # days|In # Tagen|En # días|Dans # jours|Em # dias
+In # level|In # Level|En # nivel|Dans # niveau|Em # nível
+In # levels|In # Levels|En # niveles|Dans # niveaux|Em # níveis
 It feels warm to the touch…|Es fühlt sich warm an…|Está calentito…|Il est tout chaud…|Está quentinho…
 It glows at night…|Es leuchtet nachts…|Brilla de noche…|Il brille la nuit…|Brilha à noite…
 It is covered in stardust…|Es ist voller Sternenstaub…|Tiene polvo de estrellas…|Il est couvert d'étoiles…|Tem poeira de estrelas…
@@ -334,3 +334,4 @@ Coin shower|Münzregen|Lluvia de monedas|Pluie de pièces|Chuva de moedas
 # frenzy knives|# Turbomesser|# cuchillos locos|# couteaux fous|# facas malucas
 # giant bells|# Riesenglocken|# campanas gigantes|# cloches géantes|# sinos gigantes
 Tomorrow's game|Spiel von morgen|Juego de mañana|Jeu de demain|Jogo de amanhã
+One of the giant's things|Etwas vom Riesen|Un objeto del gigante|Un objet du géant|Um objeto do gigante

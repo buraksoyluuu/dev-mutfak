@@ -40,7 +40,7 @@ namespace DevMutfak.Core
         /// <summary>O günün sahneleri. from: sahneli akışın başladığı gün (1'den küçükse eski akış, null). Eski kayıt doğrudan ikinci planla başlar.</summary>
         public static Scene[] For(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? null : k == Plans.Length ? BossPlan : Plans[k]; }
         /// <summary>Her planın verdiği puan farklı; rakip buna göre ayarlanır (bot ölçümü).</summary>
-        private static readonly double[] Yield = { 1, 1.02, .88, 1.22, .58, 1.14, 1.04, 1.1, 1, .92, .92 };
+        private static readonly double[] Yield = { 1, 1.02, .88, 1.22, .52, 1.14, 1.04, 1.1, 1, .92, .92 };
         public static double YieldOf(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? 1 : Yield[k]; }
         private static int PlanOf(int abs, int from)
         {
@@ -70,7 +70,7 @@ namespace DevMutfak.Core
         private void StagedRival(double dt)
         {
             double pace = _foeTotal * Weight(SceneAt) / _weight / Now.Time, diff = Score - _rival; bool fin = On == SceneKind.Final, kid = _p.Band == AgeBand.Under13; double m = diff > 6 ? 1 + Math.Min(fin ? 1.6 : 1.8, 1.6 * (diff - 6) / (Score * .5 + 15)) : diff < (kid ? -3 : -9) ? kid ? .35 : .6 : 1;
-            double v = pace * m; if (Day > 2 && !fin && SceneAt == _foeBest) { v = Math.Max(v, Math.Min(pace * (kid ? 2.2 : 3), (Score + (kid ? 2 : 5) - _rival) / Math.Max(1.5, SceneLeft))); if (!_attack) { _attack = true; Emit(Ev.Attack); } } if (fin && Day > 2) v = Math.Max(v, (Score * (kid ? .66 : .7) - _rival) / Math.Max(2, SceneLeft)); /* finalde rakip peşini bırakmaz */ _rival += v * dt;
+            double v = pace * m; if (Day > 2 && !fin && SceneAt == _foeBest) { v = Math.Max(v, Math.Min(pace * (kid ? 2.2 : 3), (Score + (kid ? 2 : 5) - _rival) / Math.Max(1.5, SceneLeft))); if (!_attack) { _attack = true; Emit(Ev.Attack); } } if (fin && Day > 2 && SceneTime - SceneLeft < 2.6) v = Math.Max(v, (Score * (kid ? .93 : .97) - _rival) / Math.Max(.4, 2.6 - (SceneTime - SceneLeft))); /* final başa baş başlar */ if (fin && Day > 2) v = Math.Max(v, (Score * (kid ? .66 : .7) - _rival) / Math.Max(2, SceneLeft)); /* finalde rakip peşini bırakmaz */ _rival += v * dt;
         }
         private bool _attack, _petCut;
 

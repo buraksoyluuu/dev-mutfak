@@ -53,7 +53,7 @@ namespace DevMutfak.Game
                 if (q == gift) { var gb = Img(b.transform, Gold, 12, 10, 34, 34, 17, TR); Icon(gb.transform, BladeIcon(bl.Value), 0, 0, 27, 27, Mid); } if (now) _roadNow = b.rectTransform;
             }
             if (end) Icon(box, "cloud", x0 + nShow * step, -10, 66, 66, TC);
-            string nmz = bl != null ? BladeName(bl.Value) : L.T("Yeni ada", "New island"), when = days <= 0 ? L.T("Şimdi", "Now") : days == 1 ? L.T("1 gün sonra", "In 1 day") : L.T(days + " gün sonra", "In " + days + " days"); var pr = Img(box, Color.white, 0, 6, 330, 30, 15, BC).rectTransform; Icon(pr, bl != null ? BladeIcon(bl.Value) : "cloud", 8, 0, 26, 26, ML); Txt(pr, when + ": " + nmz, 16, 42, 0, 280, 28, ML, TextAnchor.MiddleLeft);
+            string nmz = bl != null ? BladeName(bl.Value) : L.T("Yeni ada", "New island"), when = days <= 0 ? L.T("Şimdi", "Now") : days == 1 ? L.T("1 bölüm sonra", "In 1 level") : L.T(days + " bölüm sonra", "In " + days + " levels"); var pr = Img(box, Color.white, 0, 6, 330, 30, 15, BC).rectTransform; Icon(pr, bl != null ? BladeIcon(bl.Value) : "cloud", 8, 0, 26, 26, ML); Txt(pr, when + ": " + nmz, 16, 42, 0, 280, 28, ML, TextAnchor.MiddleLeft);
         }
         private RectTransform _roadNow, _eggTag; private Text _eggTagT;
         /// <summary>Yumurtanın üstündeki balon; null: gizle.</summary>
