@@ -10,7 +10,7 @@ namespace DevMutfak.Game
     {
         public static string SceneName(Scene s)
         {
-            switch (s.Var)
+            if (s.Kind == SceneKind.Final) return s.Var == Variant.Gold ? L.T("Altın final", "Golden finale") : s.Var == Variant.Crown ? L.T("Taçlı final", "Royal finale") : s.Var == Variant.Thief ? L.T("Hırsızlı final", "Thief finale") : L.T("Final", "Finale"); switch (s.Var)
             {
                 case Variant.Bomb: return L.T("Bombalı kes", "Bomb slicing"); case Variant.Gold: return L.T("Altın kes", "Golden slicing"); case Variant.Giant: return L.T("Dev Meyve", "Giant Fruit"); case Variant.Dance: return L.T("Kazan Dansı", "Pot Dance"); case Variant.Thief: return L.T("Hırsızlı dağıt", "Serve vs thief"); case Variant.Crown: return L.T("Taçlı misafir", "Royal guests"); case Variant.Throw: return L.T("Fırlat", "Fling");
                 default: return s.Kind == SceneKind.Cut ? L.T("Kes", "Slice") : s.Kind == SceneKind.Cook ? L.T("Pişir", "Cook") : s.Kind == SceneKind.Serve ? L.T("Dağıt", "Serve") : L.T("Final", "Finale");
@@ -19,13 +19,13 @@ namespace DevMutfak.Game
         public static string SceneNames(Scene[] p) { var n = new string[p.Length]; for (int i = 0; i < n.Length; i++) n[i] = SceneName(p[i]); return string.Join(" · ", n); }
         private static string SceneHint(Scene s)
         {
-            switch (s.Var)
+            if (s.Kind == SceneKind.Final) return L.T("Kes ve dağıt! Her bardak x2", "Slice and serve! Every cup x2"); switch (s.Var)
             {
                 case Variant.Bomb: return L.T("Meyveyi kes, bombaya dokunma!", "Slice fruit, not bombs!"); case Variant.Gold: return L.T("Altın meyve iki kat su verir", "Golden fruit gives double juice"); case Variant.Giant: return L.T("Parlayan çizgi boyunca kes", "Slice along the glowing line"); case Variant.Dance: return L.T("Halka kazana değince dokun", "Tap when the ring hits the pot"); case Variant.Thief: return L.T("Savur, hırsızı da vur!", "Swoosh, and tap the thief!"); case Variant.Crown: return L.T("Taçlı müşteri 3 bardak içer", "Crowned guest drinks 3 cups"); case Variant.Throw: return L.T("Bardağı uzaktaki misafire fırlat", "Fling cups to faraway guests");
-                default: return s.Kind == SceneKind.Cut ? L.T("Kaydır, kazanı doldur", "Swipe to fill the pot") : s.Kind == SceneKind.Cook ? L.T("Kazanda parmağını döndür", "Spin your finger in the pot") : s.Kind == SceneKind.Serve ? L.T("Müşterilerin üstünden kaydır", "Swipe across the guests") : L.T("Hepsi birlikte! Her bardak x2", "All at once! Every cup x2");
+                default: return s.Kind == SceneKind.Cut ? L.T("Kaydır, kazanı doldur", "Swipe to fill the pot") : s.Kind == SceneKind.Cook ? L.T("Kazanda parmağını döndür", "Spin your finger in the pot") : s.Kind == SceneKind.Serve ? L.T("Müşterilerin üstünden kaydır", "Swipe across the guests") : "";
             }
         }
-        private string SceneIcon(Scene s) => s.Var == Variant.Giant ? "food0" : s.Var == Variant.Throw ? "serve" : s.Var == Variant.Thief ? _foe : s.Var == Variant.Crown ? "star" : s.Kind == SceneKind.Cut ? "knife" : s.Kind == SceneKind.Cook ? "cook" : s.Kind == SceneKind.Serve ? "serve" : "rage";
+        private string SceneIcon(Scene s) => s.Kind == SceneKind.Final ? "rage" : s.Var == Variant.Giant ? "food0" : s.Var == Variant.Throw ? "serve" : s.Var == Variant.Thief ? _foe : s.Var == Variant.Crown ? "star" : s.Kind == SceneKind.Cut ? "knife" : s.Kind == SceneKind.Cook ? "cook" : s.Kind == SceneKind.Serve ? "serve" : "rage";
         private static readonly string[] SceneColor = { "#2f9152", "#e4622e", "#1f7a80", "#c2183a" };
 
         private RectTransform _band; private float _bandT; private const float BandLife = 1.45f; private RectTransform _cups; private Text _cupsN; private int _cupsV = -1; private float _cupsK = 1; private readonly RectTransform[] _cutMark = new RectTransform[4];
@@ -36,7 +36,7 @@ namespace DevMutfak.Game
             Txt(_band, n, n.Length > 14 ? 27 : n.Length > 10 ? 33 : 42, 132, 16, 270, 54, ML, TextAnchor.MiddleLeft, true, Color.white); Txt(_band, SceneHint(s), 16, 133, -27, 270, 26, ML, TextAnchor.MiddleLeft, true, Art.Hex("#fff2c4")); _bandT = 0; TickBand(0);
         }
         private void DropBand() { if (_band) UnityEngine.Object.Destroy(_band.gameObject); _band = null; }
-        private void TickBand(float dt) { if (!_band) return; _bandT += dt; float a = Mathf.Clamp01(_bandT / .18f), o = Mathf.Clamp01((_bandT - BandLife + .2f) / .2f); a = 1 - (1 - a) * (1 - a); _band.anchoredPosition = new Vector2((1 - a) * -460 + o * o * 460, 40); if (_bandT >= BandLife) DropBand(); }
+        private void TickBand(float dt) { if (!_band) return; _band.SetAsLastSibling(); _bandT += dt; float a = Mathf.Clamp01(_bandT / .18f), o = Mathf.Clamp01((_bandT - BandLife + .2f) / .2f); a = 1 - (1 - a) * (1 - a); _band.anchoredPosition = new Vector2((1 - a) * -460 + o * o * 460, 40); if (_bandT >= BandLife) DropBand(); }
 
         private void Staged(DaySim s, float dt)
         {

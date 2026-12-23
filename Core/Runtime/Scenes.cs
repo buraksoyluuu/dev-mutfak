@@ -22,11 +22,11 @@ namespace DevMutfak.Core
         private static readonly Scene[][] Plans =
         {
             new[] { S(SceneKind.Cut), S(SceneKind.Serve), S(SceneKind.Final) },
-            new[] { S(SceneKind.Cut), S(SceneKind.Cook), S(SceneKind.Serve), S(SceneKind.Final) },
-            new[] { S(SceneKind.Serve, Variant.Thief), S(SceneKind.Cut, Variant.Bomb), S(SceneKind.Cook), S(SceneKind.Final) },
-            new[] { S(SceneKind.Cut, Variant.Gold), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Serve, Variant.Crown), S(SceneKind.Final) },
-            new[] { S(SceneKind.Cut, Variant.Giant), S(SceneKind.Cook), S(SceneKind.Serve, Variant.Throw), S(SceneKind.Final) },
-            new[] { S(SceneKind.Serve, Variant.Throw), S(SceneKind.Cut, Variant.Bomb), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Final) },
+            new[] { S(SceneKind.Cut), S(SceneKind.Cook), S(SceneKind.Serve), S(SceneKind.Final, Variant.Gold) },
+            new[] { S(SceneKind.Serve, Variant.Thief), S(SceneKind.Cut, Variant.Bomb), S(SceneKind.Cook), S(SceneKind.Final, Variant.Crown) },
+            new[] { S(SceneKind.Cut, Variant.Gold), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Serve, Variant.Crown), S(SceneKind.Final, Variant.Thief) },
+            new[] { S(SceneKind.Cut, Variant.Giant), S(SceneKind.Cook), S(SceneKind.Serve, Variant.Throw), S(SceneKind.Final, Variant.Gold) },
+            new[] { S(SceneKind.Serve, Variant.Throw), S(SceneKind.Cut, Variant.Bomb), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Final, Variant.Crown) },
         };
         /// <summary>O günün sahneleri; günün eski (hepsi birlikte) akışla oynanıyorsa null. Yeni oyuncu ilk günde yalnız keser ve dağıtır; eski kayıt doğrudan dört sahneyle başlar.</summary>
         public static Scene[] For(int abs, int from)
@@ -34,7 +34,7 @@ namespace DevMutfak.Core
             if (from < 1 || abs < from || Config.Kind(abs) == DayKind.Boss) return null; int k = 0; for (int d = from; d < abs; d++) if (Config.Kind(d) != DayKind.Boss) k++; return k >= Days ? null : Plans[from > 1 ? k + 1 : k];
         }
         /// <summary>Rakibin sahneli günde hedeflediği puan: seviye arttıkça o da artar.</summary>
-        public static double Pace(int abs, AgeBand a, int levels, int scenes) => (scenes < 4 ? 26 : 92) * (abs == 1 ? .6 : abs == 2 ? .47 : 1) * (a == AgeBand.Under13 ? .52 : 1) * (1 + .03 * Math.Min(14, levels));
+        public static double Pace(int abs, AgeBand a, int levels, int scenes) => (scenes < 4 ? 26 : 92) * (abs == 1 ? .68 : abs == 2 ? .39 : abs == 3 ? .82 : 1) * (a == AgeBand.Under13 ? .52 : 1) * (1 + .03 * Math.Min(14, levels));
     }
 
     public sealed partial class DaySim
@@ -46,10 +46,11 @@ namespace DevMutfak.Core
         public bool Swapping => Staged && SwapLeft > 0; public double TimeLeft => Staged ? SceneLeft : Config.DaySeconds - DayTime; public double TimeTotal => Staged ? SceneTime : Config.DaySeconds;
         public bool CanCook => Staged ? Plan.Any(s => s.Kind == SceneKind.Cook) : Day >= Config.CookDay; public bool CanServe => Staged || Day >= Config.ServeDay;
         /// <summary>Şu an parmak ne yapabilir.</summary>
-        public bool CutNow => !Swapping && (!Staged || On == SceneKind.Cut && Mini == null || On == SceneKind.Final); public bool CookNowOk => !Swapping && (!Staged || On == SceneKind.Cook && Mini == null || On == SceneKind.Final); public bool ServeNow => !Swapping && (!Staged || On == SceneKind.Serve && Mini == null || On == SceneKind.Final);
+        public bool CutNow => !Swapping && (!Staged || On == SceneKind.Cut && Mini == null || On == SceneKind.Final); public bool CookNowOk => !Swapping && (!Staged || On == SceneKind.Cook && Mini == null); public bool ServeNow => !Swapping && (!Staged || On == SceneKind.Serve && Mini == null || On == SceneKind.Final);
         /// <summary>Sahneden sahneye taşınan: kesimde kazandaki su, sonra bardaklar.</summary>
         public int Cups => (int)((Pot[0] + Pot[1] + Pot[2] + .01) / Config.PerGlass) + Glasses.Count; public double PotCap => Staged ? 900 : Config.PotCapacity;
-        private double _juice, _spare, _idleRate; private int _beatPour; private bool Var(Variant v) => Staged && Now.Var == v;
+        /// <summary>Rakibin o sahnedeki hızı: her gün bir sahnede çok iyidir, öne geçer; ötekilerde yavaşlar.</summary>
+        private double FoeRate => Day < 2 || Now.Kind == SceneKind.Final ? 1 : SceneAt == _foeBest ? 1.75 : .72; private int _foeBest; private double _juice, _spare, _idleRate; private int _beatPour; private bool Var(Variant v) => Staged && Now.Var == v;
 
         private void Point(int n) { Result.Score += n * (FinalRush ? 2 : 1); }
         /// <summary>Kesilen su: her bardaklık bir puan.</summary>
@@ -86,7 +87,7 @@ namespace DevMutfak.Core
             if (SceneAt < 0) OpenScene(0); foreach (var g in Glasses) g.FlyIn -= dt;
             if (SwapLeft > 0) { if ((SwapLeft -= dt) <= 0 && Now.Kind == SceneKind.Final) { FinalRush = true; Emit(Ev.Final); } if (Mini == null && (On == SceneKind.Serve || On == SceneKind.Final)) StepCustomers(dt); return; }
             DayTime += dt; SceneLeft -= dt; var k = Now.Kind; bool fin = k == SceneKind.Final;
-            if (Mini != null) StepMini(dt); else { if (k == SceneKind.Cut || fin) { StepFood(dt); StepPieces(dt); if (Frenzy > 0) { Frenzy -= dt; _wait = Math.Min(_wait, .05); } } if (k == SceneKind.Cook || fin) StepPot(dt); if (k == SceneKind.Serve || fin) { StepGiant(dt); if (Has(Perk.Giant) && !_guest && !GiantHere && SceneLeft < SceneTime - 1.5) { _guest = true; CallGiant(); } StepCustomers(dt); } }
+            if (Mini != null) StepMini(dt); else { if (k == SceneKind.Cut || fin) { StepFood(dt); StepPieces(dt); if (Frenzy > 0) { Frenzy -= dt; _wait = Math.Min(_wait, .05); } } if (k == SceneKind.Cook || fin) StepPot(dt * (fin ? 2.6 : 1)); /* finalde kazan kendi kaynar: iki iş yeter */ if (k == SceneKind.Serve || fin) { StepGiant(dt); if (Has(Perk.Giant) && !_guest && !GiantHere && SceneLeft < SceneTime - 1.5) { _guest = true; CallGiant(); } StepCustomers(dt); } }
             StepRival(dt); if (Over) return; bool dry = k == SceneKind.Serve && Mini == null && Glasses.Count == 0 && Customers.All(c => c.Fill <= 0) && !GiantHere && Thief <= 0 || k == SceneKind.Cook && Mini == null && Pot.All(x => x < Config.PerGlass) || Mini != null && Mini.Over;
             if (dry && SceneLeft > .4) { _dry += dt; if (_dry > .45) { if (!fin) _spare = Math.Min(Scenes.Spare, _spare + Math.Floor(SceneLeft)); SceneLeft = 0; } } else _dry = 0; // iş bitti: kalan süre finale eklenir
             if (SceneLeft <= 0) { _dry = 0; CloseScene(); }

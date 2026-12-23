@@ -63,7 +63,7 @@ namespace DevMutfak.Core
             // günde en çok bir yeni kural: bilinmeyenlerden sırası gelen açılır, ötekiler bekler
             var known = new HashSet<string>(RuleKeys.Where(k => p.Taught.Contains(k))); int[] from = { 3, 4, Config.MixDay, 6 }; if (Mission == Mission.Golden && !known.Contains(RuleKeys[3])) { known.Add(RuleKeys[3]); NewRule = RuleKeys[3]; } else for (int i = 0; i < 4; i++) if (absDay >= from[i] && !known.Contains(RuleKeys[i])) { known.Add(RuleKeys[i]); NewRule = RuleKeys[i]; break; }
             _armor = known.Contains(RuleKeys[0]); _bomb = known.Contains(RuleKeys[1]); _mix = known.Contains(RuleKeys[2]); _pinata = known.Contains(RuleKeys[3]);
-            if (Staged) { NewRule = null; _mix = _pinata = false; _armor = _bomb = true; Goal = Config.Round(Scenes.Pace(absDay, p.Band, _knife + _cook + _serve, Plan.Length)); _pace = (absDay < 3 ? 1 : _r.Range(.78, 1.12) * Math.Pow(Math.Max(.6, Math.Min(1.7, p.Skill)), .7)); _idleRate = Plan.Sum(s => s.Time + (s.Kind == SceneKind.Final ? s.Time : 0)); }
+            if (Staged) { NewRule = null; _mix = _pinata = false; _armor = _bomb = true; Goal = Config.Round(Scenes.Pace(absDay, p.Band, _knife + _cook + _serve, Plan.Length)); _pace = (absDay < 3 ? 1 : _r.Range(.78, 1.12) * Math.Pow(Math.Max(.6, Math.Min(1.7, p.Skill)), .7)); _foeBest = _r.Index(Plan.Length - 1); _idleRate = Plan.Sum(s => s.Time + (s.Kind == SceneKind.Final ? s.Time : 0)); }
             Result = new DayResult { Day = absDay, Goal = Goal, Demand = Demand };
             int fails = p.FailsOn(absDay);
             _bells = fails >= 1 ? Math.Min(Config.MercyMax, fails) : p.Stars[f][d - 1] == 0 && p.Streak >= 2 ? (p.Streak >= 4 ? 2 : 1) : 0;
@@ -317,7 +317,7 @@ namespace DevMutfak.Core
         {
             _foodCalled = _pick != null; int f = _pick ?? NextFood ?? AutoFood(JuiceKind, false); _pick = null;
             JuiceKind = f; NextFood = AutoFood(JuiceKind, true); if (_keep != null) { NextFood = _keep; _keep = null; }
-            if (_bells > 0 || Var(Variant.Gold) && _foodN % 3 == 1) { _bells = Math.Max(0, _bells - 1); FoodKind = Config.GoldenFood; _foodValue = Staged ? Scenes.GoldMul : Config.GoldenMul; } else { FoodKind = JuiceKind; _foodValue = 1; }
+            if (_bells > 0 || Var(Variant.Gold) && (On == SceneKind.Final || _foodN % 3 == 1)) { _bells = Math.Max(0, _bells - 1); FoodKind = Config.GoldenFood; _foodValue = Staged ? Scenes.GoldMul : Config.GoldenMul; } else { FoodKind = JuiceKind; _foodValue = 1; }
             bool golden = FoodKind == Config.GoldenFood; _foodN++; _perfect = false; Cuts = 0; FoodOn = true; Landed = false;
             _dropIn = .63 + (golden || (Kind == DayKind.Boss && _foodN % 3 == 1) ? .65 : 0);
             Chunks.Clear(); var k = NewChunk(Whole, WholeVolume, new Vec3()); SecretPos = null; _secretChunk = -1;
@@ -404,7 +404,7 @@ namespace DevMutfak.Core
                 }
                 if (Surging) { _rival += dt * Math.Max(0, Math.Min(Config.SurgeMax, (Score + Config.SurgeOver(_p.Band) - _rival) * .8)); if ((_surgeT -= dt) <= 0) { Surging = false; Emit(Ev.SurgeEnd); } }
                 double diff = Score - _rival, band = diff < (_p.Band == AgeBand.Under13 ? 0 : -Config.BandLead) ? Config.BandSlow(_p.Band) : diff > Config.BandLead ? Config.BandFast : 1, rate = f > Config.RushFrom && f < Config.RushTo ? 1.7 : f < .12 ? .35 : .87;
-                double ext = ExtraUsed ? .2 : 1; /* ek sürede rakip de satar, yavaşlar */ _rival += dt / (Staged ? _idleRate : Config.DaySeconds) * Goal * _pace * (Staged ? 1 : rate) * band * (FinalRush ? 2 : 1) * ext; bool learn = Day <= 3; double gap = diff - (learn ? 3 : Config.ChaseGap(_p.Band)); if (gap > 0) _rival += dt * ext * Math.Min(FinalRush ? 3 : 1.8, gap * (learn ? .2 : Config.ChaseRate)); // ilk üç gün oyuncu tanınır // önde olanın ensesinde: yarış son ana kadar sürer
+                double ext = ExtraUsed ? .2 : 1; /* ek sürede rakip de satar, yavaşlar */ _rival += dt / (Staged ? _idleRate : Config.DaySeconds) * Goal * _pace * (Staged ? FoeRate : rate) * band * (FinalRush ? 2 : 1) * ext; bool learn = Day <= 3; double gap = diff - (learn ? 3 : Config.ChaseGap(_p.Band)); if (gap > 0) _rival += dt * ext * Math.Min(FinalRush ? 3 : 1.8, gap * (learn ? .2 : Config.ChaseRate)); // ilk üç gün oyuncu tanınır // önde olanın ensesinde: yarış son ana kadar sürer
             }
             if (Rival > _rivalSaid) { _rivalSaid = Rival; Emit(Ev.RivalSold, Rival); }
             if (!Staged && !FinalRush && Mission != Mission.Sprint && Day > 1 && DayTime >= Config.DaySeconds - FinalAt) { FinalRush = true; Emit(Ev.Final); }

@@ -75,7 +75,7 @@ namespace DevMutfak.Core
         public bool Swipe(double angle)
         {
             if (Over || Kind != Special.Giant || Clock - _lastHit < .1) return false; _lastHit = Clock; double q = Math.Abs(Math.IEEERemainder(angle - WeakAngle, Math.PI)); bool weak = q < (Kid ? .5 : .36);
-            if (Core) { Bonus++; Score++; Emit(SEv.Treasure, 1); if (Score >= Medals[2] && !Short) End(); return true; }
+            if (Core) { Bonus++; Score++; Emit(SEv.Treasure, 1); if (Score >= (Short ? Layers + 8 : Medals[2])) End(); return true; }
             Hp -= weak ? 3 : 1; Emit(weak ? SEv.Weak : SEv.Hit, Layer); if (weak) NewWeak(); if (Hp > 0) return true;
             Layer++; Score = Layer; Hp = LayerHp; NewWeak(); Emit(SEv.Layer, Layer); return true;
         }
