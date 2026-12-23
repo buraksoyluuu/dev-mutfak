@@ -219,3 +219,4 @@ Super hit! = Super coup !
 Don't touch bombs! = Ne touche pas les bombes !
 Wants a mix! You pick the fruit = Veut un mélange ! Choisis le fruit
 Recipe done! + = Recette prête ! +
+Juicy fruit = Fruit juteux

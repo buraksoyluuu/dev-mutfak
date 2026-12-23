@@ -52,7 +52,7 @@ namespace DevMutfak.Core.Tests
 
     public static class Rules
     {
-        private static Progress P(int stars = 0, int days = 0) { var p = new Progress { Age = AgeBand.Adult }; for (int i = 0; i < days; i++) p.Stars[0][i] = stars; return p; }
+        private static Progress P(int stars = 0, int days = 0) { var p = new Progress { Age = AgeBand.Adult }; for (int i = 0; i < days; i++) p.Stars[0][i] = stars; foreach (var k in DaySim.RuleKeys) p.Taught.Add(k); return p; }
         private static DaySim Run(DaySim d, double sec, Action each = null) { for (double t = 0; t < sec && !d.Over; t += 1 / 60.0) { d.Step(1 / 60.0); each?.Invoke(); } return d; }
 
         [Test] public static void Kesilen_hacim_kaybolmaz()
@@ -73,7 +73,7 @@ namespace DevMutfak.Core.Tests
         [Test] public static void Rakibi_gecen_kazanir_gecemeyen_kaybeder()
         {
             var d = new DaySim(P(1, 1), 2, 5); Run(d, 80, () => { if (d.OfferExtra) d.AnswerExtra(false); }); Assert.True(d.Over && !d.Result.Won && d.Result.Rival > d.Result.Served, "hiç oynamayan kaybetmeli");
-            var p = P(2, 6); int won = 0; for (ulong s = 1; s < 9; s++) { var q = new DaySim(p, 4, s); Bot.PlayDay(q, Player.All[0], new Rng(s), p); if (q.Result.Won) won++; Assert.Equal(q.Result.Won, q.Result.Score > q.Result.Rival); } Assert.True(won >= 7, "hızlı oyuncu kazanmalı: " + won);
+            var p = P(2, 6); int won = 0; for (ulong s = 1; s < 9; s++) { var q = new DaySim(p, 4, s); Bot.PlayDay(q, Player.All[0], new Rng(s), p); if (q.Result.Won) won++; Assert.Equal(q.Result.Won, q.Result.Score > q.Result.Rival); } Assert.True(won >= 5, "hızlı oyuncu kazanmalı: " + won);
         }
         [Test] public static void Hirsiz_calar_vurulunca_duser()
         {
@@ -135,6 +135,20 @@ namespace DevMutfak.Core.Tests
         [Test] public static void Eski_surumde_gun_10da_kalan_kayit_devam_eder()
         {
             var p = new Progress { Coins = 996, Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = i < 8 ? 2 : 1; p.Levels[0] = new[] { 6, 6, 4 }; p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(18, p.StarSum(0)); Assert.True(p.NextDay == 11 && p.SpecialDue); var d = new DaySim(p, 11, 1); Assert.True(p.Floor == 1 && p.Cost(Station.Knife) <= 200, "yeni adada ucuz başlar: " + p.Cost(Station.Knife));
+        }
+        [Test] public static void Ozel_gun_jetonu_oynanacak_adaya_girer()
+        {
+            var p = new Progress { Coins = 996, Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; int c = p.FinishSpecial(new SpecialSim(0, AgeBand.Adult, 1), false, out _); var d = new DaySim(p, 11, 1); Assert.True(p.Floor == 1 && c > 0); Assert.Equal(c, p.Coins); Assert.Equal(996, p.Tills[0]);
+        }
+        [Test] public static void Gunde_en_cok_bir_yeni_kural()
+        {
+            var p = new Progress { Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; var all = new HashSet<string>();
+            for (int day = 11; day < 17; day++)
+            {
+                var d = new DaySim(p, day, (ulong)day); var known = new HashSet<string>(p.Taught); if (d.NewRule != null) Assert.False(known.Contains(d.NewRule)); var seen = new HashSet<string>(); Run(d, 80, () => { if (d.OfferExtra) d.AnswerExtra(false); d.Hone(); if (d.Twist != Twist.Bomb) d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.05); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); if (d.Twist == Twist.Armor) seen.Add(DaySim.RuleKeys[0]); if (d.Twist == Twist.Bomb) seen.Add(DaySim.RuleKeys[1]); if (d.Customers.Any(c => c.Mix)) seen.Add(DaySim.RuleKeys[2]); if (d.Twist == Twist.Pinata) seen.Add(DaySim.RuleKeys[3]); });
+                seen.ExceptWith(known); Assert.True(seen.Count <= 1, $"gün {day}: {string.Join(",", seen)}"); p.Finish(d.Result); foreach (var k in seen) Assert.True(p.Taught.Contains(k)); all.UnionWith(p.Taught);
+            }
+            foreach (var k in DaySim.RuleKeys) Assert.True(all.Contains(k), k + " hiç gelmedi");
         }
         [Test] public static void Tarif_ve_bicaklar()
         {

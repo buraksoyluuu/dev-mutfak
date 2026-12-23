@@ -139,7 +139,7 @@ namespace DevMutfak.Core
         public const int PerkDay = 2; public const double PerkBig = 1.4, PerkFinal = 20, PerkGiantAt = .4;
         public static (Perk, Perk) PerksOf(int abs, int salt) { int k = abs * 2 + salt, a = k % 6, b = (k + 1 + abs / 3 % 2 * 2) % 6; return ((Perk)(a + 1), (Perk)(b + 1)); }
         /// <summary>Rakibin günlük formu: kimi gün zayıf, kimi gün çok iyi; fark ustalıkla açılır.</summary>
-        public const double FormLow = .74, FormHigh = 1.1, ChaseRate = .1;
+        public const double FormLow = .74, FormHigh = 1.1, ChaseRate = .13;
         public const double SurgeSeconds = 5, FinalSeconds = 10; public static double SurgeOver(AgeBand a) => a == AgeBand.Under13 ? 1.8 : 2.2; public const double SurgeMax = 2.4, ShockSeconds = 2.5;
         // Huylu meyveler: zırhlı iki darbede açılır, bombaya dokunulmaz, pinyata vurdukça jeton döker
         public const int ArmorHits = 2, PinataHits = 8; public const double BombSeconds = 2.3, PinataSeconds = 5, BoomPause = 1.4;

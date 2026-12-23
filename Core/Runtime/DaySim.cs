@@ -58,8 +58,11 @@ namespace DevMutfak.Core
             Kind = Config.Kind(absDay); Mission = Config.MissionOf(absDay); Demand = Config.Demand(absDay, p.Band); Goal = Config.Goal(absDay, p.Band, p.FailsOn(absDay)); Price = Config.Price(absDay, p.Stars[f][d - 1] >= 3);
             _blade = p.HasBlade(p.Blade) ? p.Blade : Blade.Normal; Foods = Config.DayFoods(absDay); _knife = p.Level(Station.Knife); _cook = p.Level(Station.Cook); _serve = p.Level(Station.Serve);
             FeastNeed = Config.FeastNeed(absDay, p.Band); _eats = Config.FeastEats(absDay, p.Band);
-            _surgeAt[0] = _r.Range(.2, .3); _surgeAt[1] = _r.Range(.52, .62); Foe = Config.FoeOf(absDay); _pace = Config.RivalPace(absDay, p.Band) * (absDay < 3 ? 1 : _r.Range(Config.FormLow, Config.FormHigh) * (Mission == Mission.Sprint ? Math.Pow(p.Skill, .7) * 1.05 : Mission == Mission.Thief ? p.Skill * 1.15 : Mission == Mission.Boss ? p.Skill * .88 : Mission == Mission.Golden ? p.Skill * .72 : p.Skill)); _steal = Config.RivalSteal(p.Band);
+            _surgeAt[0] = _r.Range(.2, .3); _surgeAt[1] = _r.Range(.52, .62); Foe = Config.FoeOf(absDay); _pace = Config.RivalPace(absDay, p.Band) * (absDay < 3 ? 1 : _r.Range(Config.FormLow, Config.FormHigh) * (Mission == Mission.Sprint ? Math.Pow(p.Skill, .7) * 1.05 : Mission == Mission.Thief ? p.Skill * 1.5 : Mission == Mission.Boss ? p.Skill * .88 : Mission == Mission.Golden ? p.Skill * .85 : p.Skill)); _steal = Config.RivalSteal(p.Band);
             if (absDay > 2) for (int i = 0; i < 3; i++) Glasses.Add(new Glass { Food = i % Foods.Length, FlyIn = .2 + i * .1 }); // gün ölü başlamasın: üç hazır bardak
+            // günde en çok bir yeni kural: bilinmeyenlerden sırası gelen açılır, ötekiler bekler
+            var known = new HashSet<string>(RuleKeys.Where(k => p.Taught.Contains(k))); int[] from = { 3, 4, Config.MixDay, 6 }; if (Mission == Mission.Golden && !known.Contains(RuleKeys[3])) { known.Add(RuleKeys[3]); NewRule = RuleKeys[3]; } else for (int i = 0; i < 4; i++) if (absDay >= from[i] && !known.Contains(RuleKeys[i])) { known.Add(RuleKeys[i]); NewRule = RuleKeys[i]; break; }
+            _armor = known.Contains(RuleKeys[0]); _bomb = known.Contains(RuleKeys[1]); _mix = known.Contains(RuleKeys[2]); _pinata = known.Contains(RuleKeys[3]);
             Result = new DayResult { Day = absDay, Goal = Goal, Demand = Demand };
             int fails = p.FailsOn(absDay);
             _bells = fails >= 1 ? Math.Min(Config.MercyMax, fails) : p.Stars[f][d - 1] == 0 && p.Streak >= 2 ? (p.Streak >= 4 ? 2 : 1) : 0;
@@ -328,9 +331,9 @@ namespace DevMutfak.Core
         private void PickTwist(bool golden)
         {
             Twist = Twist.None; Shell = 0; _twistT = 0; if (golden || Day < 3 || Frenzy > 0 && _foodN % 2 == 0) return; int k = _foodN;
-            if (Mission == Mission.Golden) { if (k % 2 == 0) Twist = Twist.Pinata; } else if (Day >= 4 && k % 6 == 4) Twist = Twist.Bomb; else if (k % 5 == 3) Twist = Twist.Armor; else if (Day >= 6 && k % 11 == 7) Twist = Twist.Pinata;
+            if (Mission == Mission.Golden) { if (k % 2 == 0) Twist = Twist.Pinata; } else if (k - _lastTwist < 3) { } else if (_bomb && k % 6 == 4) Twist = Twist.Bomb; else if (_armor && k % 5 == 3) Twist = Twist.Armor; else if (_pinata && k % 11 == 7) Twist = Twist.Pinata;
             if (_bombIn > 0) { _bombIn--; Twist = Twist.Bomb; } else if (_spell > 0) { _spell--; Twist = Twist.Armor; }
-            if (Twist == Twist.None) return; Shell = Twist == Twist.Armor ? Config.ArmorHits : Twist == Twist.Pinata ? Config.PinataHits : 0; GuideAngle = null; if (Twist != Twist.Armor) { SecretPos = null; _secretChunk = -1; }
+            if (Twist == Twist.None) return; _lastTwist = k; Met(Twist == Twist.Bomb ? 1 : Twist == Twist.Armor ? 0 : 3); Shell = Twist == Twist.Armor ? Config.ArmorHits : Twist == Twist.Pinata ? Config.PinataHits : 0; GuideAngle = null; if (Twist != Twist.Armor) { SecretPos = null; _secretChunk = -1; }
         }
 
         private void Burst(Chunk c)
@@ -389,17 +392,17 @@ namespace DevMutfak.Core
         private bool Has(Mission m) => Mission == m || (Mission == Mission.Boss && m != Mission.Sprint);
         private void StepRival(double dt)
         {
-            RivalStun = Math.Max(0, RivalStun - dt); double f = DayTime / Config.DaySeconds; if (RivalStun <= 0 && f < 1 && !ExtraUsed)
+            RivalStun = Math.Max(0, RivalStun - dt); double f = DayTime / Config.DaySeconds; if (RivalStun <= 0 && f < 1)
             {
                 if (Mission != Mission.Golden && absSurge && _surges < (Mission == Mission.Sprint ? 1 : 2) && f >= _surgeAt[_surges]) {
                     _surges++; var m = Mission == Mission.Boss ? (Foe)(_surges % 3) : Foe;
-                    if (m == Foe.Mage) { _spell = 2; if (FoodOn && Cuts == 0 && Twist == Twist.None && FoodKind != Config.GoldenFood) { Twist = Twist.Armor; Shell = Config.ArmorHits; GuideAngle = null; _spell--; } Emit(Ev.Spell); }
-                    else if (m == Foe.Knight) { _bombIn = 1; Emit(Ev.BombSent); }
+                    if (m == Foe.Mage && _armor) { _spell = 2; if (FoodOn && Cuts == 0 && Twist == Twist.None && FoodKind != Config.GoldenFood) { Twist = Twist.Armor; Met(0); _lastTwist = _foodN; Shell = Config.ArmorHits; GuideAngle = null; _spell--; } Emit(Ev.Spell); }
+                    else if (m == Foe.Knight && _bomb) { _bombIn = 1; Emit(Ev.BombSent); }
                     else { Surging = true; _surgeT = Config.SurgeSeconds; Emit(Ev.Surge); }
                 }
                 if (Surging) { _rival += dt * Math.Max(0, Math.Min(Config.SurgeMax, (Score + Config.SurgeOver(_p.Band) - _rival) * .8)); if ((_surgeT -= dt) <= 0) { Surging = false; Emit(Ev.SurgeEnd); } }
                 double diff = Score - _rival, band = diff < (_p.Band == AgeBand.Under13 ? 0 : -Config.BandLead) ? Config.BandSlow(_p.Band) : diff > Config.BandLead ? Config.BandFast : 1, rate = f > Config.RushFrom && f < Config.RushTo ? 1.7 : f < .12 ? .35 : .87;
-                _rival += dt / Config.DaySeconds * Goal * _pace * rate * band * (FinalRush ? 2 : 1); bool learn = Day <= 3; double gap = diff - (learn ? 3 : Config.ChaseGap(_p.Band)); if (gap > 0) _rival += dt * Math.Min(FinalRush ? 3 : 1.8, gap * (learn ? .2 : Config.ChaseRate)); // ilk üç gün oyuncu tanınır // önde olanın ensesinde: yarış son ana kadar sürer
+                double ext = ExtraUsed ? .4 : 1; /* ek sürede rakip de satar, yavaşlar */ _rival += dt / Config.DaySeconds * Goal * _pace * rate * band * (FinalRush ? 2 : 1) * ext; bool learn = Day <= 3; double gap = diff - (learn ? 3 : Config.ChaseGap(_p.Band)); if (gap > 0) _rival += dt * ext * Math.Min(FinalRush ? 3 : 1.8, gap * (learn ? .2 : Config.ChaseRate)); // ilk üç gün oyuncu tanınır // önde olanın ensesinde: yarış son ana kadar sürer
             }
             if (Rival > _rivalSaid) { _rivalSaid = Rival; Emit(Ev.RivalSold, Rival); }
             if (!FinalRush && Mission != Mission.Sprint && Day > 1 && DayTime >= Config.DaySeconds - FinalAt) { FinalRush = true; Emit(Ev.Final); }
@@ -412,6 +415,8 @@ namespace DevMutfak.Core
         }
         /// <summary>Hırsıza dokunuldu: düşer, jeton saçar, bir süre satış yapamaz.</summary>
         private bool absSurge => Day > 2;
+        public static readonly string[] RuleKeys = { "r-zirh", "r-bomba", "r-tarif", "r-pinyata" }; public string NewRule { get; private set; } private readonly bool _armor, _bomb, _mix, _pinata; private int _lastTwist = -9;
+        private void Met(int i) { if (NewRule == RuleKeys[i]) Result.Rule = NewRule; }
         public bool HitThief()
         {
             if (Over || Thief <= 0) return false; if (Surging) { Surging = false; Emit(Ev.SurgeEnd); } Thief = 0; _thiefWait = Config.ThiefEvery; RivalStun = Config.RivalStun; int c = Price * Config.ThiefPay; Earn(c); if (ThiefHolds) Glasses.Add(new Glass { Food = 0, FlyIn = .3 }); ThiefHolds = false; Emit(Ev.ThiefHit, c); return true;
@@ -441,7 +446,7 @@ namespace DevMutfak.Core
                 if (Customers.Any(c => c.Spot == s)) continue;
                 var c2 = new Customer { Id = ++_ids, Spot = s, Patience = Queue[0], WalkIn = 1.6 / (3.4 + _serve), Want = Foods[_r.Index(Foods.Length)] };
                 if (Has(Mission.Vip) && _vipWait <= 0 && s == 1) { _vipWait = Config.VipEvery; c2.Need = Config.VipCups; c2.Crown = true; Emit(Ev.VipCame, c2.Id); }
-                else if (Day >= Config.MixDay && Foods.Length > 1 && Mission != Mission.Sprint && _mixWait <= 0 && !Customers.Any(c => c.Vip || c.Mix)) { _mixWait = Config.MixEvery; int a = c2.Want, b = Foods[(Slot(a) + 1 + _r.Index(Foods.Length - 1)) % Foods.Length]; c2.Order = _r.Next() < .5 ? new[] { a, a, b } : new[] { a, b, a }; c2.Need = Config.MixCups; c2.Patience = Config.Patience * Config.MixPatience; Emit(Ev.MixCame, c2.Id); }
+                else if (_mix && Foods.Length > 1 && Mission != Mission.Sprint && _mixWait <= 0 && !Customers.Any(c => c.Vip || c.Mix)) { Met(2); _mixWait = Config.MixEvery; int a = c2.Want, b = Foods[(Slot(a) + 1 + _r.Index(Foods.Length - 1)) % Foods.Length]; c2.Order = _r.Next() < .5 ? new[] { a, a, b } : new[] { a, b, a }; c2.Need = Config.MixCups; c2.Patience = Config.Patience * Config.MixPatience; Emit(Ev.MixCame, c2.Id); }
                 Queue.RemoveAt(0); Customers.Add(c2); Emit(Ev.CustomerCame, c2.Id, c2.Want);
             }
             foreach (var c in Customers.ToArray())

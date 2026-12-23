@@ -79,7 +79,7 @@ namespace DevMutfak.Core
         /// <summary>Özel gün bitti: madalya, jeton; ilk kez bittiyse sıra ilerler ve yeni bıçak açılabilir. Tekrar oynamak yarım öder.</summary>
         public int FinishSpecial(SpecialSim s, bool replay, out Blade? unlocked)
         {
-            unlocked = null; int k = (int)s.Kind; SpecialBest[k] = Math.Max(SpecialBest[k], s.Medal); double e = Math.Max(40, LastEarn); int c = Config.Round((e * (.15 + .15 * s.Medal) + Math.Min(e * .2, s.Bonus * 2)) * (replay ? .5 : 1)); Coins += c;
+            unlocked = null; if (NextDay is int nx) SetFloor(Config.Locate(nx).floor); /* ödül, oynanacak adanın kasasına girer */ int k = (int)s.Kind; SpecialBest[k] = Math.Max(SpecialBest[k], s.Medal); double e = Math.Max(40, LastEarn); int c = Config.Round((e * (.15 + .15 * s.Medal) + Math.Min(e * .2, s.Bonus * 2)) * (replay ? .5 : 1)); Coins += c;
             if (!replay) { Specials++; for (int i = 1; i < BladeAt.Length; i++) if (BladeAt[i] == Specials) { unlocked = (Blade)i; Blade = (Blade)i; } } return c;
         }
         /// <summary>Son oynanan özel gün bugün bir kez daha, ödüllü reklamla.</summary>
@@ -128,7 +128,7 @@ namespace DevMutfak.Core
             var (d, f) = Config.Locate(r.Day); int old = Stars[f][d - 1];
             r.FirstWin = r.Won && old == 0; if (r.Stars > old) Stars[f][d - 1] = r.Stars;
             Coins += r.CrateCoins + r.AlbumCoins; Piggy = Math.Min(Config.PiggyCap(Floor), Piggy + (int)(r.Total * Config.PiggyShare)); LastEarn = r.Total; RivalFlag = !r.Won; { var foe = (int)Config.FoeOf(r.Day) + 1; League[0] += r.Won ? 3 : 0; League[foe] += r.Won ? 1 : 3; var lr = new Rng((ulong)(r.Day * 31 + League[0])); for (int i = 1; i < League.Length; i++) if (i != foe) League[i] += lr.Index(2) == 0 ? 3 : lr.Index(3); }
-            Skill = Math.Max(.45, Math.Min(2.6, Skill * (r.Won ? Math.Min(1.5, Math.Pow(Math.Max(1, r.Score) / (double)Math.Max(1, r.Rival), r.Day < 4 ? .42 : .55)) : .72))); r.Record = r.Won && Best > 0 && r.Score > Best; Best = Math.Max(Best, r.Score); Tag = r.Missed > 1 ? r.Bottleneck : null;
+            Skill = Math.Max(.45, Math.Min(2.6, Skill * (r.Won ? Math.Min(1.7, Math.Pow(Math.Max(1, r.Score) / (double)Math.Max(1, r.Rival), r.Day < 3 ? .42 : .75)) : .72))); r.Record = r.Won && Best > 0 && r.Score > Best; Best = Math.Max(Best, r.Score); Tag = r.Missed > 1 ? r.Bottleneck : null; if (r.Rule != null) Taught.Add(r.Rule);
             if (old == 0) Streak = r.Won ? Streak + 1 : 0;
             if (r.Won)
             {
@@ -170,7 +170,9 @@ namespace DevMutfak.Core
     }
 
     public sealed class DayResult
-    {
+    { /// <summary>Bugün ilk kez görülen kural.</summary>
+        public string Rule;
+       
         public int Day, Goal, Demand, Served, Score, Missed, Rival, Stars, Sales, SeedCoins, SpillCoins, CrateCoins, AlbumCoins;
         public bool Record; public bool Won, FirstWin, ToolGift; public Station Bottleneck;
         public int Total => Sales + SeedCoins + SpillCoins + CrateCoins + AlbumCoins;

@@ -46,7 +46,7 @@ namespace DevMutfak.Core
             switch (Kind)
             {
                 case Special.Giant: TotalTime = 26; LayerHp = Hp = (Kid ? 6 : 8) + hard * 2; Medals = new[] { 2, 4, 4 + (Kid ? 10 : 16) }; NewWeak(); break;
-                case Special.Throw: TotalTime = 45; Glasses = 12; Medals = new[] { 4, 7, 10 }; for (int i = 0; i < 4; i++) Spawn(i); break;
+                case Special.Throw: TotalTime = 45; Glasses = 15; Medals = Kid ? new[] { 4, 8, 11 } : new[] { 5, 9, 13 }; for (int i = 0; i < 4; i++) Spawn(i); break;
                 case Special.FewCuts: TotalTime = 0; Hearts = Kid ? 4 : 3; Medals = new[] { 2, 4, 5 }; StartRound(); break;
                 case Special.Dance:
                     Interval = 60.0 / (Kid ? 88 : 104 + hard * 8); int id = 0; double at = 2.2; for (int bar = 0; bar < 8; bar++) { int[] steps = bar < 2 ? new[] { 0, 2 } : bar % 4 == 3 ? new[] { 0, 1, 2, 3 } : bar % 2 == 0 ? new[] { 0, 1, 2 } : new[] { 0, 2, 3 }; foreach (int q in steps) Beats.Add(new Beat { Id = id, At = at + q * Interval, Side = id++ % 2 }); at += 4 * Interval; }
@@ -76,7 +76,7 @@ namespace DevMutfak.Core
         }
 
         // ---------- Fırlat ----------
-        private void Spawn(int i) { double z = i % 3 == 0 ? _r.Range(.2, 1.3) : i % 3 == 1 ? _r.Range(-1.9, -.8) : _r.Range(-4.1, -3); Catchers.Add(new Catcher { Id = ++_ids, Food = _r.Index(5), Home = _r.Range(-1.3, 1.3), Z = z, Speed = (.5 + .25 * Math.Min(3, Tier)) * _r.Range(.7, 1.3) * (Kid ? .75 : 1), Phase = _r.Range(0, 6), WalkIn = .5 }); }
+        private void Spawn(int i) { double z = i % 3 == 0 ? _r.Range(.2, 1.3) : i % 3 == 1 ? _r.Range(-1.9, -.8) : _r.Range(-4.1, -3); Catchers.Add(new Catcher { Id = ++_ids, Food = _r.Index(5), Home = _r.Range(-1.3, 1.3), Z = z, Speed = (.55 + .25 * Math.Min(3, Tier) + .03 * Score) * _r.Range(.7, 1.3) * (Kid ? .75 : 1), Phase = _r.Range(0, 6), WalkIn = .5 }); }
         /// <summary>Bardağı yer düzlemindeki noktaya fırlatır.</summary>
         public bool Throw(double x, double z) { if (Over || Kind != Special.Throw || Glasses <= 0 || _load > 0) return false; Glasses--; _load = .4; InAir.Add(new Throwing { Id = ++_ids, Food = NextGlass, X = x, Z = Math.Max(Far - .6, Math.Min(Near + .4, z)) }); NextGlass = _r.Index(5); Emit(SEv.Thrown, _ids); return true; }
         public bool CanThrow => Glasses > 0 && _load <= 0;
@@ -89,7 +89,7 @@ namespace DevMutfak.Core
             foreach (var c in Catchers.ToArray()) { c.WalkIn -= dt; if (c.Rival) { if ((c.X += c.Speed * dt) > 3.7) Catchers.Remove(c); } else c.X = XAt(c, 0); }
             foreach (var g in InAir.ToArray())
             {
-                if ((g.T += dt / Flight) < 1) continue; InAir.Remove(g); double r = Kid ? 1.15 : .9; var hit = Catchers.Where(c => c.WalkIn <= 0 || c.Rival).OrderBy(c => D(c, g)).FirstOrDefault(c => D(c, g) < r);
+                if ((g.T += dt / Flight) < 1) continue; InAir.Remove(g); double r = Kid ? 1.05 : .72; var hit = Catchers.Where(c => c.WalkIn <= 0 || c.Rival).OrderBy(c => D(c, g)).FirstOrDefault(c => D(c, g) < r);
                 if (hit == null) { Emit(SEv.Splat, g.Id); Combo = 0; } else { Catchers.Remove(hit); Combo++; Score++; if (hit.Rival) { Bonus += 5; Emit(SEv.RivalHit, g.Id, hit.Id); } else { Bonus += Math.Min(4, Combo); Emit(SEv.Caught, g.Id, hit.Id); Spawn(_spawned++); } }
             }
             if (Glasses == 0 && InAir.Count == 0) End();

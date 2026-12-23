@@ -58,7 +58,7 @@ namespace DevMutfak.Game
         }
         private void Crowd(int n, System.Func<int, Vector3> at, float scale) { for (int i = 0; i < _an.Count; i++) { bool on = i < n; _an[i].Root.gameObject.SetActive(on); if (!on) continue; var p = at(i); _an[i].Root.localPosition = Art.V(p.x, p.y, p.z); _an[i].Root.localScale = Vector3.one * scale; _an[i].Root.localRotation = Art.Q(0, -p.x * .16f, 0); } }
         public void Close() { if (Sim == null) return; Sim = null; Clean(); if (_st.Pot.parent != _st.Root) { _st.Pot.SetParent(_st.Root, false); _st.Pot.localPosition = Art.V(Stage.PotAt.x, Stage.PotAt.y, Stage.PotAt.z); _st.JuiceFood = -1; _st.Heat = 0; } Root.gameObject.SetActive(false); }
-        private void Clean() { foreach (var c in _cup.Values) Object.Destroy(c.gameObject); _cup.Clear(); foreach (var c in _shot.Values) Object.Destroy(c.gameObject); _shot.Clear(); foreach (var p in _pc.Values) { Object.Destroy(p.M); Object.Destroy(p.T.gameObject); } _pc.Clear(); _who.Clear(); }
+        private void Clean() { foreach (var c in _coins) Object.Destroy(c.T.gameObject); _coins.Clear(); foreach (var c in _cup.Values) Object.Destroy(c.gameObject); _cup.Clear(); foreach (var c in _shot.Values) Object.Destroy(c.gameObject); _shot.Clear(); foreach (var p in _pc.Values) { Object.Destroy(p.M); Object.Destroy(p.T.gameObject); } _pc.Clear(); _who.Clear(); }
 
         // ---------- dokunma için ekran karşılıkları ----------
         private Vector2 Scr(Vector3 w) { var p = _st.Cam.WorldToScreenPoint(w); return new Vector2(p.x, p.y); }
@@ -99,11 +99,14 @@ namespace DevMutfak.Game
                     case SEv.Returned: if (_shot.TryGetValue(e.A, out var st)) Fx.Splash(st.position, 22, 4.5f, Hud.Gold, Color.white); break;
                     case SEv.BossHit: _boss.Play("Hit_A", "Idle"); _shake = .16f; Fx.Splash(_boss.Root.position + new Vector3(0, 3, -.8f), 34, 5, Hud.Red, Hud.Gold); break;
                     case SEv.Hurt: _shake = .4f; break; case SEv.Boom: _shake = .5f; Fx.Splash(O + new Vector3(0, 3, -4), 60, 6, Art.Hex("#ff7a2a"), Art.Hex("#3a3550")); break;
-                    case SEv.End: if (Sim.Kind == Special.Giant && e.A == 3) { _shake = .6f; Fx.Splash(O + GiantAt, 90, 8, Art.Hex("#ffd24a"), Art.Hex("#fff0b0")); } if (e.A > 0) { Cheer(9); for (int q = 0; q < 6; q++) Fx.Glitter(O + new Vector3(Random.Range(-2f, 2f), Random.Range(2f, 6f), 0), 40, Art.Hex(q % 2 == 0 ? "#ffd24a" : "#ff4f9e")); } if (Sim.Kind == Special.Boss) _boss.Play(Sim.BossHp <= 0 ? "Sit_Floor_Down" : "Cheer", Sim.BossHp <= 0 ? "Sit_Floor_Idle" : null); break;
+                    case SEv.End: if (Sim.Kind == Special.Giant && e.A == 3) { _shake = .6f; Burst(); Fx.Splash(O + GiantAt, 90, 8, Art.Hex("#ffd24a"), Art.Hex("#fff0b0")); } if (e.A > 0) { Cheer(9); for (int q = 0; q < 6; q++) Fx.Glitter(O + new Vector3(Random.Range(-2f, 2f), Random.Range(2f, 6f), 0), 40, Art.Hex(q % 2 == 0 ? "#ffd24a" : "#ff4f9e")); } if (Sim.Kind == Special.Boss) _boss.Play(Sim.BossHp <= 0 ? "Sit_Floor_Down" : "Cheer", Sim.BossHp <= 0 ? "Sit_Floor_Idle" : null); break;
                 }
             }
         }
-        private float _joy, _bye; private readonly List<(Animal a, float t)> _out = new List<(Animal, float)>(); private readonly Dictionary<int, int> _cupFood = new Dictionary<int, int>();
+        private sealed class Coin { public Transform T; public Vector3 P, V; public float S; } private readonly List<Coin> _coins = new List<Coin>(); private static Mesh _coinM; private float _joy, _bye;
+        /// <summary>Hazine patlar: jetonlar fışkırır, yere düşüp seker.</summary>
+        private void Burst() { if (_coinM == null) _coinM = new MeshMaker().Rod(Art.Hex("#ffc93c"), 1, 0, 0, 0, .34f, .34f, .1f, null, 20).Rod(Art.Hex("#fff0b0"), 1, 0, 0, 0, .22f, .22f, .13f, null, 16).Build("jeton"); for (int i = 0; i < 34; i++) { var t = Art.Node("jeton", Root); Art.Put(t, _coinM, Art.Lit); float a = i * 2.4f, q = Random.Range(1.2f, 4.2f); _coins.Add(new Coin { T = t, P = GiantAt, V = new Vector3(Mathf.Cos(a) * q, Random.Range(5f, 10f), Mathf.Sin(a) * q * .8f - 1), S = Random.Range(6f, 14f) }); } }
+        private void TickCoins(float dt) { foreach (var c in _coins) { c.V.y -= 19 * dt; c.P += c.V * dt; if (c.P.y < .12f) { c.P.y = .12f; c.V = new Vector3(c.V.x * .5f, Mathf.Abs(c.V.y) > 1.2f ? -c.V.y * .42f : 0, c.V.z * .5f); if (c.V.y == 0) c.S = 0; } c.T.localPosition = c.P; c.T.localRotation = c.S > 0 ? Art.Q(_t * c.S, _t * c.S * .6f, 0) : Quaternion.identity; } } private readonly List<(Animal a, float t)> _out = new List<(Animal, float)>(); private readonly Dictionary<int, int> _cupFood = new Dictionary<int, int>();
         private void Cheer(float s) => _joy = Mathf.Max(_joy, s);
         private void Drop(int id) { if (_cup.TryGetValue(id, out var t)) { Object.Destroy(t.gameObject); _cup.Remove(id); } }
         private void Cut0()
@@ -134,7 +137,7 @@ namespace DevMutfak.Game
             }
             for (int i = _out.Count - 1; i >= 0; i--) { var (a, t) = _out[i]; t += dt; var p = a.Root.localPosition; p.y = Mathf.Abs(Mathf.Sin(t * 12)) * .7f; if (t > .5f) p.x += (p.x < 0 ? -1 : 1) * dt * 7; a.Root.localPosition = p; if (t > 1.4f) { a.Root.gameObject.SetActive(false); a.Joy = 0; _out.RemoveAt(i); } else _out[i] = (a, t); }
             bool crowd = s.Kind != Special.Throw && s.Kind != Special.FewCuts; for (int i = 0; i < _an.Count; i++) { var a = _an[i]; if (!a.Root.gameObject.activeSelf) continue; if (crowd) { a.Joy = _joy > 0 ? 1 : 0; var p = a.Root.localPosition; p.y = (s.Kind == Special.Dance ? .1f + _beat * .25f * (i % 2 == _side % 2 ? 1 : .3f) : 0) + (_joy > 0 ? Mathf.Abs(Mathf.Sin(_t * 9 + i)) * .5f : 0); a.Root.localPosition = p; } a.Tick(dt, _t, false); }
-            Fx.Tick(dt);
+            TickCoins(dt); Fx.Tick(dt);
         }
         private void TickThrow(float dt)
         {
