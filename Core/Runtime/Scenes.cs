@@ -17,15 +17,15 @@ namespace DevMutfak.Core
 
     public static class Scenes
     {
-        public const int Days = 5; public const double Swap = 1.25, CutTime = 15, CookTime = 6, DanceTime = 9.5, ServeTime = 13, FinalTime = 10, Spare = 5; public const double FinalCook = .9, CutMul = 1.4, GoldMul = 2; public const int HelpCups = 5, Batch = 5;
+        public const int Days = 5; public const double Swap = 1.25, CutTime = 15, CookTime = 6, DanceTime = 9.5, ServeTime = 13, FinalTime = 10, Spare = 5; public const double FinalCook = .9, CutMul = 1.4, GoldMul = 2; public const int HelpCups = 5, Batch = 3;
         private static Scene S(SceneKind k, Variant v = Variant.Plain) => new Scene(k, v, k == SceneKind.Cut ? CutTime : k == SceneKind.Cook ? v == Variant.Dance ? DanceTime : CookTime : k == SceneKind.Serve ? ServeTime : FinalTime);
         private static readonly Scene[][] Plans =
         {
             new[] { S(SceneKind.Cut), S(SceneKind.Serve), S(SceneKind.Final) },
             new[] { S(SceneKind.Cut), S(SceneKind.Cook), S(SceneKind.Serve), S(SceneKind.Final, Variant.Gold) },
             new[] { S(SceneKind.Serve, Variant.Thief), S(SceneKind.Cut, Variant.Bomb), S(SceneKind.Cook), S(SceneKind.Final, Variant.Crown) },
-            new[] { S(SceneKind.Cut, Variant.Gold), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Serve, Variant.Crown), S(SceneKind.Final, Variant.Thief) },
-            new[] { S(SceneKind.Cut, Variant.Giant), S(SceneKind.Cook), S(SceneKind.Serve, Variant.Throw), S(SceneKind.Final, Variant.Gold) },
+            new[] { S(SceneKind.Cut, Variant.Gold), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Serve, Variant.Crown), S(SceneKind.Final, Variant.Gold) },
+            new[] { S(SceneKind.Cut, Variant.Giant), S(SceneKind.Cook), S(SceneKind.Serve, Variant.Throw), S(SceneKind.Final, Variant.Crown) },
             new[] { S(SceneKind.Serve, Variant.Throw), S(SceneKind.Cut, Variant.Bomb), S(SceneKind.Cook, Variant.Dance), S(SceneKind.Final, Variant.Crown) },
         };
         /// <summary>O günün sahneleri; günün eski (hepsi birlikte) akışla oynanıyorsa null. Yeni oyuncu ilk günde yalnız keser ve dağıtır; eski kayıt doğrudan dört sahneyle başlar.</summary>
@@ -87,7 +87,7 @@ namespace DevMutfak.Core
             if (SceneAt < 0) OpenScene(0); foreach (var g in Glasses) g.FlyIn -= dt;
             if (SwapLeft > 0) { if ((SwapLeft -= dt) <= 0 && Now.Kind == SceneKind.Final) { FinalRush = true; Emit(Ev.Final); } if (Mini == null && (On == SceneKind.Serve || On == SceneKind.Final)) StepCustomers(dt); return; }
             DayTime += dt; SceneLeft -= dt; var k = Now.Kind; bool fin = k == SceneKind.Final;
-            if (Mini != null) StepMini(dt); else { if (k == SceneKind.Cut || fin) { StepFood(dt); StepPieces(dt); if (Frenzy > 0) { Frenzy -= dt; _wait = Math.Min(_wait, .05); } } if (k == SceneKind.Cook || fin) StepPot(dt); /* finalde kazan kendi kaynar: iki iş yeter */ if (k == SceneKind.Serve || fin) { StepGiant(dt); if (Has(Perk.Giant) && !_guest && !GiantHere && SceneLeft < SceneTime - 1.5) { _guest = true; CallGiant(); } StepCustomers(dt); } }
+            if (Mini != null) StepMini(dt); else { if (k == SceneKind.Cut || fin) { StepFood(dt); StepPieces(dt); if (Frenzy > 0) { Frenzy -= dt; _wait = Math.Min(_wait, .05); } } if (k == SceneKind.Cook || fin) StepPot(dt); /* finalde kazan kendi kaynar: iki iş yeter */ if (k == SceneKind.Serve || fin) { StepGiant(dt); if (Has(Perk.Giant) && (!fin || Plan.Any(x => x.Var == Variant.Throw)) && !_guest && !GiantHere && SceneLeft < SceneTime - 1.5) { _guest = true; CallGiant(); } StepCustomers(dt); } }
             StepRival(dt); if (Over) return; bool dry = k == SceneKind.Serve && Mini == null && Glasses.Count == 0 && Customers.All(c => c.Fill <= 0) && !GiantHere && Thief <= 0 || k == SceneKind.Cook && Mini == null && Pot.All(x => x < Config.PerGlass) || Mini != null && Mini.Over;
             if (dry && SceneLeft > .4) { _dry += dt; if (_dry > .45) { if (!fin) _spare = Math.Min(Scenes.Spare, _spare + Math.Floor(SceneLeft)); SceneLeft = 0; } } else _dry = 0; // iş bitti: kalan süre finale eklenir
             if (fin && Glasses.Count == 0) { if ((_empty += dt) > 1.4) { _empty = 0; for (int q = 0; q < 2; q++) Glasses.Add(new Glass { Food = _r.Index(Foods.Length), FlyIn = .3 + q * .1 }); } } else _empty = 0; /* ahtapot arada iki bardak uzatır */ OnStep?.Invoke(); if (SceneLeft <= 0) { _dry = 0; CloseScene(); }

@@ -180,7 +180,7 @@ namespace DevMutfak.Game
         private static readonly Vector3 HomeAt = new Vector3(0, 14.5f, 14), HomeTo = new Vector3(0, .2f, -1.35f); private Vector3 _ca = HomeAt, _ct = HomeTo, _ga = HomeAt, _gt = HomeTo;
         public void Focus(SceneKind? k, bool jump = false)
         {
-            switch (k) { case SceneKind.Cut: _ga = new Vector3(.2f, 12.6f, 7.7f); _gt = new Vector3(.2f, 1.5f, -1.75f); break; case SceneKind.Cook: _ga = new Vector3(PotAt.x - .1f, 9.8f, 9.2f); _gt = new Vector3(PotAt.x - .1f, 1.2f, 1); break; case SceneKind.Serve: _ga = new Vector3(-.3f, 10.6f, 14.2f); _gt = new Vector3(-.3f, .9f, 3.1f); break; default: _ga = HomeAt; _gt = HomeTo; break; } if (jump) { _ca = _ga; _ct = _gt; if (!Away) Aim(); }
+            switch (k) { case SceneKind.Cut: _ga = new Vector3(.2f, 12.6f, 7.7f); _gt = new Vector3(.2f, 1.5f, -2.35f); break; case SceneKind.Cook: _ga = new Vector3(PotAt.x - .1f, 9.8f, 9.2f); _gt = new Vector3(PotAt.x - .1f, 1.2f, 1); break; case SceneKind.Serve: _ga = new Vector3(-.3f, 10.6f, 14.2f); _gt = new Vector3(-.3f, .9f, 3.1f); break; default: _ga = HomeAt; _gt = HomeTo; break; } if (jump) { _ca = _ga; _ct = _gt; if (!Away) Aim(); }
         }
         private void Aim() { var a = Art.V(_ca.x, _ca.y, _ca.z); Cam.transform.position = a; Cam.transform.rotation = Quaternion.LookRotation(Art.V(_ct.x, _ct.y, _ct.z) - a, Vector3.up); }
         public void Look(bool away) { _set = null; Away = away; Fit(); }

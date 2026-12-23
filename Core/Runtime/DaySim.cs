@@ -169,7 +169,7 @@ namespace DevMutfak.Core
         public bool StirPot(double turns)
         {
             if (Over || !CookNowOk || !CanCook || CookSlot < 0 || CookBatch < 1) { Stirring = false; return false; }
-            Stirring = true; if (Foam > 0) return true; CookProgress += turns / (Config.StirTurns(_cook) * (Staged ? .62 : 1)); if (CookProgress >= 1) RaiseFoam(); return true;
+            Stirring = true; if (Foam > 0) return true; CookProgress += turns / (Config.StirTurns(_cook) * (Staged ? .38 : 1)); if (CookProgress >= 1) RaiseFoam(); return true;
         }
         public void EndStir() { if (!Stirring) return; Stirring = false; if (Foam > 0 && !Over) CookNow(true); }
         private void RaiseFoam() { CookProgress = 1; Foam = 1; Emit(Ev.FoamUp); }
