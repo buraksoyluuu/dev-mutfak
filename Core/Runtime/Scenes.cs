@@ -17,6 +17,8 @@ namespace DevMutfak.Core
 
     public static class Scenes
     {
+        /// <summary>Üçüncü yıldız gerçek bir hedef: rakibi yarı yarıya geçmek ister.</summary>
+        public const double Star2 = 1.15, Star3 = 1.42;
         public const double Swap = 1.25, CutTime = 15, CookTime = 6, DanceTime = 9.5, ServeTime = 12, FinalTime = 10, BossTime = 20, Short = 10; public const double CutMul = 1.4, GoldMul = 2; public const int HelpCups = 5, FinalCups = 9, Batch = 3, SpareMax = 5;
         private static Scene S(SceneKind k, Variant v = Variant.Plain, double t = 0) => new Scene(k, v, t > 0 ? t : k == SceneKind.Cut ? CutTime : k == SceneKind.Cook ? v == Variant.Dance ? DanceTime : CookTime : k == SceneKind.Serve ? v == Variant.Boss ? BossTime : ServeTime : FinalTime);
         private const SceneKind Cut = SceneKind.Cut, Cook = SceneKind.Cook, Serve = SceneKind.Serve, Final = SceneKind.Final;
@@ -38,7 +40,7 @@ namespace DevMutfak.Core
         /// <summary>O günün sahneleri. from: sahneli akışın başladığı gün (1'den küçükse eski akış, null). Eski kayıt doğrudan ikinci planla başlar.</summary>
         public static Scene[] For(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? null : k == Plans.Length ? BossPlan : Plans[k]; }
         /// <summary>Her planın verdiği puan farklı; rakip buna göre ayarlanır (bot ölçümü).</summary>
-        private static readonly double[] Yield = { 1, 1.02, .88, 1.22, .61, 1.14, 1.04, 1.12, 1.02, .97, .92 };
+        private static readonly double[] Yield = { 1, 1.02, .88, 1.22, .58, 1.14, 1.04, 1.1, 1, .92, .92 };
         public static double YieldOf(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? 1 : Yield[k]; }
         private static int PlanOf(int abs, int from)
         {
@@ -62,15 +64,15 @@ namespace DevMutfak.Core
         public int Cups => (int)((Pot[0] + Pot[1] + Pot[2] + .01) / Config.PerGlass) + Glasses.Count; public double PotCap => Staged ? 900 : Config.PotCapacity;
         /// <summary>Finalde her misafir kaç bardak içer: çok biriktiren çok dağıtır, emek boşa gitmez.</summary>
         public int Rounds { get; private set; } = 1; private int _foeBest; private double _foeTotal, _weight, _juice; private int _beatPour, _spare; private bool Var(Variant v) => Staged && Now.Var == v; private bool _shield;
-        private void SetupRival() { _foeBest = _r.Index(Plan.Length - 1); double form = Day < 3 ? 1 : _r.Range(.9, 1.12); _foeTotal = Scenes.Pace(Day, _p.Band) * Scenes.YieldOf(Day, _p.SceneFrom) * form * Math.Pow(Math.Max(.5, Math.Min(_p.Band == AgeBand.Under13 ? 2.6 : 1.8, _p.Skill)), .7); _weight = 0; for (int i = 0; i < Plan.Length; i++) _weight += Weight(i); }
+        private void SetupRival() { _foeBest = _r.Index(Plan.Length - 1); double form = Day < 3 ? 1 : _r.Range(.9, 1.12); _foeTotal = Scenes.Pace(Day, _p.Band) * Scenes.YieldOf(Day, _p.SceneFrom) * form * Math.Pow(Math.Max(.5, Math.Min(_p.Band == AgeBand.Under13 ? 2.6 : 1.8, _p.Skill)), .7); _foeTotal *= Math.Pow(.9, Math.Min(4, _p.FailsOn(Day))); /* üst üste kaybeden takılıp kalmaz */ if (Day == 11 && _p.Band == AgeBand.Under13) _foeTotal *= .88; /* yeni adaya yumuşak giriş */ _weight = 0; for (int i = 0; i < Plan.Length; i++) _weight += Weight(i); }
         private double Weight(int i) => Plan[i].Time * (Plan[i].Kind == SceneKind.Final ? 2.2 : 1);
         /// <summary>Rakip: her gün bir sahnede atağa kalkıp öne geçmeye çalışır; finalde kim iyiyse o kazanır.</summary>
         private void StagedRival(double dt)
         {
-            double pace = _foeTotal * Weight(SceneAt) / _weight / Now.Time, diff = Score - _rival; bool fin = On == SceneKind.Final, kid = _p.Band == AgeBand.Under13; double m = diff > 6 ? 1 + Math.Min(fin ? .7 : 1.8, 1.6 * (diff - 6) / (Score * .5 + 15)) : diff < (kid ? -3 : -9) ? kid ? .35 : .6 : 1;
+            double pace = _foeTotal * Weight(SceneAt) / _weight / Now.Time, diff = Score - _rival; bool fin = On == SceneKind.Final, kid = _p.Band == AgeBand.Under13; double m = diff > 6 ? 1 + Math.Min(fin ? 1.6 : 1.8, 1.6 * (diff - 6) / (Score * .5 + 15)) : diff < (kid ? -3 : -9) ? kid ? .35 : .6 : 1;
             double v = pace * m; if (Day > 2 && !fin && SceneAt == _foeBest) { v = Math.Max(v, Math.Min(pace * (kid ? 2.2 : 3), (Score + (kid ? 2 : 5) - _rival) / Math.Max(1.5, SceneLeft))); if (!_attack) { _attack = true; Emit(Ev.Attack); } } _rival += v * dt;
         }
-        private bool _attack;
+        private bool _attack, _petCut;
 
         private void Point(int n) { Result.Score += n * (FinalRush ? 2 : 1); }
         /// <summary>Kesilen su: her bardaklık bir puan.</summary>
@@ -79,9 +81,9 @@ namespace DevMutfak.Core
         private void OpenScene(int i)
         {
             SceneAt = i; var s = Now; SceneTime = SceneLeft = s.Time + (s.Kind == SceneKind.Final ? (Has(Perk.Final) ? 4 : 0) : s.Kind == SceneKind.Cut && !s.Mini ? (Has(Perk.Calm) ? 3 : 0) + (_p.HasPet(2) ? 2 : 0) : 0); SwapLeft = i == 0 ? .9 : Scenes.Swap; Mini = null; _thiefWait = 2.2; _vipWait = .8; Thief = 0; ThiefHolds = false; FinalRush = false;
-            if (s.Kind == SceneKind.Final) { int have = Math.Max(Scenes.FinalCups, Glasses.Count) + (_p.HasPet(0) ? 3 : 0); for (int q = Glasses.Count; q < have; q++) Glasses.Add(new Glass { Food = q % Foods.Length, FlyIn = .3 + q % 12 * .05 }); Rounds = Math.Max(1, Math.Min(4, (int)Math.Round(have / 22.0))); } // final elde bardakla başlar
+            if (s.Kind == SceneKind.Final) { int have = Math.Max(Scenes.FinalCups, Glasses.Count) + (_p.HasPet(0) ? 5 : 0); for (int q = Glasses.Count; q < have; q++) Glasses.Add(new Glass { Food = q % Foods.Length, FlyIn = .3 + q % 12 * .05 }); Rounds = Math.Max(1, Math.Min(4, (int)Math.Round(have / 22.0))); } // final elde bardakla başlar
             if (s.Kind == SceneKind.Cut) _wait = .05; if (s.Mini) { var k = s.Var == Variant.Giant ? Special.Giant : s.Var == Variant.Dance ? Special.Dance : s.Var == Variant.Boss ? Special.Boss : Special.Throw; Mini = new SpecialSim(k, _p.Band, (ulong)(Day * 97 + i), SceneTime, Cups); _beatPour = Math.Max(1, (int)Math.Ceiling(Cups / (Mini.Beats.Count * .75 + .01))); }
-            Emit(Ev.SceneOpen, i, (int)s.Kind);
+            Emit(Ev.SceneOpen, i, (int)s.Kind); if (i == 0 && _p.HasPet(5)) Emit(Ev.Pet, 5); if (s.Kind == SceneKind.Cut && !s.Mini && !_petCut) { _petCut = true; if (_p.HasPet(1)) Emit(Ev.Pet, 1); if (_p.HasPet(2)) Emit(Ev.Pet, 2); } if (s.Kind == SceneKind.Final) { if (_p.HasPet(0)) Emit(Ev.Pet, 0); if (_p.HasPet(7)) Emit(Ev.Pet, 7); } if (s.Kind == SceneKind.Serve && _p.HasPet(6)) Emit(Ev.Pet, 6);
         }
 
         /// <summary>Sahne kapanır: elde ne varsa bir sonrakine taşınır, hiçbir emek kaybolmaz.</summary>

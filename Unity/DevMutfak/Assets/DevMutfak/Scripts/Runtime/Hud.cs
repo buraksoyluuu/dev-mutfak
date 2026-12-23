@@ -95,14 +95,14 @@ namespace DevMutfak.Game
         /// <summary>Mutfak ligi: oyunun kendi karakterleri, gerçek oyuncu gibi gösterilmez.</summary>
         public void League(int[] pts)
         {
-            string[] ic = { Cards.HeroFace, "face_rival", "face_mage", "face_knight", "face_pirate", "serve" }, nm = { L.T("Sen", "You"), L.T("Bıyık", "Stache"), L.T("Mor", "Violet"), L.T("Teneke", "Tin"), L.T("Kapkaç", "Swipe"), L.T("Ahtapot", "Octo") }; var o = new List<int> { 0, 1, 2, 3, 4, 5 }; o.Sort((a, b) => pts[b] != pts[a] ? pts[b] - pts[a] : a - b);
+            string[] ic = { Cards.HeroFace, "face_rival", "face_mage", "face_knight", "face_pirate", "face_octo" }, nm = { L.T("Sen", "You"), L.T("Bıyık", "Stache"), L.T("Mor", "Violet"), L.T("Teneke", "Tin"), L.T("Kapkaç", "Swipe"), L.T("Ahtapot", "Octo") }; var o = new List<int> { 0, 1, 2, 3, 4, 5 }; o.Sort((a, b) => pts[b] != pts[a] ? pts[b] - pts[a] : a - b);
             var box = Img(_panel, Cream, 0, 8, 372, 134, 26, BC).rectTransform; Txt(box, L.T("Mutfak Ligi", "Kitchen League"), 17, 0, -6, 360, 24, TC, TextAnchor.MiddleCenter, true, Purple);
             for (int i = 0; i < 6; i++) { int k = o[i]; var c = Img(box, k == 0 ? Art.Hex("#ffe08a") : Art.Hex("#f4e7cb"), (i - 2.5f) * 60, 8, 56, 94, 16, BC).rectTransform; Txt(c, (i + 1) + ".", 15, 0, -2, 56, 20, TC, TextAnchor.MiddleCenter, true, i == 0 ? Red : Ink); Icon(c, ic[k], 0, 2, 38, 38, Mid); Txt(c, nm[k], 11, 0, 17, 56, 14, BC, TextAnchor.MiddleCenter); Txt(c, pts[k].ToString(), 14, 0, 2, 56, 16, BC, TextAnchor.MiddleCenter, true, Teal); }
         }
         /// <summary>Rakip çıldırdı: mor şerit, güç düğmeleri yanar.</summary>
         public void Mad(string t) { _madT.text = t; }
         private float _atkT; public void Attack(string t) { _madT.text = t; _atkT = 1.7f; }
-        private RectTransform _card; private float _cardT;
+        private RectTransform _card; private float _cardT; public bool CardOn => _card;
         /// <summary>Gün başı kartı: bugünün görevi, bir bakışta.</summary>
         public void Intro(string day, string title, string sub, string icon)
         {
@@ -223,7 +223,7 @@ namespace DevMutfak.Game
             Btn(c, Green, Art.Hex("#1d6337"), 0, 54, 230, 56, BC, 20, () => buy(i), out var y); Txt(y, Store.Price(i), 24, 0, 0, 220, 46, Mid, TextAnchor.MiddleCenter, true, Color.white); Btn(c, Cream, Cream, 0, 10, 200, 40, BC, 14, ClosePop, out var n); Txt(n, L.T("Şimdi değil", "Not now"), 17, 0, 0, 200, 36, Mid, TextAnchor.MiddleCenter, false, Teal);
         }
         /// <summary>Yeni kurulan parçanın rengi: isteyen açar, akşamı kalabalık etmez.</summary>
-        public void PaletteButton(Action open) { Btn(_panel, Cream, Sand, -78, 414, 58, 58, BR, 18, open, out var q); Icon(q, "palette", 0, -4, 32, 32, TC); Txt(q, L.T("Renk", "Colour"), 11, 0, 4, 58, 16, BC, TextAnchor.LowerCenter); }
+        public void PaletteButton(Action open) { Btn(_panel, Cream, Sand, -78, 430, 58, 58, BR, 18, open, out var q); Icon(q, "palette", 0, -4, 32, 32, TC); Txt(q, L.T("Renk", "Colour"), 11, 0, 4, 58, 16, BC, TextAnchor.LowerCenter); }
         public void Styles(string name, int now, Color[] cols, Action<int> pick) { var b = Pill(_panel, 0, 482, 200, 54, BC); b.GetComponent<Image>().raycastTarget = true; for (int i = 0; i < cols.Length; i++) { int k = i; Btn(b, cols[i], i == now ? Ink : Sand, (i - (cols.Length - 1) / 2f) * 58, 0, 46, 46, Mid, 23, () => pick(k), out var q); if (i == now) Img(q, Color.white, 0, 0, 14, 14, 7, Mid); } }
         /// <summary>Alınan geliştirme hemen görünür: ortada büyük simge ve ne kazandırdığı.</summary>
         public void Upgraded(Station s, int l) { DropCard(); var c = Img(_world, Green, 0, 150, 300, 92, 26, Mid); _card = c.rectTransform; Icon(_card, new[] { "knife", "cook", "serve" }[(int)s], 14, 0, 66, 66, ML); Txt(_card, new[] { L.T("Bıçak", "Knife"), L.T("Kazan", "Pot"), L.T("Servis", "Serving") }[(int)s] + " " + l + "!", 26, 90, -12, 200, 34, TL, TextAnchor.MiddleLeft, true, Color.white); var t = Txt(_card, Effect(s, l - 1), 15, 90, -46, 200, 40, TL, TextAnchor.UpperLeft, false, Color.white); t.horizontalOverflow = HorizontalWrapMode.Wrap; _cardT = 1.6f; }

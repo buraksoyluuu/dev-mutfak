@@ -66,14 +66,26 @@ namespace DevMutfak.Game
             }
             foreach (var c in _crack) c.gameObject.SetActive(false); _egg.gameObject.SetActive(true); _eggT = drop ? 0 : 9; _eggK = 0;
         }
+        /// <summary>Gece yuvası: yumurta parlar, kabuğun aralığından iki göz bakar.</summary>
+        public void Nest(bool on)
+        {
+            if (!on) { if (_nest) Object.Destroy(_nest.gameObject); _nest = _eyes = null; return; } if (!_egg) return; Nest(false); _nest = Art.Node("yuva", Root, EggAt.x, 0, EggAt.z); var g = Art.NewGlow(Art.Dot, Art.Hex("#ffd98a", .55f)); var q = Art.Node("isik", _nest, 0, .75f, -1.1f); Art.Put(q, new Mesh { name = "isik", vertices = new[] { new Vector3(-2.3f, -2.1f, 0), new Vector3(-2.3f, 2.1f, 0), new Vector3(2.3f, 2.1f, 0), new Vector3(2.3f, -2.1f, 0) }, uv = new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) }, colors = new[] { Color.white, Color.white, Color.white, Color.white }, triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 } }, g, false);
+            var m = new MeshMaker(); for (int i = 0; i < 16; i++) { float a = i * .3927f, r = .82f + .1f * (i % 3); m.Rod(Art.Hex(i % 2 == 0 ? "#c79a55" : "#e0bd78"), .1f, Mathf.Cos(a) * r, .1f + .07f * (i % 2), Mathf.Sin(a) * r, .06f, .08f, 1f, Art.Rot(Mathf.PI / 2, 0, 0) * Art.Rot(0, 0, a + .35f * (i % 3 - 1)), 8); } Art.Model("saman", _nest, m);
+            float y = .74f, rr = EggR(y); Color dk = Art.Hex("#2a1830"); _eyes = Art.Node("goz", _egg, 0, y, rr - .06f); var e = new MeshMaker().Ball(dk, .1f, 0, 0, 0, .34f, .17f, .1f, seg: 16); foreach (int s in new[] { -1, 1 }) e.Ball(Color.white, .9f, s * .13f, 0, .07f, .1f, .115f, .05f, seg: 14).Ball(dk, 1, s * .12f, -.01f, .11f, .055f, .07f, .03f, seg: 10).Ball(Color.white, 0, s * .12f + .02f, .03f, .135f, .02f, seg: 6); Art.Put(_eyes, e.Build("goz"), Art.Lit, false); _nestT = 0;
+        }
+        public void Poke() { _eggK = 1; _nestT = 1.1f; _fx.Glitter(EggMid + Vector3.up * .4f, 24, Art.Hex("#ffd24a")); }
+        private Transform _nest, _eyes; private float _nestT;
+        private void TickNest(float dt) { if (!_eyes) return; _nestT += dt; float c = _nestT % 3.6f, o = c < 1 ? 0 : c < 1.2f ? (c - 1) * 5 : c > 3.3f ? Mathf.Max(0, (3.5f - c) * 5) : c > 2.2f && c < 2.36f ? .1f : 1; _eyes.gameObject.SetActive(o > .02f); _eyes.localScale = new Vector3(1, Mathf.Max(.05f, o), 1); if (_nestT > 1 && _nestT - dt <= 1) _eggK = .8f; }
         private static float EggR(float y) { float t = Mathf.Clamp01(y / 1.36f); return .56f * Mathf.Sqrt(Mathf.Max(0, 4 * t * (1 - t))) * (1.16f - .34f * t); }
         private static Vector2[] EggLine() { var p = new Vector2[19]; for (int i = 0; i < 19; i++) { float y = 1.36f * i / 18f; p[i] = new Vector2(Mathf.Max(.003f, EggR(y)), y + .02f); } return p; }
         /// <summary>Dokununca çatlar: üç dokunuşta açılır.</summary>
         public void CrackEgg(int n) { _eggK = 1; for (int i = 0; i < 3; i++) _crack[i].gameObject.SetActive(i < n); _fx.Splash(EggMid, 10 + n * 6, 3, Art.Hex("#fff3dc"), Art.Hex(Animal.PetMain[_eggKind])); }
         public void Reveal(int pet, int mask) { _fx.Splash(EggMid, 70, 6, Art.Hex("#fff3dc"), Art.Hex(Animal.PetMain[pet])); _fx.Glitter(EggMid + Vector3.up * .5f, 90, Art.Hex("#ffd24a")); _fx.Glitter(EggMid, 60, Art.Hex("#ff8fc0")); ShowEgg(-1, false); ShowPets(mask); _pet[pet].Root.localPosition = Art.V(EggAt.x, 0, EggAt.z); _pet[pet].Kick(11); _petHop[pet] = 1.6f; _new = pet; _joy = 5; } private int _new = -1;
+        public bool EggNear(Vector2 s, Camera cam) { var p = cam.WorldToScreenPoint(EggMid); return (new Vector2(p.x, p.y) - s).magnitude < Screen.width * .32f; }
         public bool EggHit(Vector2 s, Camera cam) { if (!EggShown) return false; var p = cam.WorldToScreenPoint(EggMid); return (new Vector2(p.x, p.y) - s).magnitude < Screen.width * .12f; }
         private void TickPets(float dt)
         {
+            TickNest(dt);
             if (EggShown) { _eggT += dt / .6f; _eggK = Mathf.Max(0, _eggK - dt * 2.2f); float d = Mathf.Clamp01(_eggT), y = _eggT < 1 ? 5 * (1 - d * d) : 0, sq = _eggT >= 1 && _eggT < 2 ? Mathf.Sin((_eggT - 1) * 9) * .18f * (2 - _eggT) : 0, wob = Mathf.Max(0, Mathf.Sin(_t * 1.7f)) > .8f ? Mathf.Sin(_t * 26) * .07f : 0; _egg.localPosition = Art.V(EggAt.x, y, EggAt.z); _egg.localScale = new Vector3(1 + sq, 1 - sq, 1 + sq) * 1.08f; _egg.localRotation = Art.Q(0, 0, wob + Mathf.Sin(_t * 40) * .16f * _eggK); }
             for (int i = 0; i < _pet.Length; i++) { var a = _pet[i]; if (a == null || !a.Root.gameObject.activeSelf) continue; _petHop[i] = Mathf.Max(0, _petHop[i] - dt * 1.3f); var p = i == _new ? EggAt : PetAt[i]; float y = Mathf.Abs(Mathf.Sin(_petHop[i] * Mathf.PI)) * 1.1f + Mathf.Abs(Mathf.Sin(_t * 2.6f + i)) * .06f; a.Root.localPosition = Art.V(p.x, y, p.z); a.Joy = _petHop[i] > 0 || i == _new ? 1 : 0; a.Tick(dt, _t, false); }
         }

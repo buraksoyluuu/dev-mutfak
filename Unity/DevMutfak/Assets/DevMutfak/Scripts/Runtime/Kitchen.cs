@@ -45,7 +45,7 @@ namespace DevMutfak.Game
         {
             foreach (var c in _chunks.Values) Drop(c); _chunks.Clear(); foreach (var g in _guests.Values) Free(g); _guests.Clear(); foreach (var g in _leaving) Free(g); _leaving.Clear(); foreach (var g in _glasses.Values) Object.Destroy(g.T.gameObject); _glasses.Clear(); foreach (var f in _fly) Object.Destroy(f.T.gameObject); _fly.Clear(); _cheer = 0; Stage.Swirl = Stage.Foam = 0; Slices.Clear(); if (_giant != null) { Back(_giant); _giant = null; }
             int fo = (int)sim.Foe; if (_foes[fo] == null) _foes[fo] = new Actor(Cards.Model[fo], Stage.Root, .92f); Rival = _foes[fo]; for (int i = 0; i < 4; i++) if (_foes[i] != null) On(_foes[i].Root, i == fo); _loot.SetParent(Rival.Root, false); _blade = p.Level(Station.Knife); KnifeSharp.color = Cards.BladeColor(_blade).linear;
-            Sim = sim; Slow = 0; _rv = Stage.RivalAt; _down = false; _cheerT = 0; Rival.Play("Interact"); _crate = 0; Mood(); Stage.SetBuilt(p.Built(Config.Locate(sim.Day).floor)); Stage.Focus(sim.Staged ? sim.Plan[0].Kind : (SceneKind?)null, true); Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
+            Helpers(sim.Staged ? p.Pets : 0); Sim = sim; Slow = 0; _rv = Stage.RivalAt; _down = false; _cheerT = 0; Rival.Play("Interact"); _crate = 0; Mood(); Stage.SetBuilt(p.Built(Config.Locate(sim.Day).floor)); Stage.Focus(sim.Staged ? sim.Plan[0].Kind : (SceneKind?)null, true); Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
         }
         /// <summary>Günün gökyüzü; kısa özel sahneden dönünce yeniden kurulur.</summary>
         public void Mood() { int vn = Config.VenueOf(Sim.Day); Stage.SetFloor(vn); var (dd, ff) = Config.Locate(Sim.Day); if (vn == ff % 3) Stage.SetMood(new[] { 3, 0, 0, 0, 1, 0, 2, 1, 3, 0 }[dd % 10]); }
@@ -165,8 +165,14 @@ namespace DevMutfak.Game
             _cheer -= dt; Stage.Foam = s.Stirring || s.Foam > 0 ? (float)s.CookProgress : 0; Stage.FoamReady = s.Foam > 0;
             Stage.Heat = Mathf.Max(s.CookSlot >= 0 && s.CookBatch > 0 ? .28f : 0, Stage.Heat - real * .7f); int j2 = s.CookSlot; if (j2 < 0) { j2 = 0; for (int i = 1; i < s.Foods.Length; i++) if (s.Pot[i] > s.Pot[j2]) j2 = i; } Stage.JuiceFood = s.Pot[j2] > .5 ? s.Foods[j2] : -1; Stage.JuiceLevel = Mathf.Lerp(Stage.JuiceLevel, Mathf.Min(1, (float)(s.Pot[j2] / (s.Staged ? 320 : Config.PotCapacity))), Mathf.Min(1, dt * 6));
             int left = s.Over ? 0 : Mathf.Max(s.Queue.Count, Mathf.Min(_mob.Length, s.Demand - s.Result.Served - s.Result.Missed - s.Customers.Count)); for (int i = 0; i < _mob.Length; i++) { bool on = i < left; if (_mob[i].gameObject.activeSelf != on) _mob[i].gameObject.SetActive(on); if (on) { var p = _mob[i].localPosition; p.y = Mathf.Abs(Mathf.Sin(Time * (_cheer > 0 ? 11 : 3) + i * 1.3f)) * (_cheer > 0 ? .5f : .07f); _mob[i].localPosition = p; } }
-            TickBlade(dt); Fx.Tick(dt); Stage.Tick(dt, Time);
+            TickHelpers(dt); TickBlade(dt); Fx.Tick(dt); Stage.Tick(dt, Time);
         }
+        // ---------- yumurtadan çıkan dostlar kazanın yanında durur, sırası gelen zıplayıp yardım eder ----------
+        private readonly Animal[] _pet = new Animal[Progress.PetCount]; private readonly float[] _petHop = new float[Progress.PetCount]; private static readonly Vector3[] PetAt = { new Vector3(-1.95f, 0, 1.75f), new Vector3(-2.75f, 0, 1.35f), new Vector3(-2f, 0, .75f) };
+        private void Helpers(int mask) { int n = 0; for (int i = Progress.PetCount - 1; i >= 0; i--) { bool on = (mask & 1 << i) != 0 && n < PetAt.Length; if (on && _pet[i] == null) { _pet[i] = new Animal(0, Stage.Root, i); _pet[i].Root.localScale = Vector3.one * .72f; } if (_pet[i] == null) continue; _pet[i].Root.gameObject.SetActive(on); _petHop[i] = 0; if (on) { var q = PetAt[n++]; _pet[i].Root.localPosition = Art.V(q.x, 0, q.z); _pet[i].Root.localRotation = Art.Q(0, .25f, 0); } } }
+        /// <summary>Dost gücünü kullandı: zıplar, parlar; ekrandaki yerini döndürür (görünmüyorsa null).</summary>
+        public Vector2? PetHelp(int i) { if (_pet[i] == null || !_pet[i].Root.gameObject.activeSelf) return null; _petHop[i] = 2; _pet[i].Kick(9); var w = _pet[i].Root.position + Vector3.up * 1.3f; Fx.Glitter(w, 34, Art.Hex("#ffd24a")); var s = Stage.Cam.WorldToScreenPoint(w); return new Vector2(s.x, s.y); }
+        private void TickHelpers(float dt) { for (int i = 0; i < _pet.Length; i++) { var a = _pet[i]; if (a == null || !a.Root.gameObject.activeSelf) continue; _petHop[i] = Mathf.Max(0, _petHop[i] - dt * 1.6f); var q = a.Root.localPosition; q.y = Mathf.Abs(Mathf.Sin(_petHop[i] * Mathf.PI)) * .9f + Mathf.Abs(Mathf.Sin(Time * 3 + i)) * .05f; a.Root.localPosition = q; a.Joy = _petHop[i] > 0 || _cheer > 0 ? 1 : 0; a.Tick(dt, Time, false); } }
 
         private void TickFruit(float dt)
         {
