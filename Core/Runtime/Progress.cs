@@ -63,7 +63,7 @@ namespace DevMutfak.Core
         {
             if (r.Day < 3) return null; bool kid = Band == AgeBand.Under13; Item? o = null; int ads = 0; for (int i = 0; i < AdSeen.Length; i++) ads += AdSeen[i];
             if (r.Day - OfferDay < Config.OfferGap && OfferDay <= r.Day && OfferDay > 0) return null; void Try(bool when, Item i) { if (o == null && when && !Has(i) && LastOffer != (int)i && OfferShown[(int)i] < Config.OfferMax && !(kid && i > LastForever)) o = i; }
-            bool foe = r.Won && Config.FoeOf(r.Day) != Foe.Chef; Try(!r.Won && FailsOn(r.Day) >= 2, Item.Bag); Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Starter); Try(foe && r.Day >= 4, Item.Costume); Try(ads >= Config.OfferAds * (1 + OfferShown[(int)Item.NoAds]), Item.NoAds); Try(r.Day > 5 && (NewBlade || r.Record), Item.Skin); Try(PiggyFull, Item.Piggy); Try(r.Won && r.Day >= 8, Item.Starter);
+            bool foe = r.Won && Config.FoeOf(r.Day) != Foe.Chef; Try(!r.Won && (FailsOn(r.Day) >= 2 || r.Rival - r.Score <= 3), Item.Bag); Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Starter); Try(foe && r.Day >= 4, Item.Costume); Try(ads >= Config.OfferAds * (1 + OfferShown[(int)Item.NoAds]), Item.NoAds); Try(r.Day > 5 && (NewBlade || r.Record), Item.Skin); Try(PiggyFull, Item.Piggy); Try(r.Won && r.Day >= 8, Item.Starter);
             if (r.Day > 5) NewBlade = false; LastOffer = o == null ? -1 : (int)o.Value; if (o != null) { OfferShown[(int)o.Value]++; OfferDay = r.Day; } return o;
         }
         /// <summary>Satın alma onaylanınca verilecekler.</summary>

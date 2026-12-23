@@ -41,7 +41,7 @@ namespace DevMutfak.Game
             int m = _p.CoinGap(); if (m > 0 && _coinAds < 2) Reward(AdPlace.Coins, L.T("Eksik jeton", "Missing coins"), () => { _coinAds++; _p.Coins += m; _s.Chord(3, 5); ShowEvening(); });
         }
         /// <summary>13 altında önce ebeveyn kapısı. Test sürümünde ücret alınmaz; mağaza bağlanınca satın alma burada başlar.</summary>
-        private void Wear(int d) { _p.Dress = Cards.Dress = d; if (_night) { _isl.Dress(); _isl.HeroCheer(); } Save(); }
+        private void Wear(int d) { _p.Dress = Cards.Dress = d; Cards.Foe = -1; if (_night) { _isl.Dress(); _isl.HeroCheer(); } Save(); }
         private void BuyItem(Item i, Action after) { void Ok() { _p.Grant(i); if (i == Item.Costume) Wear(_res != null && Config.FoeOf(_res.Day) != Foe.Chef ? (int)Config.FoeOf(_res.Day) : 2); Cards.Skin = _p.Owns("skin"); Save(); _s.Chord(0, 2, 4, 7); Haptics.Tap(3); _h.ClosePop(); if (_res != null) ShowEvening(); after?.Invoke(); } if (_p.Band == AgeBand.Under13) _h.AskParent(Ok); else Ok(); }
         private void OpenShop() => _h.Shop(_p, i => BuyItem(i, OpenShop));
         private void Next() { int d = _p.NextDay ?? _res.Day; if (_p.BetweenDue(_res, _sawTonight)) { _p.AdShown[(int)AdPlace.Between]++; _s.Mute = _s.MuteMusic = true; _h.PlayAd(L.T("Sıradaki gün hazırlanıyor", "Next day is loading"), 5, () => { Toggles(); _p.AdSeen[(int)AdPlace.Between]++; StartDay(d); }); } else StartDay(d); }
@@ -56,7 +56,7 @@ namespace DevMutfak.Game
         public void StartDay(int abs)
         {
             _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = _offer = false; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _res = null; _touch.Clear(); _sim = new DaySim(_p, abs, (ulong)DateTime.UtcNow.Ticks); _k.Begin(_sim, _p); var (d, f) = Config.Locate(abs);
-            var (t, sub, ic) = Mission(_sim.Mission, abs); _h.Foe("face_" + Cards.Model[(int)_sim.Foe]); _h.PerkIcon(null); _h.BladeTint = Cards.BladeColor(_p.Level(Station.Knife)); if (abs < Config.PerkDay) _h.Intro(L.T("Gün ", "Day ") + d, t, sub, ic); else { _offer = _choose = true; var (a, b) = Config.PerksOf(abs, _p.FailsOn(abs)); _h.Choose(L.T("Gün ", "Day ") + d, t, _sim.Foe, a, b, Picked); _h.League(_p.League); if (abs > 3 && abs % 2 == 0 && (_p.Owns("noads") || _p.CanAd(Today) && _p.AdRested)) { _h.BothButton(); _p.AdShown[(int)AdPlace.Both]++; } } Save();
+            var (t, sub, ic) = Mission(_sim.Mission, abs); Cards.Foe = (int)_sim.Foe; _h.Foe("face_" + Cards.Model[(int)_sim.Foe]); _h.PerkIcon(null); _h.BladeTint = Cards.BladeColor(_p.Level(Station.Knife)); if (abs < Config.PerkDay) _h.Intro(L.T("Gün ", "Day ") + d, t, sub, ic); else { _offer = _choose = true; var (a, b) = Config.PerksOf(abs, _p.FailsOn(abs)); _h.Choose(L.T("Gün ", "Day ") + d, t, _sim.Foe, a, b, Picked); _h.League(_p.League); if (abs > 3 && abs % 2 == 0 && (_p.Owns("noads") || _p.CanAd(Today) && _p.AdRested)) { _h.BothButton(); _p.AdShown[(int)AdPlace.Both]++; } } Save();
         }
         private bool _choose; public bool Choosing => _choose;
         public void Picked(Perk k) { if (!_choose) return; _sim.Perk = k; _choose = _offer = false; _h.HidePanel(); _h.PerkIcon(Cards.Of(k).icon); _s.Chord(2, 4, 7); Haptics.Tap(2); var (t, sub, ic) = Mission(_sim.Mission, _sim.Day); if (_sim.Day <= Config.CookDay + 2) _h.Intro(L.T("Gün ", "Day ") + Config.Locate(_sim.Day).day, t, sub, ic == "face_rival" ? "face_" + Cards.Model[(int)_sim.Foe] : ic); }
