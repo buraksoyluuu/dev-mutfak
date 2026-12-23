@@ -190,7 +190,7 @@ namespace DevMutfak.Core
             CookBatch = best < 0 ? 0 : Math.Min(!CanCook ? 1 : Staged ? Scenes.Batch : Config.Batch, Math.Min((int)(Pot[best] / Config.PerGlass), CounterMax - on[best]));
             if (best < 0) return;
             if (Foam > 0) { Foam -= dt / Config.FoamSeconds(_p.Band); if (Foam <= 0) CookNow(false); return; }
-            if (On == SceneKind.Cook) { if (CookProgress >= 1 && !Stirring) CookNow(false); return; } /* kazan sahnesinde yalnız parmak pişirir */ CookProgress += dt * (!CanCook ? Config.EasyCook : Config.AutoCook) / (Config.CookSeconds(_cook) * CookBatch);
+            if (On == SceneKind.Cook) { if (CookProgress >= 1 && !Stirring) CookNow(false); return; } /* kazan sahnesinde yalnız parmak pişirir */ CookProgress += On == SceneKind.Final ? dt / Scenes.FinalCook : dt * (!CanCook ? Config.EasyCook : Config.AutoCook) / (Config.CookSeconds(_cook) * CookBatch);
             if (CookProgress < 1) return; if (Stirring) RaiseFoam(); else CookNow(false);
         }
 

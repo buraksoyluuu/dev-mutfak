@@ -162,6 +162,10 @@ namespace DevMutfak.Core.Tests
         {
             foreach (int from in new[] { 1, 11 }) foreach (var b in Player.All.Take(4)) { int won = 0, all = 0; for (int s = 1; s <= 12; s++) { var p = new Progress { Age = b.Age, SceneFrom = from }; if (from > 1) { for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; p.Levels[0] = new[] { 6, 6, 5 }; } var r = new Rng((ulong)s); for (int k = 0; k < 5; k++) { var d = new DaySim(p, from + k, (ulong)(s * 50 + k)); Bot.PlayDay(d, b, r, p); p.Finish(d.Result); all++; if (d.Result.Won) won++; Assert.True(d.Clock < 75, "gün uzun: " + d.Clock); } } double w = won / (double)all; Assert.True(w > .55 && w <= 1, $"{b.Name} {from}: %{100 * w:0}"); }
         }
+        [Test] public static void Finalde_kimse_bardaksiz_beklemez()
+        {
+            foreach (var b in Player.All.Take(3)) for (int k = 0; k < 5; k++) { var d = Staged(k, out var p, b.Age); double dry = 0, worst = 0; var r = new Rng(4); d.OnStep = () => { if (d.On == SceneKind.Final && !d.Swapping && d.Glasses.Count == 0 && d.Customers.All(c => c.Fill <= 0)) { dry += 1 / 30.0; worst = Math.Max(worst, dry); } else dry = 0; }; Bot.PlayDay(d, b, r, p); Assert.True(worst < 2.5, $"{b.Name} gün {k}: {worst:0.0} sn boş"); }
+        }
         [Test] public static void Bicak_ve_kazan_yeni_adaya_gelir()
         {
             var p = new Progress(); p.Levels[0] = new[] { 6, 5, 4 }; for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; int c = p.Cost(Station.Knife); p.SetFloor(1); Assert.Equal(6, p.Level(Station.Knife)); Assert.Equal(5, p.Level(Station.Cook)); Assert.Equal(0, p.Level(Station.Serve)); Assert.True(p.Cost(Station.Knife) < c, "yeni adada ilk yükseltme ucuz"); p.Coins = 9999; Assert.True(p.Buy(Station.Knife)); Assert.Equal(7, p.Level(Station.Knife)); Assert.True(new DaySim(p, 11, 1) != null);
