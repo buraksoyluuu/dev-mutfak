@@ -136,6 +136,14 @@ namespace DevMutfak.Core.Tests
         {
             var p = new Progress { Coins = 996, Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = i < 8 ? 2 : 1; p.Levels[0] = new[] { 6, 6, 4 }; p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(18, p.StarSum(0)); Assert.True(p.NextDay == 11 && p.SpecialDue); var d = new DaySim(p, 11, 1); Assert.True(p.Floor == 1 && p.Cost(Station.Knife) <= 200, "yeni adada ucuz başlar: " + p.Cost(Station.Knife));
         }
+        [Test] public static void Reklamla_alinan_sure_ise_yarar()
+        {
+            int ok = 0, all = 0; for (ulong q = 1; q < 60; q++) { var p = P(1, 6); p.Skill = .9 + q % 12 * .15; var d = new DaySim(p, 7, q); bool took = false; Run(d, 90, () => { if (d.OfferExtra) { took = true; d.AnswerExtra(true); } d.Hone(); if (d.Twist != Twist.Bomb) d.Cut(new Vec3(.3, 1, .2), 0); d.StirPot(.02); d.BeginSweep(); foreach (var c in d.Customers.ToArray()) d.Sweep(c); }); if (took) { all++; if (d.Result.Won) ok++; } } Assert.True(all >= 3 && ok >= all * .7, $"ek süreyle kazanılan {ok}/{all}");
+        }
+        [Test] public static void Secilen_meyve_pinyatadan_sonra_gelir()
+        {
+            int seen = 0; for (ulong q = 1; q < 9; q++) { var d = new DaySim(P(1, 5), 6, q); int want = -1; Run(d, 50, () => { if (want >= 0 && d.FoodOn && d.Twist == Twist.None) { if (d.FoodKind != Config.GoldenFood) { Assert.Equal(want, d.JuiceKind); seen++; } want = -1; } if (want < 0 && d.Twist == Twist.Pinata && d.Landed) { want = d.Foods[seen % d.Foods.Length]; d.CallFood(want); } d.Hone(); d.Cut(new Vec3(.3, 1, .2), 0); }); } Assert.True(seen > 5);
+        }
         [Test] public static void Ozel_gun_jetonu_oynanacak_adaya_girer()
         {
             var p = new Progress { Coins = 996, Age = AgeBand.Adult }; for (int i = 0; i < 10; i++) p.Stars[0][i] = 2; int c = p.FinishSpecial(new SpecialSim(0, AgeBand.Adult, 1), false, out _); var d = new DaySim(p, 11, 1); Assert.True(p.Floor == 1 && c > 0); Assert.Equal(c, p.Coins); Assert.Equal(996, p.Tills[0]);
