@@ -167,7 +167,7 @@ namespace DevMutfak.Game
             _hatchThen = then; _hatchN = 0; _hatchT = 1; _ar.Close(); _h.CloseSpecial(); _sp = null; _night = true; _phase = 3; _paused = _offer = false; int f = _p.TopFloor; _isl.Open(_p, f, true); _isl.ShowPets(0); _isl.Solo(true); _isl.ShowEgg(_p.Egg, false); var at = _isl.EggMid; _stage.LookAt(at + new Vector3(0, 2.1f, -6.2f), at + new Vector3(0, .25f, 0), Art.Hex(f == 1 ? "#2c6f63" : f == 2 ? "#4f86ad" : "#1597b0"), Art.Hex("#ffe2b0")); _h.HatchScreen(); _s.Chord(0, 4, 7);
         }
         private readonly List<int> _petQ = new List<int>(); private float _petT;
-        private void PetHelps() { int i = _petQ[0]; _petQ.RemoveAt(0); _petT = .9f; var at = _k.PetHelp(i); if (at == null) return; float w = Screen.width; _h.Float(new Vector2(Mathf.Clamp(at.Value.x, w * .3f, w * .7f), Mathf.Clamp(at.Value.y + 24 * _h.Unit, Screen.height * .2f, Screen.height * .8f)), Hud.PetName(i) + ": " + Hud.PetShort(i), Hud.Gold, 27, 1.5f); _s.Chord(4, 6); Haptics.Tap(1); }
+        private void PetHelps() { int i = _petQ[0]; _petQ.RemoveAt(0); _petT = .9f; var at = _k.PetHelp(i); if (at == null) return; float w = Screen.width; _h.Float(new Vector2(Mathf.Clamp(at.Value.x, w * .3f, w * .7f), Mathf.Clamp(at.Value.y + 24 * _h.Unit, Screen.height * .2f, Screen.height * .8f)), Hud.PetName(i) + ": " + Hud.PetShort(i), Hud.Gold, 29, 1.7f); _s.Chord(4, 6); Haptics.Tap(1); }
         private void HatchFrame(float dt)
         {
             _isl.Tick(dt); _h.TickSpecial(dt, null); _hatchT -= dt; if (_hatchN >= 3) { if (_hatchN == 3 && _hatchT <= 0) { _hatchN = 4; int e = _p.Hatch(); _isl.Reveal(e, 1 << e); _s.Burst(); _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); _h.HatchDone(e, _p.Pets, () => { _h.HidePanel(); _isl.Close(); _phase = 0; _night = false; _stage.Look(false); var t = _hatchThen; _hatchThen = null; t?.Invoke(); }); Save(); } return; }
@@ -200,7 +200,7 @@ namespace DevMutfak.Game
             else if (_eggNew) { _eggNew = false; _isl.ShowEgg(_p.Egg, true); _growT = 1.5f; _nest = true; _s.Whoosh(); _s.Chord(4, 5, 7); Haptics.Tap(2); return; }
             else if (_nest) { _nest = false; StartNest(); return; }
             else { if (!_offered && _nights > 1 && !CanUpgrade) { _offered = true; if (_p.OfferFor(_res) is Item of) { _h.Offer(of, _p.Piggy, i => BuyItem(i, null)); Save(); } } return; }
-            _growT = 1.3f; var w = _stage.Cam.WorldToScreenPoint(at); _h.Float(new Vector2(Mathf.Clamp(w.x, Screen.width * .36f, Screen.width * .64f), Mathf.Min(w.y, Screen.height - 215 * _h.Unit)), say, Hud.Gold, 30, 2.2f); _s.Burst(); Haptics.Tap(3); Save();
+            _growT = 1.3f; var w = _stage.Cam.WorldToScreenPoint(at); _h.Float(new Vector2(Mathf.Clamp(w.x, Screen.width * .36f, Screen.width * .64f), Mathf.Min(w.y + 46 * _h.Unit, Screen.height - 190 * _h.Unit)), say, Hud.Gold, 30, 2.2f); _s.Burst(); Haptics.Tap(3); Save();
         }
 
         // ---------- ayarlar (kayıttaki işaret kümesinde durur) ----------

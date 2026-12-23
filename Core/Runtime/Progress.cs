@@ -45,11 +45,11 @@ namespace DevMutfak.Core
         /// <summary>Aynı gün kazandıkça yumurta büyür: göz, sonra çatlaklar.</summary>
         public int EggWins; public bool WarmEgg(DayResult r, string today) { if (!r.Won || Egg < 0 || EggReady(today) || EggWins >= 3) return false; EggWins++; return true; }
         // ---- günün oyunu: ikinci takvim gününden başlar, her gün bir kez; kaçıran bir şey kaybetmez ----
-        public string DailyDay = ""; public int DailyN; private static readonly Special[] DailyOrder = { Special.FewCuts, Special.Throw, Special.Boss, Special.Dance, Special.Giant };
+        public string DailyDay = ""; public int DailyN;
         public bool DailyReady(string today) => DailyDay != "" && DailyDay != today;
         public int DailyKind = 2; public int DailyGame => DailyKind + 5 * (DailyKind == (int)Special.FewCuts ? 2 + DailyN % 3 : Math.Min(2, DailyN / 4));
-        /// <summary>Yarının oyunu: son ve sıradaki özel günden, dünkünden farklı olan.</summary>
-        public void PlanDaily() { int prev = DailyN == 0 ? -1 : DailyLast; for (int i = 0; i < 5; i++) { int k = (int)DailyOrder[(DailyN + i) % 5]; if (k == prev || k == Specials % 5 || Specials > 0 && k == (Specials - 1) % 5) continue; DailyKind = k; return; } }
+        /// <summary>Yarının oyunu: oynanmış ve sıradaki özel bölümlerden en uzak olanı.</summary>
+        public void PlanDaily() { int k = (Specials + (Specials == 0 ? 4 : 3)) % 5; if (DailyN > 0 && k == DailyLast) k = Specials == 0 ? 3 : (Specials + 2) % 5; DailyKind = k; }
         /// <summary>0 jeton, 1 çılgın bıçak, 2 dev zili, 3 devin eşyası (raf dolunca jeton).</summary>
         public int DailyLast = -1; public int DailyPrize { get { int z = new[] { 3, 1, 3, 2 }[DailyN % 4]; return z == 3 && Album >= Config.AlbumSize ? 0 : z; } } public int DailyCoins => Config.Round(Math.Max(60, LastEarn) * .8);
         /// <summary>Ödül her durumda gelir, madalya yalnız jetonu artırır.</summary>

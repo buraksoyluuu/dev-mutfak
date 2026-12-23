@@ -32,7 +32,7 @@ namespace DevMutfak.Game
         /// <summary>Sahne açılışı: ekranı boydan geçen renkli şerit, tek kelime, tek ipucu.</summary>
         public void SceneBand(Scene s)
         {
-            DropBand(); DropCard(); _later = null; _sayT = 0; _sayBox.gameObject.SetActive(false); foreach (var t in _tags) t.Age = Mathf.Max(t.Age, t.Life * .8f); var b = Img(_world, Art.Hex(SceneColor[(int)s.Kind]), 0, 40, 440, 128, 4, Mid); _band = b.rectTransform; Icon(_band, SceneIcon(s), 40, 4, 82, 82, ML); string n = SceneName(s).ToUpper(L.Turkish ? new System.Globalization.CultureInfo("tr-TR") : System.Globalization.CultureInfo.InvariantCulture) + "!";
+            DropBand(); DropCard(); _later = null; _sayT = 0; _sayBox.gameObject.SetActive(false); foreach (var t in _tags) t.Age = Mathf.Max(t.Age, t.Life * .95f); var b = Img(_world, Art.Hex(SceneColor[(int)s.Kind]), 0, 40, 440, 128, 4, Mid); _band = b.rectTransform; Icon(_band, SceneIcon(s), 40, 4, 82, 82, ML); string n = SceneName(s).ToUpper(L.Turkish ? new System.Globalization.CultureInfo("tr-TR") : System.Globalization.CultureInfo.InvariantCulture) + "!";
             Txt(_band, n, n.Length > 14 ? 27 : n.Length > 10 ? 33 : 42, 132, 16, 270, 54, ML, TextAnchor.MiddleLeft, true, Color.white); Txt(_band, SceneHint(s), 16, 133, -27, 270, 26, ML, TextAnchor.MiddleLeft, true, Art.Hex("#fff2c4")); _bandT = 0; TickBand(0);
         }
         private void DropBand() { if (_band) UnityEngine.Object.Destroy(_band.gameObject); _band = null; }
