@@ -21,6 +21,9 @@ namespace DevMutfak.Game
         }
         /// <summary>Seçim düğmesinin ekrandaki yeri; yoksa null.</summary>
         public Vector2? PickPx(int food) { int i = _pickF == null ? -1 : Array.IndexOf(_pickF, food); if (i < 0 || !_pick[0] || !_pick[0].gameObject.activeSelf) return null; var a = Screen.safeArea; return new Vector2(a.xMin + 40 * Unit, a.yMax - (120 + 62 * i) * Unit); }
+        private bool Picking => _safe.gameObject.activeSelf && _pick[0] && _pick[0].gameObject.activeSelf;
+        /// <summary>Kesik bu düğmelerin üstünden de başlayabilir.</summary>
+        public bool OverPick(Vector2 p) { if (!Picking || _pickF == null) return false; var a = Screen.safeArea; float x = (p.x - a.xMin) / Unit, y = (a.yMax - p.y) / Unit; return x < 72 && y > 88 && y < 92 + 62 * _pickF.Length; }
         private Transform _bladeBox;
         public static string BladeIcon(Blade b) => new[] { "knife", "chain", "boomerang", "magnet" }[(int)b];
         public static string BladeName(Blade b) => new[] { L.T("Düz bıçak", "Plain knife"), L.T("Zincir bıçak", "Chain knife"), L.T("Bumerang bıçak", "Boomerang knife"), L.T("Mıknatıs bıçak", "Magnet knife") }[(int)b];
@@ -39,7 +42,7 @@ namespace DevMutfak.Game
         public static string SpecialText(Special s) => new[] { L.T("Kat kat soy, hazineye in!", "Peel it down to the treasure!"), L.T("Bardağı uzaktaki misafire fırlat", "Fling cups to faraway guests"), L.T("Az kesikle herkese dilim çıkar", "A slice for everyone, few cuts"), L.T("Halka kazana değince dokun", "Tap when the ring hits the pot"), L.T("Attığı meyveleri kesip geri yolla", "Slice his fruit right back at him") }[(int)s];
         public void OpenSpecial(SpecialSim s, string foe)
         {
-            HidePanel(); Show(_safe, false); Show(_world, true); Hand(null); Show(_guide, false); Show(_bubble, false); foreach (var b in _bub.Values) b.R.gameObject.SetActive(false); if (_sp) UnityEngine.Object.Destroy(_sp.gameObject); _sp = Full("ozel", _root); _sp.SetSiblingIndex(_panel.GetSiblingIndex()); _sp.offsetMin = _safe.offsetMin; _sp.offsetMax = _safe.offsetMax; _sp.anchorMin = _safe.anchorMin; _sp.anchorMax = _safe.anchorMax; _spMedal = 0; _spLast = -1;
+            foreach (var t in _tags) UnityEngine.Object.Destroy(t.R.gameObject); _tags.Clear(); HidePanel(); Show(_safe, false); Show(_world, true); Hand(null); Show(_guide, false); Show(_bubble, false); foreach (var b in _bub.Values) b.R.gameObject.SetActive(false); if (_sp) UnityEngine.Object.Destroy(_sp.gameObject); _sp = Full("ozel", _root); _sp.SetSiblingIndex(_panel.GetSiblingIndex()); _sp.offsetMin = _safe.offsetMin; _sp.offsetMax = _safe.offsetMax; _sp.anchorMin = _safe.anchorMin; _sp.anchorMax = _safe.anchorMax; _spMedal = 0; _spLast = -1;
             var p = Pill(_sp, 10, -8, 310, 58, TL); bool boss = s.Kind == Special.Boss; var tr = Img(p, Art.Hex("#ecdcbc"), 14, -16, SpW, 16, 8, TL); _spFill = Img(tr.transform, boss ? Purple : Green, 0, 0, 16, 16, 8, BL).rectTransform;
             for (int i = 0; i < 3; i++) { _spStar[i] = null; if (boss) continue; float x = SpW * (i + 1) / 3.12f; _spStar[i] = Icon(p, "star", 14 + x, -24, 30, 30, TL); _spStar[i].rectTransform.pivot = Mid; } if (boss) { var f = Icon(p, foe, 14 + SpW, -24, 46, 46, TL); f.rectTransform.pivot = Mid; }
             var tm = Img(p, Art.Hex("#ecdcbc"), 14, 9, SpW, 7, 3.5f, BL); _spTime = Img(tm.transform, Teal, 0, 0, SpW, 7, 3.5f, BL).rectTransform; Show(tm.rectTransform, s.TotalTime > 0 && !boss);

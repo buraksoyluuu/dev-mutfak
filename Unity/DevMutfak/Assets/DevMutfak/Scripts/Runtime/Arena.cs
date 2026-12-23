@@ -99,7 +99,7 @@ namespace DevMutfak.Game
                     case SEv.Returned: if (_shot.TryGetValue(e.A, out var st)) Fx.Splash(st.position, 22, 4.5f, Hud.Gold, Color.white); break;
                     case SEv.BossHit: _boss.Play("Hit_A", "Idle"); _shake = .16f; Fx.Splash(_boss.Root.position + new Vector3(0, 3, -.8f), 34, 5, Hud.Red, Hud.Gold); break;
                     case SEv.Hurt: _shake = .4f; break; case SEv.Boom: _shake = .5f; Fx.Splash(O + new Vector3(0, 3, -4), 60, 6, Art.Hex("#ff7a2a"), Art.Hex("#3a3550")); break;
-                    case SEv.End: if (e.A > 0) { Cheer(9); for (int q = 0; q < 6; q++) Fx.Glitter(O + new Vector3(Random.Range(-2f, 2f), Random.Range(2f, 6f), 0), 40, Art.Hex(q % 2 == 0 ? "#ffd24a" : "#ff4f9e")); } if (Sim.Kind == Special.Boss) _boss.Play(Sim.BossHp <= 0 ? "Sit_Floor_Down" : "Cheer", Sim.BossHp <= 0 ? "Sit_Floor_Idle" : null); break;
+                    case SEv.End: if (Sim.Kind == Special.Giant && e.A == 3) { _shake = .6f; Fx.Splash(O + GiantAt, 90, 8, Art.Hex("#ffd24a"), Art.Hex("#fff0b0")); } if (e.A > 0) { Cheer(9); for (int q = 0; q < 6; q++) Fx.Glitter(O + new Vector3(Random.Range(-2f, 2f), Random.Range(2f, 6f), 0), 40, Art.Hex(q % 2 == 0 ? "#ffd24a" : "#ff4f9e")); } if (Sim.Kind == Special.Boss) _boss.Play(Sim.BossHp <= 0 ? "Sit_Floor_Down" : "Cheer", Sim.BossHp <= 0 ? "Sit_Floor_Idle" : null); break;
                 }
             }
         }
@@ -109,7 +109,7 @@ namespace DevMutfak.Game
         private void Cut0()
         {
             foreach (var p in _pc.Values) { Object.Destroy(p.M); Object.Destroy(p.T.gameObject); } _pc.Clear(); _food = new[] { 0, 3, 1, 4, 0 }[Sim.Round % 5]; int n = Mathf.Min(_an.Count, Sim.Need), per = n <= 5 ? n : (n + 1) / 2;
-            Crowd(n, i => { int row = i / per, c = i % per, inRow = Mathf.Min(per, n - row * per); return new Vector3((c - (inRow - 1) / 2f) * (n <= 5 ? 1f : .92f), 0, 3.3f - row * 1.35f); }, n <= 5 ? .92f : .78f); foreach (var a in _an) { a.Sad = a.Joy = 0; }
+            Crowd(n, i => { int row = i / per, c = i % per, inRow = Mathf.Min(per, n - row * per); return new Vector3((c - (inRow - 1) / 2f) * (n <= 5 ? 1f : .84f), 0, 3.3f - row * 1.35f); }, n <= 5 ? .92f : .78f); foreach (var a in _an) { a.Sad = a.Joy = 0; }
         }
 
         // ---------- kare ----------
@@ -123,7 +123,7 @@ namespace DevMutfak.Game
                     {
                         bool open = _open[l] > 0; if (open) _open[l] += dt * 1.5f; bool on = _open[l] < 1.4f; float z = LayerSize[l]; for (int k = 0; k < 2; k++) { var t = _skin[l, k]; if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on); if (!on) continue; int sd = k * 2 - 1; float g = open ? .5f + _open[l] * 6 : l == s.Layer ? _gap * .5f : 0, fall = open ? _open[l] * _open[l] * 4 : 0; t.localPosition = Art.V(sd * g, GiantAt.y + (open ? Mathf.Sin(Mathf.Min(1, _open[l] * 1.6f) * Mathf.PI) * 1.2f : 0) - fall, 0); t.localRotation = Art.Q(0, sd * (open ? _open[l] * 1.6f : _gap * (l == s.Layer ? .22f : 0)), sd * (open ? -_open[l] * 2.2f : 0)); t.localScale = new Vector3(z * (1 - q * .4f), z * (1 + q), z * .8f); }
                     }
-                    _gem.gameObject.SetActive(s.Layer >= 2); _gem.localRotation = Art.Q(0, Mathf.Sin(_t * 2) * .5f, 0); _gem.localScale = Vector3.one * ((s.Core ? 1.5f : 1) * (1 + q)); break;
+                    _gem.gameObject.SetActive(s.Layer >= 2); _gem.localRotation = Art.Q(0, Mathf.Sin(_t * 2) * .5f, 0); _gem.localScale = Vector3.one * (s.Core && s.Over && s.Medal == 3 ? 0 : (s.Core ? 1.2f + .09f * Mathf.Min(12, s.Bonus) : 1) * (1 + q)); break;
                 case Special.Throw: TickThrow(dt); break; case Special.FewCuts: TickCuts(dt); break;
                 case Special.Dance:
                 {

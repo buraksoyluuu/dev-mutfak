@@ -263,7 +263,7 @@ namespace DevMutfak.Game
         }
         private void Down(int id, Vector2 at)
         {
-            var es = EventSystem.current; if (es && (id < 0 ? es.IsPointerOverGameObject() : es.IsPointerOverGameObject(id))) return; var f = new Finger { Start = at, Last = at }; _touch[id] = f; _h.Hand(null);
+            var es = EventSystem.current; bool pick = _h.OverPick(at); if (!pick && es && (id < 0 ? es.IsPointerOverGameObject() : es.IsPointerOverGameObject(id))) return; var f = new Finger { Start = at, Last = at }; _touch[id] = f; _h.Hand(null); if (pick) return;
             if (_k.ThiefAt(at, _h.Unit)) { f.M = Mode.Serve; _sim.HitThief(); return; }
             if (_sim.Day >= Config.CookDay && _k.PotAt(at)) { f.M = Mode.Pot; if (_sim.TapPot()) _potT = .6f; else PotEmpty(); return; }
             if (_sim.Day < Config.ServeDay) return; var c = _k.GuestAt(at, _h.Unit); if (c == null && at.y > _k.ServeLine) return; f.M = Mode.Serve; _sim.BeginSweep(); f.First = f.On = c; if (c != null) TapGuest(c);

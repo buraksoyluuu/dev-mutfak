@@ -41,7 +41,7 @@ public static class Program
     private static int Langs(string lang)
     {
         Application.systemLanguage = Enum.Parse<SystemLanguage>(lang); new GameObject("DevMutfak").AddComponent<App>(); var app = App.I; EventSystem.current.Hit = p => Hit(p) != null; string c = L.Code; Frame(); app.Hud.ClosePop(); app.Progress.SetAge(30); for (int i = 0; i < 6; i++) app.Progress.Stars[0][i] = 3; app.Progress.Coins = 900; app.Progress.Piggy = 1200;
-        app.StartDay(7); Wait(30); Shot(c + "_1sec"); app.Picked(Perk.Calm); Wait(60); Shot(c + "_2gun"); for (int i = 0; i < 700; i++) { Bot(app, i); Frame(); } app.Sim.Result.Score = app.Sim.Rival + 30; app.Sim.DayTime = Config.DaySeconds - .01; Wait(70); Shot(c + "_3sonuc"); Wait(420); app.Hud.ClosePop(); Frame(); Shot(c + "_4aksam"); app.Hud.OnShop(); Frame(); Shot(c + "_5magaza"); app.Hud.Offer(Item.Starter, 0, null); Frame(); Shot(c + "_6teklif"); if (L.Missing.Count > 0) { Console.WriteLine(c + " eksik: " + string.Join(" | ", L.Missing)); return 1; } return 0;
+        app.StartDay(7); Wait(30); Shot(c + "_1sec"); app.Picked(Perk.Calm); Wait(60); Shot(c + "_2gun"); for (int i = 0; i < 700; i++) { Bot(app, i); Frame(); } app.Sim.Result.Score = app.Sim.Rival + 30; app.Sim.DayTime = Config.DaySeconds - .01; Wait(70); Shot(c + "_3sonuc"); Wait(420); app.Hud.ClosePop(); Frame(); Shot(c + "_4aksam"); app.Hud.OnShop(); Frame(); Shot(c + "_5magaza"); app.Hud.Offer(Item.Starter, 0, null); Frame(); Shot(c + "_6teklif"); app.Hud.ClosePop(); for (int k = 0; k < 5; k++) { app.StartSpecial(k, false); Wait(50); if (k > 0) Shot(c + "_7oz" + k); app.Hud.SpecialResult(app.Special, 230, (Blade)(1 + k % 3), true, null, null); Wait(2); if (k < 3) Shot(c + "_8son" + k); app.Hud.HidePanel(); } if (L.Missing.Count > 0) { Console.WriteLine(c + " eksik: " + string.Join(" | ", L.Missing)); return 1; } return 0;
     }
     private static void Wait(int n) { for (int i = 0; i < n; i++) { Frame(); if (_vid) Vid(); } }
     /// <summary>Reklam akışı: 13 altında önce soru, sonra 5 saniyelik temsili reklam.</summary>
@@ -77,7 +77,7 @@ public static class Program
         if (s.FeastReady && i % 30 == 7) Click("Ziyafet", 4);
     }
     private static int _dodge, _boom; private static double _slow; private static int _lazy; private static bool _lost; private static int _sv = -1, _st = -1, Sweeps, Golds, Stones, Offers, Thiefs, _tf; private static Vector2 _va, _vb;
-    private static bool Free(App app, Vector2 p) => app.Kitchen.GuestAt(p, app.Hud.Unit) == null && !app.Kitchen.PotAt(p) && Hit(p) == null;
+    private static bool Free(App app, Vector2 p) => app.Kitchen.GuestAt(p, app.Hud.Unit) == null && !app.Kitchen.PotAt(p) && (Hit(p) == null || app.Hud.OverPick(p));
     private static void Click(string label, int id) { var t = Object.All.OfType<Text>().FirstOrDefault(x => x.text == label && x.gameObject.activeInHierarchy); if (t == null) return; var p = Center(t.rectTransform); Touch(id, p, TouchPhase.Began); Touch(id, p, TouchPhase.Ended); }
     private static void Play(App app, int n)
     {
