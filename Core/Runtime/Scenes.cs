@@ -67,7 +67,7 @@ namespace DevMutfak.Core
         /// <summary>Rakip: her gün bir sahnede atağa kalkıp öne geçmeye çalışır; finalde kim iyiyse o kazanır.</summary>
         private void StagedRival(double dt)
         {
-            double pace = _foeTotal * Weight(SceneAt) / _weight / Now.Time, diff = Score - _rival; bool fin = On == SceneKind.Final, kid = _p.Band == AgeBand.Under13; double m = diff > 6 ? 1 + Math.Min(fin ? .45 : .8, (diff - 6) / 30) : diff < (kid ? -3 : -9) ? kid ? .35 : .6 : 1;
+            double pace = _foeTotal * Weight(SceneAt) / _weight / Now.Time, diff = Score - _rival; bool fin = On == SceneKind.Final, kid = _p.Band == AgeBand.Under13; double m = diff > 6 ? 1 + Math.Min(fin ? .7 : 1.8, 1.6 * (diff - 6) / (Score * .5 + 15)) : diff < (kid ? -3 : -9) ? kid ? .35 : .6 : 1;
             double v = pace * m; if (Day > 2 && !fin && SceneAt == _foeBest) { v = Math.Max(v, Math.Min(pace * (kid ? 2.2 : 3), (Score + (kid ? 2 : 5) - _rival) / Math.Max(1.5, SceneLeft))); if (!_attack) { _attack = true; Emit(Ev.Attack); } } _rival += v * dt;
         }
         private bool _attack;
