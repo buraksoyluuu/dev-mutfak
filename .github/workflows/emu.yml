@@ -82,6 +82,7 @@ jobs:
               fast) adb shell input swipe $(python3 -c "print(int($2*$W), int($3*$H), int($4*$W), int($5*$H))") 140; sleep 0.3 ;;
               tap) adb shell input tap $(python3 -c "print(int($2*$W), int($3*$H))"); sleep 3 ;;
               shot) adb exec-out screencap -p > "out/$2.png" ;;
+              save) adb shell am force-stop "$PKG"; sleep 2; D=/sdcard/Android/data/$PKG/files; adb shell mkdir -p $D; adb shell rm -f $D/saveB.txt; adb push "qa/.qa/$2" $D/saveA.txt; adb shell ls -l $D >> out/activity.txt; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 ;;
               relaunch) adb shell am force-stop "$PKG"; sleep 2; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 ;;
               qa) adb shell am force-stop "$PKG"; sleep 2; adb shell "am start -n $PKG/$ACT --es qa '$2'" >/dev/null 2>&1; sleep 12 ;;
               hold) adb shell input swipe $(python3 -c "print(int($2*$W), int($3*$H), int($2*$W), int($3*$H))") 1500; sleep 2 ;;

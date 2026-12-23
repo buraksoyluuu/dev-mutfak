@@ -23,8 +23,11 @@ namespace DevMutfak.Game
             _h.OnFeast = () => { if (_night || _paused || _offer) return; if (!_sim.UseFeast()) PointGuests(); else Haptics.Tap(2); }; _h.OnToggle = Toggle; Toggles(); _h.OnRage = () => Use(Tool.Rage); _h.OnBell = () => Use(Tool.Bell); _h.OnPick = f => { if (_night || _paused || _offer) return; if (_sim.CallFood(f)) { Learn("pick"); _s.Pop(); Haptics.Tap(1); } }; _h.OnPause = () => { if (_night && !Playing || _offer) return; Toggles(); _paused = !_paused; _h.ShowPause(_paused); };
             _h.OnBuy = s => { int bt = Cards.Tier(_p.Level(Station.Knife)); if (!_p.Buy(s)) return; if (Cards.Tier(_p.Level(Station.Knife)) > bt) _p.NewBlade = true; _s.Chord(2, 5); Save(); _stage.SetLevels(_p.Level(Station.Cook), _p.Level(Station.Serve)); ShowEvening(); }; _h.OnGo = Next; _h.OnRetry = () => StartDay(_res.Day);
             Cards.Skin = _p.Owns("skin"); Cards.Dress = _p.Dress; _h.OnDress = () => { Wear((_p.Dress + 1) % 4); OpenShop(); }; _h.OnDeal = Deal; _h.OnBoth = () => Reward(AdPlace.Both, L.T("İki gücü birden al", "Take both powers"), () => { var (a, b) = Config.PerksOf(_sim.Day, _p.FailsOn(_sim.Day)); _sim.Perk2 = b; Picked(a); _h.PerkIcon(Cards.Of(a).icon, Cards.Of(b).icon); }); _h.OnShop = OpenShop;
-            if (_p.Age == null) _h.AskAge(a => { _p.SetAge(a); Save(); StartDay(_p.NextDay ?? _p.TopDay); }); StartDay(_p.NextDay ?? _p.TopDay);
+            if (_p.Age == null) _h.AskAge(a => { _p.SetAge(a); Save(); Begin(); }); Begin();
         }
+
+        /// <summary>Açılış: sırada özel gün varsa onunla başlar.</summary>
+        public void Begin() { if (_p.SpecialDue) StartSpecial(_p.Specials, false); else StartDay(_p.NextDay ?? _p.TopDay); }
 
         // ---------- reklam ve mağaza ----------
         private static string Today => DateTime.UtcNow.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture); private bool _doubled, _sawTonight, _offered; private int _toolAdDay; private int _coinAds;
@@ -51,7 +54,7 @@ namespace DevMutfak.Game
         private static string Read(string slot) { try { var f = PathOf(slot); return File.Exists(f) ? File.ReadAllText(f) : ""; } catch (Exception e) { Debug.LogWarning("[DM] kayıt okunamadı: " + e.Message); return ""; } }
         private static Progress Load() => SaveCodec.Choose(Read("A"), Read("B"));
         private void Save() { try { _p.Seq++; _p.SeenUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds(); File.WriteAllText(PathOf(SaveCodec.NextSlot(_p)), SaveCodec.Encode(_p)); } catch (Exception e) { Debug.LogWarning("[DM] kayıt yazılamadı: " + e.Message); } }
-        private void OnApplicationPause(bool pause) { if (!pause || _p == null || _sim == null) return; Save(); if (Playing || !_night && !_offer && _sim.DayTime > 1) /* açılıştaki sahte duraklama sayılmaz */ { _paused = true; _h.ShowPause(true); } }
+        private void OnApplicationPause(bool pause) { if (!pause || _p == null) return; Save(); if (Playing && _spIn <= 0 || !_night && !_offer && _sim != null && _sim.DayTime > 1) /* açılıştaki sahte duraklama sayılmaz */ { _paused = true; _h.ShowPause(true); } }
 
         public void StartDay(int abs)
         {
