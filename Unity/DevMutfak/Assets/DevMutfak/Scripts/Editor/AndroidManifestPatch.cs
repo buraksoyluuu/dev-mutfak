@@ -20,7 +20,7 @@ namespace DevMutfak.EditorTools
             {
                 if (!xml.Contains("xmlns:tools")) xml = xml.Replace("<manifest ", "<manifest xmlns:tools=\"http://schemas.android.com/tools\" ");
                 int m = xml.IndexOf("<application", System.StringComparison.Ordinal);
-                if (m > 0) xml = xml.Insert(m, "  <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\" tools:node=\"remove\" />\n");
+                if (m > 0) xml = xml.Insert(m, "  <uses-permission android:name=\"com.google.android.gms.permission.AD_ID\" tools:node=\"remove\" />\n  <uses-permission android:name=\"android.permission.ACCESS_ADSERVICES_AD_ID\" tools:node=\"remove\" />\n  <uses-permission android:name=\"android.permission.ACCESS_ADSERVICES_TOPICS\" tools:node=\"remove\" />\n");
                 File.WriteAllText(file, xml);
                 Debug.Log("[DM] AD_ID izni kaldırma kuralı eklendi");
             }
