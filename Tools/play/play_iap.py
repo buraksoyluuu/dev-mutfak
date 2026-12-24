@@ -9,7 +9,7 @@ PKG, LOC, PRODUCTS = ns["BUNDLE"], ("en-US", "tr-TR", "de-DE", "es-ES", "fr-FR",
 s = AuthorizedSession(service_account.Credentials.from_service_account_info(json.loads(os.environ["GOOGLE_PLAY_JSON"]), scopes=["https://www.googleapis.com/auth/androidpublisher"]))
 B = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}"
 r = s.get(B + "/oneTimeProducts", params={"pageSize": 100}); print("liste", r.status_code, "" if r.ok else r.text[:500])
-have = {x["productId"] for x in r.json().get("oneTimeProducts", [])} if r.ok else set()
+have = {x["productId"] for x in r.json().get("oneTimeProducts", [])} if r.ok and r.text else set()
 def money(v, c): u, f = v.split("."); return {"currencyCode": c, "units": u, "nanos": int(f) * 10**7}
 bad = 0
 for k, (_, usd, t) in PRODUCTS.items():
