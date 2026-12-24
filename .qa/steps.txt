@@ -16,10 +16,10 @@ wait 5
 shot r0
 wait 32
 shot r1
-tap 0.93 0.04
+tap 0.945 0.09
 wait 4
 shot r2
-tap 0.07 0.04
+wait 1
 wait 3
 shot r3
 tap 0.25 0.6
@@ -334,5 +334,11 @@ shot m2
 tap 0.5 0.957
 wait 5
 shot i0
-wait 8
+wait 32
 shot i1
+tap 0.945 0.09
+wait 4
+shot i2
+tap 0.5 0.883
+wait 6
+shot i3
