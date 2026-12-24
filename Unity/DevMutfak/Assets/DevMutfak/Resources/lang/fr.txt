@@ -384,3 +384,4 @@ You can allow it in your phone settings = Tu peux l'activer dans les réglages
 Your powers and coins are on the counter. = Tes jokers et pièces t'attendent.
 Your purchases are up to date = Tes achats sont à jour
 “You can't beat me today!” What do you say? = « Tu ne me battras pas ! » Tu réponds quoi ?
+Rate us = Note-nous

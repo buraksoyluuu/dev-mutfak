@@ -384,3 +384,4 @@ You can allow it in your phone settings = Ative nas configurações do celular
 Your powers and coins are on the counter. = Seus poderes e moedas estão no balcão.
 Your purchases are up to date = Suas compras estão em dia
 “You can't beat me today!” What do you say? = “Hoje você não me vence!” E aí?
+Rate us = Avalie-nos

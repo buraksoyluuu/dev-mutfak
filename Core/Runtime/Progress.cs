@@ -110,7 +110,7 @@ namespace DevMutfak.Core
         /// <summary>Yeni takvim günü başladıysa kaçıncı gün olduğunu döndürür (ilk gün 0), yoksa -1.</summary>
         public int NewDay(string today) { if (LastDay == today) return -1; if (FirstDay == "") FirstDay = today; LastDay = today; DaysPlayed++; return DayGap(FirstDay, today); }
         /// <summary>Mağaza puanı: 13+, ikinci günden sonra, 3 yıldızlı bir galibiyette, en çok 90 günde bir.</summary>
-        public bool AskRate(DayResult r, string today) { if (Band == AgeBand.Under13 || !r.Won || r.Stars < 3 || r.Day < 6 || DaysPlayed < 2 || RateDay != "" && DayGap(RateDay, today) < 90) return false; RateDay = today; return true; }
+        public bool AskRate(DayResult r, string today) { if (Band == AgeBand.Under13 || !r.Won || r.Stars < 2 || r.Day < 5 || DaysPlayed < 2 || RateDay != "" && DayGap(RateDay, today) < 90) return false; RateDay = today; return true; }
         /// <summary>Günün oyunu bir kez daha: günde bir, ödüllü reklamla.</summary>
         public bool DailyAgain(string today) => DailyAdDay != today && (Owns("noads") || CanAd(today));
         /// <summary>Yetmeyen jeton: önerilen yükseltmeye az kaldıysa kaç jeton eksik (yoksa 0).</summary>

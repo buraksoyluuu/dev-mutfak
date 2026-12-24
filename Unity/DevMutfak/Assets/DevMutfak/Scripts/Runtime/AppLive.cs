@@ -27,6 +27,9 @@ namespace DevMutfak.Game
         // ---------- uzaktan ayar ve güncelleme ----------
         private static string RemoteFile => Path.Combine(Application.persistentDataPath, "remote.txt"); private bool _updAsked;
         public void RemoteConfig(Dictionary<string, string> v) { Core.Remote.Apply(v); try { var l = new List<string>(); foreach (var k in v) if (!k.Value.Contains("\n")) l.Add(k.Key + "=" + k.Value); File.WriteAllLines(RemoteFile, l.ToArray()); } catch (Exception e) { Debug.LogWarning("[DM] uzak ayar yazılamadı: " + e.Message); } if (_night && !Playing && !_h.PopOpen && !_h.AdOpen && !_busy) NeedUpdate(null); }
+        /// <summary>Ayarlardaki "Bizi puanla": mağazadaki yorum sayfası. Sistem penceresinin yıllık sınırı var, düğme boşa basmasın diye onu açmaz.</summary>
+        private void RatePage() { void Go() { Track.Ev("rate_page"); Application.OpenURL(Application.platform == RuntimePlatform.Android ? "market://details?id=com.kilimgames.devmutfak" : "https://apps.apple.com/app/id6850741822?action=write-review"); } if (_p.Band == AgeBand.Under13) _h.AskParent(Go); else Go(); }
+
         /// <summary>Zorunlu güncellemede true döner ve oyun durur. İsteğe bağlı olan oturumda bir kez sorulur, sonra akış sürer.</summary>
         private bool NeedUpdate(Action then)
         {
