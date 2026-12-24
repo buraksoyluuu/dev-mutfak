@@ -1,0 +1,42 @@
+    RTC_WAKEUP #0: Alarm{4144acf type 0 when 1798229400000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+20h59m8s266ms expectedMaxWhenElapsed=+1d12h43m33s746ms whenElapsed=+20h59m8s266ms maxWhenElapsed=+1d12h43m33s746ms when=2026-12-25 20:10:00.000
+      window=+15h44m25s480ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{6891c5c: PendingIntentRecord{a2d4b65 com.kilimgames.devmutfak broadcastIntent}}
+Batch{760103a num=3 start=169061824 end=171480844}:
+    ELAPSED_WAKEUP #2: Alarm{fb4c4eb type 2 when 169061824 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.matchstick.register_intent_action
+--
+    RTC_WAKEUP #1: Alarm{92ef606 type 0 when 1798315800000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+1d20h59m8s267ms expectedMaxWhenElapsed=+3d6h43m33s746ms whenElapsed=+1d20h59m8s267ms maxWhenElapsed=+3d6h43m33s746ms when=2026-12-26 20:10:00.000
+      window=+1d9h44m25s479ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{698c4c7: PendingIntentRecord{3ea9af4 com.kilimgames.devmutfak broadcastIntent}}
+    ELAPSED_WAKEUP #0: Alarm{2d2821d type 2 when 98012474 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.auth.authzen.CHECK_REGISTRATION
+      type=2 expectedWhenElapsed=+1d2h56m35s58ms expectedMaxWhenElapsed=+1d23h21m3s428ms whenElapsed=+1d2h56m35s58ms maxWhenElapsed=+1d23h21m3s428ms when=+1d2h56m35s58ms
+--
+    RTC_WAKEUP #1: Alarm{79a2319 type 0 when 1798661400000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+5d20h59m8s267ms expectedMaxWhenElapsed=+10d6h43m33s739ms whenElapsed=+5d20h59m8s267ms maxWhenElapsed=+10d6h43m33s739ms when=2026-12-30 20:10:00.000
+      window=+4d9h44m25s472ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{1a8bfde: PendingIntentRecord{30385bf com.kilimgames.devmutfak broadcastIntent}}
+    RTC_WAKEUP #0: Alarm{bfa548c type 0 when 1798488600000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+3d20h59m8s266ms expectedMaxWhenElapsed=+6d18h43m33s743ms whenElapsed=+3d20h59m8s266ms maxWhenElapsed=+6d18h43m33s743ms when=2026-12-28 20:10:00.000
+      window=+2d21h44m25s477ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{fa0d7d5: PendingIntentRecord{cfcfbea com.kilimgames.devmutfak broadcastIntent}}
+Batch{d74bedb num=2 start=1199765683 end=1342831123}:
+    RTC_WAKEUP #1: Alarm{53e2d78 type 0 when 1799352600000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+13d20h59m8s267ms expectedMaxWhenElapsed=+24d6h43m33s707ms whenElapsed=+13d20h59m8s267ms maxWhenElapsed=+24d6h43m33s707ms when=2027-01-07 20:10:00.000
+      window=+10d9h44m25s440ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{241c51: PendingIntentRecord{7a6ecb6 com.kilimgames.devmutfak broadcastIntent}}
+    RTC_WAKEUP #0: Alarm{8f66db7 type 0 when 1798920600000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+8d20h59m8s266ms expectedMaxWhenElapsed=+15d12h43m33s707ms whenElapsed=+8d20h59m8s266ms maxWhenElapsed=+15d12h43m33s707ms when=2027-01-02 20:10:00.000
+      window=+6d15h44m25s441ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{8e4a924: PendingIntentRecord{abd2c8d com.kilimgames.devmutfak broadcastIntent}}
+Batch{82d1e42 num=1 start=2592054098 end=2592054098 flgs=0x5}:
+    RTC_WAKEUP #0: Alarm{37a2e53 type 0 when 1800744888415 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.reminders.notification.ACTION_REFRESH_ALIAS_LOCATION_REMINDERS
