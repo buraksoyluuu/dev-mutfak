@@ -105,6 +105,8 @@ jobs:
                 adb shell "$cmds"; sleep 2 ;;
             esac
           done
+          adb shell input keyevent 3; sleep 6; adb shell dumpsys alarm | grep -A3 "$PKG" | head -80 > out/alarm.txt
+          { $aapt dump permissions "$APK"; $aapt dump xmltree "$APK" AndroidManifest.xml | grep -iE -A2 "ADID|AD_ID|APPLICATION_ID|ad_personal"; unzip -l "$APK" | grep -c dm_small; ls -l "$APK"; } > out/manifest.txt 2>&1 || true
           adb logcat -d > out/logcat.txt
           PID=$(adb shell pidof "$PKG"); echo "pid $PID" >> out/activity.txt; grep -E " ${PID:-x} |AndroidRuntime" out/logcat.txt > out/logcat-filtered.txt || true
           EOF
