@@ -1,0 +1,30 @@
++ /usr/local/lib/android/sdk/build-tools/37.0.0/aapt dump permissions apk/DevMutfak.apk
+package: com.kilimgames.devmutfak
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='com.android.vending.BILLING'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE'
+uses-permission: name='android.permission.ACCESS_ADSERVICES_ATTRIBUTION'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+permission: com.kilimgames.devmutfak.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.kilimgames.devmutfak.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
++ /usr/local/lib/android/sdk/build-tools/37.0.0/aapt dump xmltree apk/DevMutfak.apk AndroidManifest.xml
++ grep -iE -A2 'ADID|AD_ID|APPLICATION_ID|ad_personal'
+        A: android:name(0x01010003)="google_analytics_adid_collection_enabled" (Raw: "google_analytics_adid_collection_enabled")
+        A: android:value(0x01010024)=(type 0x12)0x0
+      E: meta-data (line=158)
+        A: android:name(0x01010003)="google_analytics_default_allow_ad_personalization_signals" (Raw: "google_analytics_default_allow_ad_personalization_signals")
+        A: android:value(0x01010024)=(type 0x12)0x0
+      E: meta-data (line=161)
+--
+        A: android:name(0x01010003)="com.google.android.gms.ads.APPLICATION_ID" (Raw: "com.google.android.gms.ads.APPLICATION_ID")
+        A: android:value(0x01010024)="ca-app-pub-4872066441384078~7424535037" (Raw: "ca-app-pub-4872066441384078~7424535037")
+      E: meta-data (line=422)
++ unzip -l apk/DevMutfak.apk
++ grep -c dm_small
+0
++ ls -l apk/DevMutfak.apk
+-rw-r--r-- 1 runner runner 71524892 Dec 24 21:20 apk/DevMutfak.apk
