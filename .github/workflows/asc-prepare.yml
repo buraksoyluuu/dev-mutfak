@@ -10,6 +10,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: pip install -q pyjwt cryptography requests pillow && (cd Tools/store && python gorsel.py /tmp/magaza) && python Tools/asc/asc_iap.py shots Tools/asc/iap_review.png && python Tools/asc/asc_prepare.py
         env:
+          STEPS: ${{ contains(github.event.head_commit.message, '[derleme]') && 'derleme' || 'hepsi' }}
           APPSTORE_KEY_ID: ${{ vars.APPSTORE_KEY_ID }}
           APPSTORE_ISSUER_ID: 3da5eccb-1939-4eb8-9db6-8ebf7aee4c9a
           APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
