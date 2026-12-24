@@ -1,0 +1,31 @@
+    RTC_WAKEUP #0: Alarm{b9efc73 type 0 when 1798229400000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+1d6h50m45s275ms expectedMaxWhenElapsed=+2d5h58m53s192ms whenElapsed=+1d6h50m45s275ms maxWhenElapsed=+2d5h58m53s192ms when=2026-12-25 20:10:00.000
+      window=+23h8m7s917ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{78eb730: PendingIntentRecord{2b4cfa9 com.kilimgames.devmutfak broadcastIntent}}
+Batch{3f8192e num=1 start=198122433 end=346210333}:
+    RTC_WAKEUP #0: Alarm{fe2eccf type 0 when 1798315800000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+2d6h50m45s276ms expectedMaxWhenElapsed=+3d23h58m53s176ms whenElapsed=+2d6h50m45s276ms maxWhenElapsed=+3d23h58m53s176ms when=2026-12-26 20:10:00.000
+      window=+1d17h8m7s900ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{ee0165c: PendingIntentRecord{361bd65 com.kilimgames.devmutfak broadcastIntent}}
+Batch{9709a3a num=2 start=802922432 end=951010331}:
+    RTC_WAKEUP #1: Alarm{6cb86eb type 0 when 1798920600000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+9d6h50m45s275ms expectedMaxWhenElapsed=+16d5h58m53s173ms whenElapsed=+9d6h50m45s275ms maxWhenElapsed=+16d5h58m53s173ms when=2027-01-02 20:10:00.000
+      window=+6d23h8m7s898ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{c863c48: PendingIntentRecord{335cae1 com.kilimgames.devmutfak broadcastIntent}}
+    RTC_WAKEUP #0: Alarm{cbe2006 type 0 when 1798661400000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+6d6h50m45s275ms expectedMaxWhenElapsed=+10d23h58m53s174ms whenElapsed=+6d6h50m45s275ms maxWhenElapsed=+10d23h58m53s174ms when=2026-12-30 20:10:00.000
+      window=+4d17h8m7s899ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{559a6c7: PendingIntentRecord{ce6d4f4 com.kilimgames.devmutfak broadcastIntent}}
+Batch{be3341d num=1 start=1234922432 end=2160610329}:
+    RTC_WAKEUP #0: Alarm{50c3692 type 0 when 1799352600000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+14d6h50m45s275ms expectedMaxWhenElapsed=+24d23h58m53s172ms whenElapsed=+14d6h50m45s275ms maxWhenElapsed=+24d23h58m53s172ms when=2027-01-07 20:10:00.000
+      window=+10d17h8m7s897ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{5bfe863: PendingIntentRecord{b164c60 com.kilimgames.devmutfak broadcastIntent}}
+Batch{603f519 num=1 start=2592053343 end=2592053343 flgs=0x5}:
+    RTC_WAKEUP #0: Alarm{eb329de type 0 when 1800709730911 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.reminders.notification.ACTION_REFRESH_ALIAS_LOCATION_REMINDERS
