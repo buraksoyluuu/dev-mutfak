@@ -1,0 +1,12 @@
+# Google Play uygulama içi ürünleri: 'play-iap' dalına itince eksik ürünleri açar (var olana dokunmaz).
+name: Play ürünleri
+on: { workflow_dispatch: {}, push: { branches: [play-iap] } }
+permissions: { contents: read }
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q google-auth requests && python Tools/play/play_iap.py
+        env: { GOOGLE_PLAY_JSON: "${{ secrets.GOOGLE_PLAY_JSON }}" }
