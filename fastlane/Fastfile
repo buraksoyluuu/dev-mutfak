@@ -101,7 +101,13 @@ platform :ios do
     build_app(workspace: workspace, project: (workspace ? nil : project), scheme: "Unity-iPhone", configuration: "Release", export_method: "app-store",
               export_options: { signingStyle: "manual", teamID: team,
                                 provisioningProfiles: { IOS_ID => profile_name } })
-    upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+    begin
+      upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+    rescue => e
+      # İki Mac aynı anda sıra aldıysa ikincinin paketi "numara kullanılmış" diye döner: sürüm zaten yüklüdür.
+      raise unless latest_testflight_build_number(api_key: api_key, app_identifier: IOS_ID, initial_build_number: 0) >= build
+      UI.important("Paket #{build} başka bir Mac'ten zaten yüklendi")
+    end
   end
 end
 
