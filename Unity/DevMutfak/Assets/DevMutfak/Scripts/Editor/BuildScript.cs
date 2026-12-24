@@ -33,7 +33,7 @@ namespace DevMutfak.EditorTools
         {
             PlayerSettings.companyName = "Burak Soylu"; PlayerSettings.productName = Env("DM_NAME", "Giant Juice");
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Env("DM_ANDROID_PACKAGE", "com.kilimgames.devmutfak")); PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Env("DM_BUNDLE_ID", "com.kilimgames.devmutfak"));
-            PlayerSettings.bundleVersion = Env("DM_VERSION", "0.5.1"); int build = int.TryParse(Env("DM_BUILD", "1"), out var b) ? b : 1; PlayerSettings.Android.bundleVersionCode = build; PlayerSettings.iOS.buildNumber = build.ToString();
+            PlayerSettings.bundleVersion = Env("DM_VERSION", "1.0.0"); int build = int.TryParse(Env("DM_BUILD", "1"), out var b) ? b : 1; PlayerSettings.Android.bundleVersionCode = build; PlayerSettings.iOS.buildNumber = build.ToString();
             PlayerSettings.SplashScreen.show = false; PlayerSettings.colorSpace = ColorSpace.Gamma; PlayerSettings.statusBarHidden = true;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait; PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24; PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;

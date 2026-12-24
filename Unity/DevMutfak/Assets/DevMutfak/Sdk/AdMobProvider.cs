@@ -30,9 +30,11 @@ namespace DevMutfak.Sdk
         public void Begin(int band)
         {
             if (_begun) return; _begun = true; _band = (AgeBand)band; if (_band != AgeBand.Adult) { Init(); return; }
-            try { ConsentInformation.Update(new ConsentRequestParameters { TagForUnderAgeOfConsent = false }, e => { if (e != null) { Debug.LogWarning("[Ads] izin bilgisi: " + e.Message); Init(); return; } ConsentForm.LoadAndShowConsentFormIfRequired(e2 => { if (e2 != null) Debug.LogWarning("[Ads] izin penceresi: " + e2.Message); if (ConsentInformation.CanRequestAds()) Init(); }); }); }
+            try { ConsentInformation.Update(new ConsentRequestParameters { TagForUnderAgeOfConsent = false }, e => { if (e != null) { Debug.LogWarning("[Ads] izin bilgisi: " + e.Message); Init(); return; } ConsentForm.LoadAndShowConsentFormIfRequired(e2 => { if (e2 != null) Debug.LogWarning("[Ads] izin penceresi: " + e2.Message); if (ConsentInformation.CanRequestAds()) Init(); Choice(); }); }); }
             catch (Exception e) { Debug.LogWarning("[Ads] izin: " + e.Message); Init(); }
         }
+        /// <summary>İzin gereken ülkede ayarlarda "Reklam izni" düğmesi görünür; oyuncu kararını istediği an değiştirir.</summary>
+        private static void Choice() { if (ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required) Ads.Choices = () => ConsentForm.ShowPrivacyOptionsForm(e => { if (e != null) Debug.LogWarning("[Ads] izin penceresi: " + e.Message); }); }
         private void Init()
         {
             bool kid = _band == AgeBand.Under13, minor = _band != AgeBand.Adult;

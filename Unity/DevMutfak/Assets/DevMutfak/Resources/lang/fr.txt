@@ -386,3 +386,4 @@ Your purchases are up to date = Tes achats sont à jour
 “You can't beat me today!” What do you say? = « Tu ne me battras pas ! » Tu réponds quoi ?
 Rate us = Note-nous
 Privacy policy = Confidentialité
+Ad consent = Choix publicitaires

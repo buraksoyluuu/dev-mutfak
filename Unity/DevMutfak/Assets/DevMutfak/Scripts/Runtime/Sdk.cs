@@ -8,7 +8,7 @@ namespace DevMutfak.Game
     public static class Ads
     {
         public interface IProvider { bool RewardReady { get; } bool InterReady { get; } /* yaş grubu bilinince bir kez */ void Begin(int band); void Reward(Action<bool> done); void Inter(Action done); }
-        public static IProvider P;
+        public static IProvider P; /* Avrupa: verilen reklam iznini değiştirme penceresi; gerekmiyorsa null */ public static Action Choices;
     }
     public enum BuyResult { Ok, Cancel, Pending, Fail }
     public static class Shopping

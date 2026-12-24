@@ -50,5 +50,5 @@ namespace GoogleMobileAds.Api
 namespace GoogleMobileAds.Ump.Api
 {
     public class FormError { public string Message => ""; } public class ConsentRequestParameters { public bool TagForUnderAgeOfConsent; }
-    public static class ConsentInformation { public static void Update(ConsentRequestParameters p, System.Action<FormError> cb) { } public static bool CanRequestAds() => true; } public static class ConsentForm { public static void LoadAndShowConsentFormIfRequired(System.Action<FormError> cb) { } }
+    public static class ConsentInformation { public static void Update(ConsentRequestParameters p, System.Action<FormError> cb) { } public static bool CanRequestAds() => true; public static PrivacyOptionsRequirementStatus PrivacyOptionsRequirementStatus => PrivacyOptionsRequirementStatus.Unknown; } public enum PrivacyOptionsRequirementStatus { Unknown, NotRequired, Required } public static class ConsentForm { public static void LoadAndShowConsentFormIfRequired(System.Action<FormError> cb) { } public static void ShowPrivacyOptionsForm(System.Action<FormError> cb) { } }
 }

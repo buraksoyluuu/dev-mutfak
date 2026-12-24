@@ -386,3 +386,4 @@ Your purchases are up to date = Tus compras están al día
 “You can't beat me today!” What do you say? = «¡Hoy no me ganas!» ¿Qué dices?
 Rate us = Valóranos
 Privacy policy = Privacidad
+Ad consent = Permiso de anuncios

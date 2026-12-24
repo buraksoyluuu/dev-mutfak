@@ -1,2 +1,4 @@
-{"live":false,
- "android_app":"ca-app-pub-3940256099942544~3347511713","ios_app":"ca-app-pub-3940256099942544~1458002511"}
+{"live":true,
+ "android_app":"ca-app-pub-4872066441384078~7424535037","ios_app":"ca-app-pub-4872066441384078~9076207253",
+ "android_interstitial":"ca-app-pub-4872066441384078/2510798902","android_rewarded":"ca-app-pub-4872066441384078/3631620526",
+ "ios_interstitial":"ca-app-pub-4872066441384078/7570865538","ios_rewarded":"ca-app-pub-4872066441384078/2694631733"}
