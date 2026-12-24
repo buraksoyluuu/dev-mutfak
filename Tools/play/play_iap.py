@@ -17,7 +17,11 @@ for k, (_, usd, t) in PRODUCTS.items():
     sku = f"{PKG}.{k}"
     if sku in have: print("var:", sku); continue
     c = s.post(B + "/pricing:convertRegionPrices", json={"price": money(usd, "USD")})
-    if not c.ok: print("fiyat", c.status_code, c.text[:400]); bad = 1; break
+    if not c.ok:
+        print("fiyat", c.status_code, c.text[:400]); bad = 1
+        x = s.patch(f"{B}/onetimeproducts/{sku}", params={"allowMissing": "true", "updateMask": "listings", "regionsVersion.version": "2025/03"}, json={}); print("yazma denemesi (boş)", x.status_code, x.text[:300])
+        x = s.get(f"{B}/subscriptions"); print("abonelik listesi", x.status_code, x.text[:200])
+        break
     c = c.json(); other = c.get("convertedOtherRegionsPrice", {})
     b = {"packageName": PKG, "productId": sku, "listings": [{"languageCode": l, "title": a, "description": d} for l, (a, d) in zip(LOC, t)],
          "purchaseOptions": [{"purchaseOptionId": "satin-al", "buyOption": {"legacyCompatible": True},
