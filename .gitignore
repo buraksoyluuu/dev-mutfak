@@ -20,3 +20,4 @@ Unity/DevMutfak/*.sln
 
 shots/
 Unity/DevMutfak/ProjectSettings/dm_ids.txt
+Unity/DevMutfak/Packages/com.google.firebase.*/

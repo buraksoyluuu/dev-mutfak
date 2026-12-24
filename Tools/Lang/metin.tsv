@@ -47,8 +47,8 @@ Boom! -# cups|Bumm! -# Becher|¡Bum! -# vasos|Boum ! -# verres|Bum! -# copos
 Boom!|Bumm!|¡Bum!|Boum !|Bum!
 Ha ha ha!|Ha ha ha!|¡Ja, ja, ja!|Ha ha ha !|Rá, rá, rá!
 Smart! +|Schlau! +|¡Listo! +|Malin ! +|Esperto! +
-He's on fire! Use a power!|Rivale im Rausch! Nutze Kraft!|¡Rival imparable! ¡Usa un poder!|Rival en feu ! Un pouvoir !|Rival com tudo! Use um poder!
-He's on fire! Hurry!|Rivale im Rausch! Schnell!|¡Rival imparable! ¡Corre!|Rival en feu ! Vite !|Rival com tudo! Corra!
+He's on fire! Use a power!|Rivale im Turbo! Nutze Kraft!|¡Rival imparable! ¡Usa un poder!|Rival en feu ! Un pouvoir !|Rival com tudo! Use um poder!
+He's on fire! Hurry!|Rivale im Turbo! Schnell!|¡Rival imparable! ¡Corre!|Rival en feu ! Vite !|Rival com tudo! Corra!
 Abracadabra!|Abrakadabra!|¡Abracadabra!|Abracadabra !|Abracadabra!
 A spell! Armored fruit|Zauber! Gepanzertes Obst|¡Hechizo! Fruta blindada|Un sort ! Fruit blindé|Feitiço! Fruta blindada
 Catch this!|Fang das!|¡Toma esto!|Attrape ça !|Pegue esta!
@@ -64,7 +64,7 @@ Giant guest!|Riesengast!|¡Cliente gigante!|Client géant !|Cliente gigante!
 cups x#|Becher x#|vasos x#|verres x#|copos x#
 Next|Nächste|Luego|Suivant|Próxima
 Feast|Festmahl|Festín|Festin|Banquete
-Frenzy|Rausch|Frenesí|Frénésie|Frenesi
+Frenzy|Turbo|Frenesí|Frénésie|Frenesi
 Giant bell|Glocke|Campana|Cloche|Sino
 Resume|Weiter|Continuar|Reprendre|Continuar
 Sound|Ton|Sonido|Son|Som
@@ -122,7 +122,7 @@ Starter pack|Starterpaket|Pack inicial|Pack de départ|Pacote inicial
 No ads|Keine Werbung|Sin anuncios|Sans pub|Sem anúncios
 Power bag|Kraftbeutel|Bolsa de poderes|Sac de pouvoirs|Bolsa de poderes
 Piggy bank|Sparschwein|Hucha|Tirelire|Cofrinho
-# Frenzy + # Giant bells|# Rausch + # Glocken|# Frenesí + # Campanas|# Frénésie + # Cloches|# Frenesi + # Sinos
+# Frenzy + # Giant bells|# Turbo + # Glocken|# Frenesí + # Campanas|# Frénésie + # Cloches|# Frenesi + # Sinos
 Filled as you played: |Beim Spielen gefüllt: |Se llenó jugando: |Remplie en jouant : |Encheu enquanto jogava: 
 Yours|Deins|Tuyo|À toi|Seu
 Test build: no charge|Testversion: kostenlos|Versión de prueba: sin cobro|Version test : gratuit|Versão de teste: sem cobrança
@@ -142,7 +142,7 @@ Fills in # taps|Voll in # Tipps|Llena en # toques|Remplit en # touches|Enche em 
 Chef Stache|Koch Bart|Chef Bigotes|Chef Moustache|Chef Bigode
 Violet the Mage|Magierin Viola|Violeta la maga|Violette la mage|Violeta, a maga
 Sir Tin|Ritter Blech|Sir Lata|Sire Fer-Blanc|Sir Lata
-Goes on hot streaks|Gerät in Rausch|Tiene rachas|S'emballe parfois|Tem surtos de energia
+Goes on hot streaks|Zündet den Turbo|Tiene rachas|S'emballe parfois|Tem surtos de energia
 Armors your fruit|Panzert dein Obst|Blinda tu fruta|Blinde tes fruits|Blinda sua fruta
 Sends bombs|Schickt Bomben|Manda bombas|Envoie des bombes|Manda bombas
 Steals your cups|Klaut deine Becher|Roba tus vasos|Vole tes verres|Rouba seus copos
@@ -178,7 +178,7 @@ Rival costumes|Rivalen-Kostüme|Trajes de rivales|Costumes rivaux|Trajes dos riv
 Fire bursts with every cut|Feuer bei jedem Schnitt|Fuego en cada corte|Du feu à chaque coupe|Fogo em cada corte
 Be the Knight, the Mage or Swipe|Sei Ritter, Magierin oder Klau|Sé el caballero, la maga o Garra|Deviens chevalier, mage ou Filou|Seja o cavaleiro, a maga ou Gatuno
 Double every evening, no watching. Pay once.|Jeden Abend doppelt, ohne Werbung. Einmal zahlen.|Doble cada noche, sin anuncios. Pago único.|Double chaque soir, sans pub. Paiement unique.|Dobro toda noite, sem anúncios. Pague uma vez.
-# Frenzy + # Giant bell daily. Pay once, forever.|Täglich # Rausch + # Glocke. Einmal zahlen, für immer.|# Frenesí + # Campana al día. Pago único, para siempre.|# Frénésie + # Cloche par jour. Payé une fois, pour toujours.|# Frenesi + # Sino por dia. Pague uma vez, para sempre.
+# Frenzy + # Giant bell daily. Pay once, forever.|Täglich # Turbo + # Glocke. Einmal zahlen, für immer.|# Frenesí + # Campana al día. Para siempre.|# Frénésie + # Cloche par jour. Pour toujours.|# Frenesi + # Sino por dia. Para sempre.
 Set your knife on fire!|Lass dein Messer brennen!|¡Cuchillo en llamas!|Enflamme ton couteau !|Faca em chamas!
 You beat them! Wear their outfit|Besiegt! Trag das Kostüm|¡Le ganaste! Ponte su traje|Battu ! Mets son costume|Você venceu! Vista o traje
 Plain knife|Normales Messer|Cuchillo normal|Couteau simple|Faca comum
@@ -335,3 +335,52 @@ Coin shower|Münzregen|Lluvia de monedas|Pluie de pièces|Chuva de moedas
 # giant bells|# Riesenglocken|# campanas gigantes|# cloches géantes|# sinos gigantes
 Tomorrow's game|Spiel von morgen|Juego de mañana|Jeu de demain|Jogo de amanhã
 One of the giant's things|Etwas vom Riesen|Un objeto del gigante|Un objet du géant|Um objeto do gigante
+ coins| Münzen| monedas| pièces| moedas
+ is so close| ist ganz nah| está muy cerca| est tout près| está bem perto
+ is waiting by the pot| wartet am Kessel| te espera junto a la olla| t'attend près du chaudron| espera por você na panela
+ set up the stand| hat den Stand aufgebaut| ya montó su puesto| a monté son stand| já montou a barraca
+# Frenzy + # Giant bells + |# Turbo + # Glocken + |# Frenesí + # Campanas + |# Frénésie + # Cloches + |# Frenesi + # Sinos + 
+# days, each day: # Frenzy + # Giant bell + |# Tage, jeden Tag: # Turbo + # Glocke + |# días, cada día: # Frenesí + # Campana + |# jours, chaque jour : # Frénésie + # Cloche + |# dias, por dia: # Frenesi + # Sino + 
+#-day card|#-Tage-Karte|Tarjeta de # días|Carte # jours|Cartão de # dias
+A few more levels and it's yours.|Noch ein paar Level, dann gehört es dir.|Unos niveles más y es tuyo.|Encore quelques niveaux et il est à toi.|Mais alguns níveis e é sua.
+A gift every day|Jeden Tag ein Geschenk|Un regalo cada día|Un cadeau chaque jour|Um presente por dia
+Alerts|Hinweise|Avisos|Alertes|Avisos
+Big power pack|Großes Joker-Paket|Paquete grande|Grand pack de jokers|Pacotão de poderes
+Power pack|Joker-Paket|Paquete de poderes|Pack de jokers|Pacote de poderes
+Card gift: # frenzy, # bell, +|Kartengeschenk: # Turbo, # Glocke, +|Regalo: # frenesí, # campana, +|Cadeau : # frénésie, # cloche, +|Presente: # frenesi, # sino, +
+Chef Moustache|Meister Schnauz|Chef Bigotes|Chef Moustache|Chef Bigode
+Come look whenever you like. All is as you left it.|Schau vorbei, wann du magst. Alles ist noch da.|Ven a mirar cuando quieras. Todo sigue igual.|Viens voir quand tu veux. Rien n'a bougé.|Venha ver quando quiser. Está tudo como você deixou.
+Couldn't reach the store|Shop nicht erreichbar|Tienda no disponible|Boutique injoignable|Loja indisponível
+Daily deal|Tagesangebot|Oferta del día|Offre du jour|Oferta do dia
+Fresh stuff is waiting. Your progress is safe.|Neues wartet. Dein Spielstand bleibt.|Hay novedades. Tu progreso está a salvo.|Des nouveautés t'attendent. Ta partie est gardée.|Tem novidade. Seu progresso está salvo.
+Game news|Spiel-Neuigkeiten|Novedades del juego|Nouvelles du jeu|Novidades do jogo
+Game of the day: |Spiel des Tages: |Juego del día: |Jeu du jour : |Jogo do dia: 
+I'll tell you when your egg hatches|Ich sage Bescheid, wenn dein Ei schlüpft|Te aviso cuando tu huevo se abra|Je te dis quand ton œuf éclot|Aviso quando seu ovo chocar
+Just for today|Nur für heute|Solo por hoy|Juste aujourd'hui|Só por hoje
+Knock knock! Your egg is hatching|Klopf klopf! Dein Ei schlüpft|¡Toc toc! Tu huevo se abre|Toc toc ! Ton œuf éclot|Toc toc! Seu ovo está chocando
+Later|Später|Luego|Plus tard|Depois
+Left: |Noch: |Quedan: |Reste : |Restam: 
+New one tomorrow|Morgen neu|Mañana otra|Demain, une autre|Amanhã tem outra
+New version is ready!|Neue Version ist da!|¡Nueva versión lista!|Nouvelle version prête !|Nova versão pronta!
+No ad is ready right now|Gerade keine Werbung bereit|No hay anuncio ahora|Pas de pub disponible|Nenhum anúncio agora
+No ads, rewards right away. Pay once.|Keine Werbung, Belohnung sofort. Einmal zahlen.|Sin anuncios, premios al instante. Pago único.|Sans pub, bonus immédiats. Achat unique.|Sem anúncios, prêmio na hora. Pague uma vez.
+One message a day at most, never at night. Turn it off in settings anytime.|Höchstens eine Nachricht am Tag, nie nachts. Jederzeit abschaltbar.|Un aviso al día como mucho, nunca de noche. Lo apagas cuando quieras.|Un message par jour maximum, jamais la nuit. Désactivable à tout moment.|No máximo um aviso por dia, nunca à noite. Desligue quando quiser.
+One minute of fun with a prize at the end.|Eine Minute Spaß, am Ende ein Preis.|Un minuto de diversión con premio al final.|Une minute de fun, un prix à la fin.|Um minuto de diversão com prêmio no final.
+Opening the store|Shop wird geöffnet|Abriendo la tienda|Ouverture de la boutique|Abrindo a loja
+Purchase not completed|Kauf nicht abgeschlossen|Compra no completada|Achat non terminé|Compra não concluída
+Restore purchases|Käufe wiederherstellen|Restaurar compras|Restaurer les achats|Restaurar compras
+Something moved on the giant's shelf|Auf dem Regal des Riesen hat sich was bewegt|Algo se movió en el estante del gigante|Ça a bougé sur l'étagère du géant|Algo se mexeu na prateleira do gigante
+The guests are asking for you|Die Gäste fragen nach dir|Los clientes preguntan por ti|Les clients te demandent|Os clientes perguntam por você
+The pot is warm. Let's cook something.|Der Kessel ist warm. Lass uns was kochen.|La olla está caliente. ¡A cocinar!|Le chaudron est chaud. On cuisine ?|A panela está quente. Vamos cozinhar!
+Today's game once more|Heutiges Spiel nochmal|El juego de hoy otra vez|Le jeu du jour encore une fois|Jogo de hoje de novo
+Today's gift is ready|Dein Geschenk ist da|Tu regalo de hoy está listo|Ton cadeau du jour est prêt|Seu presente de hoje chegou
+Two eyes are peeking at you. Come see who it is!|Zwei Augen schauen dich an. Komm und sieh, wer es ist!|Dos ojos te miran. ¡Ven a ver quién es!|Deux yeux te regardent. Viens voir qui c'est !|Dois olhos espiam você. Venha ver quem é!
+Update|Aktualisieren|Actualizar|Mettre à jour|Atualizar
+Update the game to continue. Your progress is safe.|Aktualisiere das Spiel. Dein Spielstand bleibt.|Actualiza para seguir. Tu progreso está a salvo.|Mets le jeu à jour. Ta partie est gardée.|Atualize para continuar. Seu progresso está salvo.
+Waiting for approval|Warten auf Freigabe|Esperando aprobación|En attente d'accord|Aguardando aprovação
+Want a heads-up?|Soll ich Bescheid sagen?|¿Te aviso?|Je te préviens ?|Quer um aviso?
+Yes, tell me|Ja, sag Bescheid|Sí, avísame|Oui, préviens-moi|Sim, me avise
+You can allow it in your phone settings|Du kannst es in den Einstellungen erlauben|Actívalo en los ajustes del móvil|Tu peux l'activer dans les réglages|Ative nas configurações do celular
+Your powers and coins are on the counter.|Deine Joker und Münzen liegen bereit.|Tus poderes y monedas te esperan.|Tes jokers et pièces t'attendent.|Seus poderes e moedas estão no balcão.
+Your purchases are up to date|Deine Käufe sind aktuell|Tus compras están al día|Tes achats sont à jour|Suas compras estão em dia
+“You can't beat me today!” What do you say?|„Heute schlägst du mich nicht!“ Was sagst du?|«¡Hoy no me ganas!» ¿Qué dices?|« Tu ne me battras pas ! » Tu réponds quoi ?|“Hoje você não me vence!” E aí?

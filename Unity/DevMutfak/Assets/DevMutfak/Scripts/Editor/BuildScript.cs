@@ -33,12 +33,12 @@ namespace DevMutfak.EditorTools
         {
             PlayerSettings.companyName = "Burak Soylu"; PlayerSettings.productName = Env("DM_NAME", "Giant Juice");
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Env("DM_ANDROID_PACKAGE", "com.kilimgames.devmutfak")); PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Env("DM_BUNDLE_ID", "com.kilimgames.devmutfak"));
-            PlayerSettings.bundleVersion = Env("DM_VERSION", "0.4.1"); int build = int.TryParse(Env("DM_BUILD", "1"), out var b) ? b : 1; PlayerSettings.Android.bundleVersionCode = build; PlayerSettings.iOS.buildNumber = build.ToString();
+            PlayerSettings.bundleVersion = Env("DM_VERSION", "0.5.0"); int build = int.TryParse(Env("DM_BUILD", "1"), out var b) ? b : 1; PlayerSettings.Android.bundleVersionCode = build; PlayerSettings.iOS.buildNumber = build.ToString();
             PlayerSettings.SplashScreen.show = false; PlayerSettings.colorSpace = ColorSpace.Gamma; PlayerSettings.statusBarHidden = true;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait; PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP); PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24; PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             PlayerSettings.iOS.targetOSVersionString = "15.0"; PlayerSettings.iOS.targetDevice = iOSTargetDevice.iPhoneOnly; PlayerSettings.iOS.appleEnableAutomaticSigning = true; PlayerSettings.iOS.appleDeveloperTeamID = Env("APPLE_TEAM_ID", "3UTU4G8NGA");
-            Icons(); LegacyInput(); Scene(); AssetDatabase.SaveAssets(); Debug.Log("[DM] Proje ayarları uygulandı");
+            Icons(); AdIds(); Notices(); LegacyInput(); Scene(); AssetDatabase.SaveAssets(); Debug.Log("[DM] Proje ayarları uygulandı");
         }
         /// <summary>Uygulama ikonu (Tools/Icon/icon.py çizer). iOS 1024 px kare ikon ister, yoksa TestFlight yüklemesi reddedilir; Android'de ayrıca uyarlanabilir ikon.</summary>
         private static void Icons()
@@ -54,6 +54,26 @@ namespace DevMutfak.EditorTools
             var path = "Assets/DevMutfak/Icon/" + n + ".png"; AssetDatabase.ImportAsset(path);
             if (AssetImporter.GetAtPath(path) is TextureImporter t) { t.textureCompression = TextureImporterCompression.Uncompressed; t.mipmapEnabled = false; t.npotScale = TextureImporterNPOTScale.None; t.maxTextureSize = 1024; t.alphaIsTransparency = n == "icon_fg"; t.SaveAndReimport(); }
             var x = AssetDatabase.LoadAssetAtPath<Texture2D>(path); if (x == null) throw new Exception("İkon yok: " + path); return x;
+        }
+        /// <summary>AdMob uygulama kimlikleri Resources/ads.json'dan eklentinin ayar dosyasına (iç sınıf, yansımayla).</summary>
+        private static void AdIds()
+        {
+            var json = File.ReadAllText("Assets/DevMutfak/Resources/ads.json"); string Get(string k) => System.Text.RegularExpressions.Regex.Match(json, "\"" + k + "\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value; const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+            var t = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("GoogleMobileAds.Editor.GoogleMobileAdsSettings")).FirstOrDefault(x => x != null); var o = t?.GetMethod("LoadInstance", any)?.Invoke(null, null); if (o == null) throw new Exception("GoogleMobileAdsSettings yok: reklam paketi çözülmedi");
+            t.GetProperty("GoogleMobileAdsAndroidAppId").SetValue(o, Get("android_app")); t.GetProperty("GoogleMobileAdsIOSAppId").SetValue(o, Get("ios_app")); EditorUtility.SetDirty((UnityEngine.Object)o); Debug.Log("[DM] AdMob kimlikleri yazıldı");
+        }
+        /// <summary>Bildirim izni açılışta istenmez (oyun kendi anında sorar); Android durum çubuğu simgesi beyaz yumurta.</summary>
+        private static void Notices()
+        {
+            const System.Reflection.BindingFlags st = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static; Type Find(string n) => AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(n)).FirstOrDefault(x => x != null);
+            var ios = Find("Unity.Notifications.NotificationSettings+iOSSettings"); if (ios == null) throw new Exception("bildirim paketi yok"); ios.GetProperty("RequestAuthorizationOnAppLaunch", st)?.SetValue(null, false); ios.GetProperty("AddRemoteNotificationCapability", st)?.SetValue(null, false);
+            try
+            {
+                const string path = "Assets/DevMutfak/Icon/notice.png"; AssetDatabase.ImportAsset(path); if (AssetImporter.GetAtPath(path) is TextureImporter t) { t.isReadable = true; t.alphaIsTransparency = true; t.mipmapEnabled = false; t.textureCompression = TextureImporterCompression.Uncompressed; t.SaveAndReimport(); }
+                var an = Find("Unity.Notifications.NotificationSettings+AndroidSettings"); var add = an?.GetMethods(st).FirstOrDefault(m => m.Name == "AddDrawableResource" && m.GetParameters().Length == 3 && m.GetParameters()[1].ParameterType == typeof(Texture2D)); an?.GetMethod("RemoveDrawableResource", new[] { typeof(string) })?.Invoke(null, new object[] { "dm_small" });
+                if (add == null) Debug.LogWarning("[DM] bildirim simgesi eklenemedi"); else { add.Invoke(null, new object[] { "dm_small", AssetDatabase.LoadAssetAtPath<Texture2D>(path), Enum.Parse(add.GetParameters()[2].ParameterType, "Small") }); Debug.Log("[DM] bildirim simgesi eklendi"); }
+            }
+            catch (Exception e) { Debug.LogWarning("[DM] bildirim simgesi: " + e.Message); }
         }
         /// <summary>Oyun Input.touches kullanıyor: eski giriş sistemi açık kalmalı (0).</summary>
         private static void LegacyInput()
@@ -90,7 +110,7 @@ namespace DevMutfak.EditorTools
         [PostProcessBuild(100)]
         public static void OnPostprocess(BuildTarget target, string path)
         {
-            if (target != BuildTarget.iOS) return; var f = Path.Combine(path, "Info.plist"); var p = new PlistDocument(); p.ReadFromFile(f); p.root.SetBoolean("ITSAppUsesNonExemptEncryption", false); p.root.SetString("CFBundleDevelopmentRegion", "en"); var l = p.root.CreateArray("CFBundleLocalizations"); foreach (var x in new[] { "en", "tr" }) l.AddString(x); p.WriteToFile(f);
+            if (target != BuildTarget.iOS) return; var f = Path.Combine(path, "Info.plist"); var p = new PlistDocument(); p.ReadFromFile(f); p.root.SetBoolean("ITSAppUsesNonExemptEncryption", false); p.root.SetString("CFBundleDevelopmentRegion", "en"); foreach (var k in new[] { "GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED", "GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED", "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS" }) p.root.SetBoolean(k, false); var l = p.root.CreateArray("CFBundleLocalizations"); foreach (var x in new[] { "en", "tr", "de", "es", "fr", "pt" }) l.AddString(x); p.WriteToFile(f);
         }
 #endif
     }

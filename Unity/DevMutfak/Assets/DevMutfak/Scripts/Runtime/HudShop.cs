@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using DevMutfak.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DevMutfak.Game
+{
+    // Mağaza, izin, güncelleme pencereleri ve hatırlatma metinleri.
+    public sealed partial class Hud
+    {
+        public static string ItemIcon(Item i) => new[] { "rage", "star", "dragon", "face_knight", "bell", "coin", "rage", "feast", "sun" }[(int)i];
+        public static string ItemName(Item i)
+        {
+            switch (i) { case Item.Starter: return L.T("Başlangıç paketi", "Starter pack"); case Item.NoAds: return L.T("Reklamsız", "No ads"); case Item.Skin: return L.T("Ejder bıçağı", "Dragon knife"); case Item.Costume: return L.T("Rakip kostümleri", "Rival costumes"); case Item.Bag: return L.T("Joker paketi", "Power pack"); case Item.BagBig: return L.T("Büyük joker paketi", "Big power pack"); case Item.Deal: return L.T("Günlük fırsat", "Daily deal"); case Item.Card: return L.T("7 günlük kart", "7-day card"); default: return L.T("Kumbara", "Piggy bank"); }
+        }
+        private static string ItemText(Item i, Progress p)
+        {
+            switch (i)
+            {
+                case Item.Starter: return L.T("Her gün 1 Çılgın + 1 Dev zili. Tek ödeme, süresiz.", "1 Frenzy + 1 Giant bell daily. Pay once, forever."); case Item.NoAds: return L.T("Reklam yok, ödüller hemen senin. Tek ödeme.", "No ads, rewards right away. Pay once."); case Item.Skin: return L.T("Her kesikte ateş patlar", "Fire bursts with every cut"); case Item.Costume: return L.T("Şövalye, Sihirbaz ve Kapkaç ol", "Be the Knight, the Mage or Swipe");
+                case Item.Bag: return L.T("5 Çılgın + 5 Dev zili", "5 Frenzy + 5 Giant bells"); case Item.BagBig: return L.T("18 Çılgın + 18 Dev zili", "18 Frenzy + 18 Giant bells"); case Item.Deal: return L.T("3 Çılgın + 3 Dev zili + ", "3 Frenzy + 3 Giant bells + ") + Num(p.DealCoins) + L.T(" jeton", " coins"); case Item.Card: return L.T("7 gün, her gün: 1 Çılgın + 1 Dev zili + ", "7 days, each day: 1 Frenzy + 1 Giant bell + ") + Num(p.CardCoins) + L.T(" jeton", " coins"); default: return L.T("Oynadıkça doldu: ", "Filled as you played: ") + Num(p.Piggy);
+            }
+        }
+        private void Fit(RectTransform c, float h) { float room = Screen.height / Unit - 40; if (h > room) c.localScale = Vector3.one * (room / h); }
+        private Text Wrap(Text t) { t.horizontalOverflow = HorizontalWrapMode.Wrap; return t; }
+        /// <summary>Üstte günlük şeyler (13+), altta kalıcılar ve jokerler. 13 altı yalnız kalıcı ürünleri görür.</summary>
+        public void Shop(Progress p, string today, Action<Item> buy, Action restore)
+        {
+            bool kid = p.Band == AgeBand.Under13; var grid = kid ? new List<Item> { Item.NoAds, Item.Starter, Item.Costume, Item.Skin } : new List<Item> { Item.NoAds, Item.Starter, Item.Bag, Item.BagBig, Item.Costume, Item.Skin }; bool pig = !kid && p.PiggyFull; int rows = grid.Count / 2, top = kid ? 0 : pig ? 3 : 2; float H = 62 + top * 90 + rows * 146 + 92; var c = Pop(H, L.T("Mağaza", "Shop")); Fit(c, H); float y = -60;
+            void Bar(Item i, Color bg, Color ink, bool open, string shut)
+            {
+                var r = Img(c, bg, 0, y, 340, 82, 20, TC).rectTransform; y -= 90; Icon(r, ItemIcon(i), 10, 0, 54, 54, ML); Txt(r, ItemName(i), 18, 72, -9, 160, 26, TL, TextAnchor.MiddleLeft, true, ink); Wrap(Txt(r, ItemText(i, p), 12, 72, -35, 160, 44, TL, TextAnchor.UpperLeft, false, ink));
+                Btn(r, open ? Green : Art.Hex("#d9d2c2"), open ? Art.Hex("#1d6337") : Sand, -8, 0, 94, 50, MR, 16, () => { if (open) buy(i); }, out var q); Txt(q, open ? Store.Price(i) : shut, open ? 16 : 13, 0, 0, 92, 40, Mid, TextAnchor.MiddleCenter, true, open ? Color.white : Ink);
+            }
+            if (!kid) { Bar(Item.Deal, Art.Hex("#ffe08a"), Ink, p.DealReady(today), L.T("Yarın yenisi", "New one tomorrow")); Bar(Item.Card, Purple, Color.white, p.CardLeft == 0, L.T("Kalan: ", "Left: ") + p.CardLeft); if (pig) Bar(Item.Piggy, Art.Hex("#ffd3e4"), Ink, true, ""); }
+            for (int n = 0; n < grid.Count; n++)
+            {
+                var k = grid[n]; bool own = p.Has(k); var r = Img(c, Color.white, (n % 2 - .5f) * 174, y - n / 2 * 146, 166, 138, 20, TC).rectTransform; if (k == Item.Costume) for (int q = 0; q < 3; q++) Icon(r, new[] { "face_mage", "face_knight", "face_pirate" }[q], (q - 1) * 40, -6, 42, 42, TC); else if (k == Item.BagBig) { Icon(r, "rage", -20, -6, 42, 42, TC); Icon(r, "bell", 20, -6, 42, 42, TC); } else Icon(r, ItemIcon(k), 0, -6, 42, 42, TC);
+                Txt(r, ItemName(k), 14, 0, -48, 162, 20, TC, TextAnchor.MiddleCenter); Wrap(Txt(r, ItemText(k, p), 11, 0, -67, 152, 30, TC, TextAnchor.UpperCenter, false, Teal)); Btn(r, own ? Art.Hex("#d6f5cf") : Green, own ? Sand : Art.Hex("#1d6337"), 0, 7, 120, 32, BC, 14, () => { if (!own) buy(k); else if (k == Item.Costume) OnDress?.Invoke(); }, out var b); if (own && k == Item.Costume) Icon(b, Cards.HeroFace, 0, 0, 28, 28, Mid); else Txt(b, own ? L.T("Senin", "Yours") : Store.Price(k), 16, 0, 0, 116, 28, Mid, TextAnchor.MiddleCenter, true, own ? Ink : Color.white);
+            }
+            if (App.TestBuild) Txt(c, L.T("Test sürümü: ücret alınmaz", "Test build: no charge"), 11, 0, 58, 330, 16, BC, TextAnchor.MiddleCenter, false, Teal); Btn(c, Cream, Cream, -84, 12, 164, 42, BC, 14, restore, out var rs); Txt(rs, L.T("Satın almayı geri yükle", "Restore purchases"), 13, 0, 0, 164, 36, Mid, TextAnchor.MiddleCenter, false, Teal); Btn(c, Cream, Sand, 84, 12, 150, 42, BC, 14, ClosePop, out var x); Txt(x, L.T("Kapat", "Close"), 18, 0, 0, 150, 36, Mid, TextAnchor.MiddleCenter);
+        }
+        /// <summary>İhtiyaç anında tek teklif: neden şimdi, ne verir, kaça.</summary>
+        public void Offer(Item i, Progress p, Action<Item> buy)
+        {
+            string why; switch (i) { case Item.Bag: why = L.T("Rakip zor mu geldi?", "Tough rival?"); break; case Item.NoAds: why = L.T("Reklam beklemek yok", "No more waiting for ads"); break; case Item.Starter: why = L.T("Güçlerin hiç bitmesin", "Never run out of powers"); break; case Item.Skin: why = L.T("Bıçağın ateş saçsın!", "Set your knife on fire!"); break; case Item.Costume: why = L.T("Onu yendin! Kıyafetini giy", "You beat them! Wear their outfit"); break; case Item.Deal: why = L.T("Bugüne özel", "Just for today"); break; case Item.Card: why = L.T("Her gün bir hediye", "A gift every day"); break; default: why = L.T("Kumbaran doldu!", "Your piggy bank is full!"); break; }
+            var c = Pop(362, why); if (i == Item.Costume) for (int q = 0; q < 3; q++) Icon(c, new[] { "face_mage", "face_knight", "face_pirate" }[q], (q - 1) * 96, -54, 88, 88, TC); else Icon(c, ItemIcon(i), 0, -54, 88, 88, TC); Txt(c, ItemName(i), 21, 0, -144, 330, 28, TC, TextAnchor.MiddleCenter, true, Purple); Wrap(Txt(c, ItemText(i, p), 16, 0, -172, 306, 70, TC, TextAnchor.UpperCenter, false, Teal));
+            Btn(c, Green, Art.Hex("#1d6337"), 0, 54, 230, 56, BC, 20, () => buy(i), out var y); Txt(y, Store.Price(i), 24, 0, 0, 220, 46, Mid, TextAnchor.MiddleCenter, true, Color.white); Btn(c, Cream, Cream, 0, 10, 200, 40, BC, 14, ClosePop, out var n); Txt(n, L.T("Şimdi değil", "Not now"), 17, 0, 0, 200, 36, Mid, TextAnchor.MiddleCenter, false, Teal);
+        }
+        public void Wait() { var c = Pop(150, L.T("Mağaza açılıyor", "Opening the store")); Txt(c, "· · ·", 40, 0, 26, 200, 50, BC, TextAnchor.MiddleCenter, true, Teal); }
+        public void Toast(string t) => Float(new Vector2(Screen.width * .5f, Screen.height * .5f), t, Color.white, 20, 2.4f);
+        /// <summary>Bildirim izni: ne haber vereceğini söyler, "sonra" demek serbest.</summary>
+        public void AskPush(Action yes, Action no)
+        {
+            var c = Pop(400, L.T("Haber vereyim mi?", "Want a heads-up?")); Icon(c, "egg", 0, -56, 120, 120, TC); Txt(c, L.T("Yumurtan çatlayınca söylerim", "I'll tell you when your egg hatches"), 18, 0, -184, 340, 28, TC, TextAnchor.MiddleCenter, true, Purple); Wrap(Txt(c, L.T("Günde en çok bir haber, gece hiç. İstediğin an ayarlardan kapatırsın.", "One message a day at most, never at night. Turn it off in settings anytime."), 15, 0, -214, 316, 60, TC, TextAnchor.UpperCenter, false, Teal));
+            Btn(c, Green, Art.Hex("#1d6337"), 0, 66, 260, 58, BC, 20, () => { ClosePop(); yes(); }, out var y); Txt(y, L.T("Haber ver", "Yes, tell me"), 22, 0, 0, 250, 48, Mid, TextAnchor.MiddleCenter, true, Color.white); Btn(c, Cream, Cream, 0, 14, 200, 42, BC, 14, () => { ClosePop(); no(); }, out var n); Txt(n, L.T("Sonra", "Later"), 18, 0, 0, 200, 36, Mid, TextAnchor.MiddleCenter, false, Teal);
+        }
+        /// <summary>Zorunlu güncellemede kapatma düğmesi yok.</summary>
+        public void Update(bool force, Action open, Action later)
+        {
+            var c = Pop(force ? 330 : 380, L.T("Yeni sürüm hazır!", "New version is ready!")); Icon(c, "star", 0, -56, 104, 104, TC); Wrap(Txt(c, force ? L.T("Devam etmek için oyunu güncelle. İlerlemen aynen duruyor.", "Update the game to continue. Your progress is safe.") : L.T("Yenilikler seni bekliyor. İlerlemen aynen duruyor.", "Fresh stuff is waiting. Your progress is safe."), 17, 0, -170, 312, 60, TC, TextAnchor.UpperCenter, false, Teal));
+            Btn(c, Green, Art.Hex("#1d6337"), 0, force ? 24 : 70, 260, 60, BC, 20, open, out var y); Txt(y, L.T("Güncelle", "Update"), 23, 0, 0, 250, 48, Mid, TextAnchor.MiddleCenter, true, Color.white); if (force) return; Btn(c, Cream, Cream, 0, 14, 200, 44, BC, 14, () => { ClosePop(); later?.Invoke(); }, out var n); Txt(n, L.T("Sonra", "Later"), 18, 0, 0, 200, 38, Mid, TextAnchor.MiddleCenter, false, Teal);
+        }
+
+        // ---------- hatırlatma metinleri: oyunun içinden bir ses, kısa ve samimi; satış ve suçlama yok ----------
+        public static string FoeName(Foe f) => new[] { L.T("Bıyık Usta", "Chef Moustache"), L.T("Sihirbaz Mor", "Violet the Mage"), L.T("Şövalye Teneke", "Sir Tin"), L.T("Kapkaç", "Swipe") }[(int)f];
+        public static (string title, string text) NoteText(Note n, int arg)
+        {
+            switch (n)
+            {
+                case Note.Egg: return (L.T("Tık tık! Yumurtan çatlıyor", "Knock knock! Your egg is hatching") + " \U0001F95A", L.T("İçinden iki göz sana bakıyor. Kim olduğunu görmeye gel!", "Two eyes are peeking at you. Come see who it is!"));
+                case Note.Card: return (L.T("Bugünkü hediyen hazır", "Today's gift is ready") + " \U0001F381", L.T("Güçlerin ve jetonların tezgâhta duruyor.", "Your powers and coins are on the counter."));
+                case Note.Daily: return (L.T("Günün oyunu: ", "Game of the day: ") + SpecialName((Special)arg) + " \U0001F349", L.T("Bir dakikalık eğlence, sonunda ödül var.", "One minute of fun with a prize at the end."));
+                case Note.Rival: return (FoeName((Foe)arg) + L.T(" tezgâhı kurdu", " set up the stand") + " \U0001F60F", L.T("“Bugün beni geçemezsin!” diyor. Ne dersin?", "“You can't beat me today!” What do you say?"));
+                case Note.Blade: return (BladeName((Blade)arg) + L.T(" çok yakın", " is so close") + " \u2728", L.T("Birkaç bölüm daha, sonra senin.", "A few more levels and it's yours."));
+                case Note.Pets: return arg < 0 ? (L.T("Misafirler seni soruyor", "The guests are asking for you") + " \U0001F43E", L.T("Kazan ısındı, gel bir şeyler pişirelim.", "The pot is warm. Let's cook something.")) : (PetName(arg) + L.T(" kazanın başında bekliyor", " is waiting by the pot") + " \U0001F43E", L.T("Kazan ısındı, gel bir şeyler pişirelim.", "The pot is warm. Let's cook something."));
+                default: return (L.T("Devin rafında bir şey kıpırdadı", "Something moved on the giant's shelf") + " \U0001F440", L.T("Canın isterse gel bak, bıraktığın gibi duruyor.", "Come look whenever you like. All is as you left it."));
+            }
+        }
+    }
+}

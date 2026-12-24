@@ -83,7 +83,7 @@ namespace DevMutfak.Game
     /// <summary>Fiyatlar mağazadan yerel para birimiyle gelir. Mağaza bağlanana kadar temsili fiyat gösterilir; Türkiye'de her zaman TL.</summary>
     public static class Store
     {
-        public static Func<DevMutfak.Core.Item, string> Live; private static readonly string[] Usd = { "1.99", "4.99", "0.99", "2.99", "0.99", "2.99" }, Try = { "59,99", "129,99", "29,99", "89,99", "29,99", "89,99" };
-        public static string Price(DevMutfak.Core.Item i) { var p = Live?.Invoke(i); if (!string.IsNullOrEmpty(p)) return p; int k = (int)i; return L.Turkish ? "\u20BA" + Try[k] : L.Code == "en" ? "$" + Usd[k] : L.Code == "pt" ? "US$ " + Usd[k].Replace('.', ',') : Usd[k].Replace('.', ',') + " \u20AC"; }
+        private static readonly string[] Usd = { "1.99", "4.99", "0.99", "2.99", "0.99", "2.99", "2.99", "0.99", "2.99" }, Try = { "59,99", "129,99", "29,99", "89,99", "29,99", "89,99", "89,99", "29,99", "89,99" };
+        public static string Price(DevMutfak.Core.Item i) { var p = Shopping.P?.Price(DevMutfak.Core.Progress.Key(i)); if (!string.IsNullOrEmpty(p)) return p; if (!App.TestBuild) return "…"; int k = (int)i; return L.Turkish ? "\u20BA" + Try[k] : L.Code == "en" ? "$" + Usd[k] : L.Code == "pt" ? "US$ " + Usd[k].Replace('.', ',') : Usd[k].Replace('.', ',') + " \u20AC"; }
     }
 }

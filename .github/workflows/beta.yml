@@ -50,6 +50,7 @@ jobs:
         with: { dotnet-version: '8.0.x' }
       - run: dotnet run --project Core.Tests -c Release
       - run: dotnet run --project Tools/UnityShim -c Release -- - 4
+      - run: dotnet build Tools/SdkCheck -p:Mobile=UNITY_ANDROID && dotnet build Tools/SdkCheck -p:Mobile=UNITY_IOS
 
   android:
     needs: tests
@@ -87,6 +88,8 @@ jobs:
           restore-keys: Library1-Android-
       - name: Paket kimlikleri (vars → Unity)
         run: printf "DM_BUNDLE_ID=%s\nDM_ANDROID_PACKAGE=%s\n" "$DM_BUNDLE_ID" "$DM_ANDROID_PACKAGE" > Unity/DevMutfak/ProjectSettings/dm_ids.txt
+      - name: Firebase SDK (yalnız DM_FIREBASE açıksa)
+        run: if grep -q DM_FIREBASE Unity/DevMutfak/Assets/csc.rsp; then bash Tools/firebase/fetch_sdk.sh; else echo "Firebase henüz bağlı değil"; fi
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -136,6 +139,8 @@ jobs:
           restore-keys: Library1-iOS-
       - name: Paket kimlikleri (vars → Unity)
         run: printf "DM_BUNDLE_ID=%s\nDM_ANDROID_PACKAGE=%s\n" "$DM_BUNDLE_ID" "$DM_ANDROID_PACKAGE" > Unity/DevMutfak/ProjectSettings/dm_ids.txt
+      - name: Firebase SDK (yalnız DM_FIREBASE açıksa)
+        run: if grep -q DM_FIREBASE Unity/DevMutfak/Assets/csc.rsp; then bash Tools/firebase/fetch_sdk.sh; else echo "Firebase henüz bağlı değil"; fi
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}

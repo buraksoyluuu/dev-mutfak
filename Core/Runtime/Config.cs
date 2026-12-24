@@ -11,9 +11,9 @@ namespace DevMutfak.Core
     /// <summary>Gün başında seçilen güç: iki karttan biri.</summary>
     public enum Perk { None, Big, Gold, Calm, Sharp, Final, Giant }
     /// <summary>Reklamın akıştaki yeri. Double: akşam 2 kat, Both: iki gücü birden al, Extra: +15 sn, Coins: eksik jeton, Between: geçiş (yalnız 13+).</summary>
-    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special, Egg }
-    /// <summary>Satılanlar. Starter, NoAds, Skin kalıcıdır ve herkese; Bag ve Piggy yalnız 13+.</summary>
-    public enum Item { Starter, NoAds, Skin, Costume, Bag, Piggy }
+    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special, Egg, Daily }
+    /// <summary>Satılanlar. İlk dördü kalıcıdır ve herkese; ötekiler tükenir ve yalnız 13+.</summary>
+    public enum Item { Starter, NoAds, Skin, Costume, Bag, Piggy, BagBig, Deal, Card }
     public enum Twist { None, Armor, Bomb, Pinata }
     public enum Station { Knife, Cook, Serve }
     public enum AgeBand { Under13 = 0, Teen = 1, Adult = 2 }
@@ -131,7 +131,7 @@ namespace DevMutfak.Core
         public static int VenueOf(int abs) { var (d, f) = Locate(abs); return (f + (d % 10 == 4 || d % 10 == 5 ? 1 : d % 10 == 7 || d % 10 == 8 ? 2 : 0)) % 3; }
         public const double Star3Lead = 1.2; public const int LeagueSize = 6; // lig: biz, dört rakip, ahtapot
         // reklam: günlük tavan, geçiş reklamı kuralları (Burak onayladı, 21 Aralık)
-        public const int BetweenFrom = 5, BetweenEvery = 3; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferGap = 2, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
+        public static int BetweenFrom = 4, BetweenEvery = 2, BetweenKid = 4, OfferGap = 2; public const int AdKinds = 9, ItemKinds = 9, BigTools = 18, DealTools = 3, CardDays = 7; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
         // Tarif: misafir üç bardaklık karışım ister, meyveyi oyuncu seçer
         public const int MixDay = 5, PickDay = 4, MixCups = 3, MixPay = 4; public const double MixEvery = 13, MixPatience = 1.7;
         // bıçaklar

@@ -97,8 +97,8 @@ namespace DevMutfak.Core.Tests
         }
         [Test] public static void Reklam_kurallari()
         {
-            var w = new DayResult { Day = 8, Won = true }; var l = new DayResult { Day = 8 }; var kid = new Progress(); for (int i = 0; i < 9; i++) Assert.False(kid.BetweenDue(w, false), "13 altına geçiş reklamı yok");
-            var p = new Progress { Age = AgeBand.Adult }; int n = 0; for (int i = 0; i < 9; i++) { Assert.False(p.BetweenDue(l, false)); if (p.BetweenDue(w, false)) n++; } Assert.Equal(3, n); p.Taught.Add("own-noads"); for (int i = 0; i < 9; i++) Assert.False(p.BetweenDue(w, false));
+            var w = new DayResult { Day = 8, Won = true }; var l = new DayResult { Day = 8 }; var kid = new Progress(); int kn = 0; for (int i = 0; i < 9; i++) if (kid.BetweenDue(w, false)) kn++; Assert.Equal(2, kn);
+            var p = new Progress { Age = AgeBand.Adult }; int n = 0; for (int i = 0; i < 9; i++) { Assert.False(p.BetweenDue(l, false)); if (p.BetweenDue(w, false)) n++; } Assert.Equal(4, n); Assert.False(p.BetweenDue(new DayResult { Day = 3, Won = true }, false), "ilk üç bölümde yok"); p.Taught.Add("own-noads"); for (int i = 0; i < 9; i++) Assert.False(p.BetweenDue(w, false));
             for (int i = 0; i < 10; i++) { Assert.True(kid.CanAd("5")); kid.SawAd(AdPlace.Double, "5"); } Assert.False(kid.CanAd("5")); var q = SaveCodec.Decode(SaveCodec.Encode(kid)); Assert.Equal(10, q.AdSeen[0]); Assert.False(q.CanAd("5")); Assert.True(kid.CanAd("6"));
         }
         [Test] public static void Teklif_ihtiyac_aninda_ve_cocuga_yalniz_kalici_urun()
@@ -185,6 +185,27 @@ namespace DevMutfak.Core.Tests
             var p = new Progress { LastEarn = 200 }; Assert.False(p.DailyReady("20260101"), "ilk gün yok"); p.DailyDay = "20260101"; Assert.False(p.DailyReady("20260101")); var kinds = new HashSet<Special>();
             for (int i = 2; i < 12; i++) { string d = "202601" + i.ToString("00"); Assert.True(p.DailyReady(d)); p.Specials = i; p.PlanDaily(); Assert.True(p.DailyKind != i % 5 && p.DailyKind != (i - 1) % 5, "son özel günle aynı değil"); int al = p.Album; int g = p.DailyGame, z = p.DailyPrize, c0 = p.Coins, t0 = p.Tools[0] + p.Tools[1], sp = p.Specials; kinds.Add(SpecialSim.KindOf(g)); p.FinishDaily(new SpecialSim(g, AgeBand.Under13, 3), d); Assert.True(p.Coins > c0 && (z == 0 || z == 3 && p.Album == al + 1 || p.Tools[0] + p.Tools[1] == t0 + 2), "ödül"); Assert.Equal(sp, p.Specials); Assert.False(p.DailyReady(d)); p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(d, p.DailyDay); } Assert.Equal(5, kinds.Count);
             var e = new Progress(); var w = new DayResult { Day = 1, Won = true }; Assert.False(e.WarmEgg(w, "a")); e.TryEgg(w, "a"); Assert.True(e.WarmEgg(w, "a") && e.WarmEgg(w, "a") && e.WarmEgg(w, "a")); Assert.False(e.WarmEgg(w, "a")); Assert.False(e.WarmEgg(w, "b"), "hazır yumurta");
+        }
+        [Test] public static void Paketler_dogru_verilir()
+        {
+            var p = new Progress { Age = AgeBand.Adult, LastEarn = 200 }; int t = p.Tools[0], c = p.Coins; Assert.True(p.DealReady("20260101")); int dc = p.DealCoins; p.Grant(Item.Deal); p.DealDay = "20260101"; Assert.Equal(t + 3, p.Tools[0]); Assert.Equal(c + dc, p.Coins); Assert.False(p.DealReady("20260101")); Assert.True(p.DealReady("20260102"));
+            p.Grant(Item.BagBig); Assert.Equal(t + 3 + 18, p.Tools[1]); p.Grant(Item.Card); int got = 0; for (int d = 1; d <= 28; d += 2) { string day = "202602" + d.ToString("00"); if (p.ClaimCard(day) >= 0) got++; Assert.Equal(-1, p.ClaimCard(day)); } Assert.Equal(7, got); Assert.Equal(0, p.CardLeft); Assert.Equal(t + 21 + 7, p.Tools[0]);
+            Assert.True(p.FirstTime("a")); p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.False(p.FirstTime("a"), "aynı işlem iki kez verilmez"); Assert.Equal("20260101", p.DealDay); foreach (Item i in Enum.GetValues(typeof(Item))) Assert.True(Progress.ItemOf(Progress.Key(i)) == i); Assert.Equal(Config.ItemKinds, Enum.GetValues(typeof(Item)).Length); Assert.Equal(Config.AdKinds, Enum.GetValues(typeof(AdPlace)).Length);
+        }
+        [Test] public static void Hatirlatmalar_olculu()
+        {
+            var now = new DateTime(2026, 1, 5, 21, 0, 0); foreach (AgeBand b in Enum.GetValues(typeof(AgeBand))) for (int k = 0; k < 40; k++)
+            {
+                var p = P(3, k % 9); p.Age = b; if (k % 2 == 0) p.Egg = k % 8; p.Pets = k % 5; p.CardLeft = k % 3; if (k % 4 > 0) p.DailyDay = "20260105"; Assert.Equal(0, Reminders.Plan(p, now).Count); p.PushOn = 1; var l = Reminders.Plan(p, now);
+                Assert.True(l.Count >= 4 && l.Count <= 6, "sayı " + l.Count); var days = new HashSet<DateTime>(); foreach (var (n, at, _) in l) { Assert.True(at > now && days.Add(at.Date), "günde bir"); Assert.True(at.Hour >= 9 && at.Hour < 21, "gece çıkmaz"); Assert.True((at - now).TotalDays <= 14); } if (p.Egg >= 0) Assert.True(l[0].note == Note.Egg, "önce yumurta");
+            }
+            var q = new Progress(); Assert.True(q.AskPush("20260101")); Assert.False(q.AskPush("20260102")); Assert.True(q.AskPush("20260104")); Assert.True(q.AskPush("20260110")); Assert.False(q.AskPush("20260201"), "en çok 3 kez"); Assert.Equal(0, q.NewDay("20260101")); Assert.Equal(-1, q.NewDay("20260101")); Assert.Equal(31, q.NewDay("20260201"));
+        }
+        [Test] public static void Uzaktan_ayar_ve_surum()
+        {
+            Assert.True(Remote.Older("0.5.0", "0.10") && Remote.Older("0.5", "0.5.1") && !Remote.Older("1.0", "1.0.0") && !Remote.Older("1.2", "1.1.9") && !Remote.Older("abc", "9.9") && !Remote.Older("0.5", "")); int f = Config.BetweenFrom, e = Config.BetweenEvery, k = Config.BetweenKid;
+            Remote.Apply(new Dictionary<string, string> { ["min_supported_version"] = "0.6", ["recommended_version"] = "0.7", ["inter_every"] = "0", ["inter_from"] = "x", ["inter_every_kid"] = "6" }); Assert.True(Remote.MustUpdate("0.5.9") && !Remote.MustUpdate("0.6.0") && Remote.ShouldUpdate("0.6.0") && !Remote.ShouldUpdate("0.7.0")); Assert.Equal(2, Config.BetweenEvery); Assert.Equal(f, Config.BetweenFrom); Assert.Equal(6, Config.BetweenKid);
+            Remote.MinVersion = Remote.RecVersion = ""; Config.BetweenFrom = f; Config.BetweenEvery = e; Config.BetweenKid = k;
         }
         [Test] public static void Dostlar_ise_yarar()
         {

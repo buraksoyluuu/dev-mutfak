@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- SDK bağlantılarını (reklam, mağaza, bildirim, Firebase) Unity olmadan derler; çalıştırılmaz. -p:Mobile=UNITY_IOS ile iOS dalı. -->
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>9.0</LangVersion><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><OutputType>Library</OutputType><Mobile Condition="'$(Mobile)'==''">UNITY_ANDROID</Mobile><DefineConstants>$(DefineConstants);DM_ADMOB;DM_IAP;DM_NOTIF;DM_FIREBASE;$(Mobile)</DefineConstants><NoWarn>CS0649;CS0414;CS0067;CS0660;CS0661;CS0169;CS0108;CS0114;CS0618</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Include="../../Core/Runtime/**/*.cs" /><Compile Include="../../Unity/DevMutfak/Assets/DevMutfak/Scripts/Runtime/**/*.cs" /><Compile Include="../../Unity/DevMutfak/Assets/DevMutfak/Sdk/**/*.cs" /><Compile Include="../UnityShim/Unity*.cs" /></ItemGroup>
+</Project>
