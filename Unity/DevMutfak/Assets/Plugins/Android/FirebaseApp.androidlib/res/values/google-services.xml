@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Assets/google-services.json'dan üretildi (Firebase Unity eklentisinin ürettiğiyle aynı alanlar). -->
+<resources>
+  <string name="gcm_defaultSenderId" translatable="false">441335025719</string>
+  <string name="google_storage_bucket" translatable="false">giant-juice.firebasestorage.app</string>
+  <string name="project_id" translatable="false">giant-juice</string>
+  <string name="google_api_key" translatable="false">AIzaSyD1wVkWisu66xRaeeTqKEuWtf411RzBwu4</string>
+  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyD1wVkWisu66xRaeeTqKEuWtf411RzBwu4</string>
+  <string name="google_app_id" translatable="false">1:441335025719:android:f4436e064b71489626efb2</string>
+</resources>

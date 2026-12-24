@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "441335025719",
+    "project_id": "giant-juice",
+    "storage_bucket": "giant-juice.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:441335025719:android:f4436e064b71489626efb2",
+        "android_client_info": {
+          "package_name": "com.kilimgames.devmutfak"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1wVkWisu66xRaeeTqKEuWtf411RzBwu4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
