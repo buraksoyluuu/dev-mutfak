@@ -38,7 +38,7 @@ platform :ios do
     end
     app.get_beta_groups.each { |g| UI.message("GRUP #{g.name} dahili=#{g.is_internal_group} herkese_acik_link=#{g.public_link_enabled}") }
     # depo herkese açık: testçilerin adı ya da adresi asla yazılmaz, yalnız sayı ve durum
-    app.get_beta_groups.each { |g| t = g.fetch_beta_testers rescue nil; UI.message("TESTCI #{g.name} sayi=#{t ? t.size : 'okunamadi'} durum=#{t ? t.map { |x| x.beta_tester_state rescue '?' }.tally : '-'}") }
+    app.get_beta_groups.each { |g| t = (Spaceship::ConnectAPI::BetaTester.all(filter: { betaGroups: g.id }) rescue (UI.message("HATA #{$!.class}"); nil)); UI.message("TESTCI #{g.name} sayi=#{t ? t.size : 'okunamadi'} durum=#{t ? t.map { |x| x.beta_tester_state rescue '?' }.tally : '-'}") }
     # mağaza sürümü ve inceleme durumu (salt okunur)
     app.get_app_store_versions.first(3).each { |v| UI.message("SURUM #{v.version_string} durum=#{v.app_store_state} yayin=#{v.release_type}") }
     begin
