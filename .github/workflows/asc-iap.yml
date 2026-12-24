@@ -1,0 +1,15 @@
+# App Store Connect uygulama içi ürünleri: 'asc-iap' dalına itince eksik ürünleri açar ve listeler (var olana dokunmaz).
+name: Mağaza ürünleri
+on: { workflow_dispatch: {}, push: { branches: [asc-iap] } }
+permissions: { contents: read }
+jobs:
+  iap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q pyjwt cryptography requests && python Tools/asc/asc_iap.py create
+        env:
+          APPSTORE_KEY_ID: ${{ vars.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: 3da5eccb-1939-4eb8-9db6-8ebf7aee4c9a
+          APPSTORE_P8: ${{ secrets.APPSTORE_P8 }}
