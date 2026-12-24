@@ -7,6 +7,7 @@ src = open(os.path.join(os.path.dirname(__file__), "..", "asc", "asc_iap.py"), e
 ns = {}; exec(src[src.index("BUNDLE ="):src.index("REVIEW_NOTE")], ns)
 PKG, LOC, PRODUCTS = ns["BUNDLE"], ("en-US", "tr-TR", "de-DE", "es-ES", "fr-FR", "pt-BR"), ns["PRODUCTS"]
 s = AuthorizedSession(service_account.Credentials.from_service_account_info(json.loads(os.environ["GOOGLE_PLAY_JSON"]), scopes=["https://www.googleapis.com/auth/androidpublisher"]))
+print("hesap mf mi:", json.loads(os.environ["GOOGLE_PLAY_JSON"])["client_email"].startswith("mf-"))
 B = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}"
 r = s.get(B + "/oneTimeProducts", params={"pageSize": 100}); print("liste", r.status_code, "" if r.ok else r.text[:500])
 have = {x["productId"] for x in r.json().get("oneTimeProducts", [])} if r.ok and r.text else set()
