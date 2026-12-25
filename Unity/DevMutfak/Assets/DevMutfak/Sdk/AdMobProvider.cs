@@ -1,5 +1,5 @@
 // AdMob. Oyun derlemesi eklentiye bağımlı olmasın diye Assembly-CSharp'ta durur ve sahne açılmadan Ads.P'ye takılır.
-// 13 altı: çocuk etiketi, rıza yaşı altı, "G" içerik, kişiselleştirme yok. 13-17: kişiselleştirme yok. 18+: Avrupa'da Google'ın izin penceresi (UMP).
+// 13 altı: çocuk etiketi, rıza yaşı altı, "G" içerik, kişiselleştirme yok. 13-17: kişiselleştirme yok. 18+: Avrupa'da Google'ın izin penceresi (UMP); iOS'ta yine kişiselleştirme yok.
 #if DM_ADMOB
 using System;
 using System.Collections;
@@ -44,7 +44,13 @@ namespace DevMutfak.Sdk
             MobileAds.SetRequestConfiguration(new RequestConfiguration { TagForChildDirectedTreatment = kid ? TagForChildDirectedTreatment.True : TagForChildDirectedTreatment.False, TagForUnderAgeOfConsent = minor ? TagForUnderAgeOfConsent.True : TagForUnderAgeOfConsent.False, MaxAdContentRating = kid ? MaxAdContentRating.G : MaxAdContentRating.PG });
             MobileAds.Initialize(_ => { _inited = true; LoadInter(); LoadReward(); });
         }
-        private AdRequest Request() { var r = new AdRequest(); if (_band != AgeBand.Adult) r.Extras.Add("npa", "1"); return r; }
+        /// <summary>iOS'ta izleme izni sorulmaz ve App Store'da "takip yok" beyan edildi: orada yetişkine de kişiselleştirilmemiş reklam istenir.</summary>
+#if UNITY_IOS
+        private const bool NoTrack = true;
+#else
+        private const bool NoTrack = false;
+#endif
+        private AdRequest Request() { var r = new AdRequest(); if (NoTrack || _band != AgeBand.Adult) r.Extras.Add("npa", "1"); return r; }
         private static void Later(int n, Action a) { if (App.I != null) App.I.StartCoroutine(Wait(Mathf.Min(120f, 5f * (1 << Mathf.Min(n, 5))), a)); }
         private static IEnumerator Wait(float s, Action a) { yield return new WaitForSecondsRealtime(s); a(); }
 
