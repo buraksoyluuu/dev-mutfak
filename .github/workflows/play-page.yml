@@ -1,0 +1,12 @@
+# Google Play mağaza sayfası: 'play-page' dalına itince metin ve görselleri yazar (yayınlamaz).
+name: Play sayfası
+on: { workflow_dispatch: {}, push: { branches: [play-page] } }
+permissions: { contents: read }
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q google-auth requests pillow && python Tools/play/play_page.py yaz
+        env: { GOOGLE_PLAY_JSON: "${{ secrets.GOOGLE_PLAY_JSON }}" }
