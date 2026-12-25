@@ -203,9 +203,9 @@ namespace DevMutfak.Game
         private void TickMonkey(float dt)
         {
             var s = Sim; double m = s.Monkey; bool on = m > 0; if (on && _monkey == null) { _monkey = new Animal(Animal.Monkey, Stage.Root); } if (_monkey == null) return; if (!on && _mky > 0 && _mky < 1.95) _mkOut = 0; _mky = m; _mkOut += dt; bool fly = _mkOut < .7f; On(_monkey.Root, on || fly); if (_loot2) On(_loot2, on && s.MonkeyHolds); if (!on && !fly) return;
-            var f = Stage.Belt.TransformPoint(Art.V(0, 0, FruitZ)); Vector3 a = f + new Vector3(3.3f, .2f, .5f), b = f + new Vector3(1.3f, .2f, .1f);
+            var f = Stage.Belt.TransformPoint(Art.V(0, 0, FruitZ)); Vector3 a = f + new Vector3(2.7f, .2f, -1.1f), b = f + new Vector3(.3f, .5f, -1.8f); /* meyvenin önüne, tam boy */
             if (on) { float u = (float)m; bool run = u >= 1; float q = run ? u - 1 : 1 - (1 - u) * (1 - u) * .999f; _mkAt = run ? Vector3.Lerp(b, a + new Vector3(1.5f, 0, 0), q * q) : Vector3.Lerp(a, b, q); _mkAt.y += Mathf.Abs(Mathf.Sin(Time * (run ? 15 : 8))) * (run ? .35f : .16f); _monkey.Root.position = _mkAt; _monkey.Root.localRotation = Art.Q(0, run ? 1.5f : -.75f, Mathf.Sin(Time * 8) * .08f); _monkey.Joy = run ? 1 : 0; _monkey.Tick(dt, Time, !run && u > .75f); }
-            else { float u = _mkOut / .7f; _monkey.Root.position = _mkAt + new Vector3(u * 4.2f, Mathf.Sin(u * Mathf.PI) * 2.2f, 0); _monkey.Root.localRotation = Art.Q(0, 0, -u * 11); _monkey.Sad = 1; _monkey.Tick(dt, Time, false); if (u > .95f) _monkey.Sad = 0; } _monkey.Root.localScale = Vector3.one * 1.18f;
+            else { float u = _mkOut / .7f; _monkey.Root.position = _mkAt + new Vector3(u * 4.2f, Mathf.Sin(u * Mathf.PI) * 2.2f, 0); _monkey.Root.localRotation = Art.Q(0, 0, -u * 11); _monkey.Sad = 1; _monkey.Tick(dt, Time, false); if (u > .95f) _monkey.Sad = 0; } _monkey.Root.localScale = Vector3.one * 1.05f;
         }
         private void MonkeyLoot(int food) { if (_loot2Kind != food) { if (_loot2) Object.Destroy(_loot2.gameObject); _loot2Kind = food; _loot2 = Art.Node("ganimet", _monkey.Root, 0, 2.15f, 0); _loot2.localScale = Vector3.one * .62f; Art.Put(_loot2, ToMesh(Slicer.Fruit()), FoodLook.All[food].Material); } On(_loot2, true); }
         private void TickIce(float dt)

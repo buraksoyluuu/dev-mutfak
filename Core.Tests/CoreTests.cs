@@ -69,14 +69,20 @@ namespace DevMutfak.Core.Tests
         // ---------- 1.1: lig, kupa, dost büyütme, yeni kurallar ----------
         [Test] public static void Lig_haftasi_acilir_biter_ve_ilk_iki_yukselir()
         {
-            var p = P(1, 5); Assert.True(p.RollWeek("20260101") == null); Assert.Equal("20260105", p.WeekEnd, "perşembe açılan hafta pazartesi biter"); p = P(1, 5); p.RollWeek("20260102"); Assert.Equal("20260112", p.WeekEnd, "cuma açılan hafta uzar");
-            Assert.True(p.RollWeek("20260111") == null); p.League[0] = 90; int c = p.Coins; var r = p.RollWeek("20260113"); Assert.True(r != null && r.Rank == 1 && r.Promoted && p.Coins > c); Assert.Equal(1, p.Tier); Assert.Equal(1, p.Treats); Assert.Equal(0, p.League[0]); Assert.Equal("20260113", p.WeekStart);
-            Assert.True(p.RollWeek("20260301") == null, "oynanmayan haftanın raporu yok"); Assert.Equal(1, p.Tier, "düşme yok"); p.League[0] = 3; r = p.RollWeek("20260309"); Assert.False(r.Promoted); Assert.Equal(1, p.Tier); Assert.True(r.Coins > 0, "herkese ödül"); var e = p.WeekEnd; p.RollWeek("20260308"); Assert.Equal(e, p.WeekEnd, "saat geri alınınca hafta değişmez"); p.Tier = 4; p.League[0] = 200; r = p.RollWeek("20260401"); Assert.False(r.Promoted); Assert.Equal(4, p.Tier);
+            var p = P(1, 5); Assert.True(p.RollWeek("20260102") == null); Assert.Equal("20260109", p.WeekEnd);
+            Assert.True(p.RollWeek("20260108") == null); p.League[0] = 90; int c = p.Coins; var r = p.RollWeek("20260113"); Assert.True(r != null && r.Rank == 1 && r.Promoted && p.Coins > c); Assert.Equal(1, p.Tier); Assert.Equal(1, p.Treats); Assert.Equal(0, p.League[0]); Assert.Equal("20260113", p.WeekStart);
+            Assert.True(p.RollWeek("20260301") == null, "oynanmayan haftanın raporu yok"); Assert.Equal(1, p.Tier, "düşme yok"); p.League[0] = 3; r = p.RollWeek("20260309"); Assert.False(r.Promoted, "3 puan yetmez"); Assert.Equal(1, p.Tier); Assert.True(r.Coins > 0, "herkese ödül"); var e = p.WeekEnd; p.RollWeek("20260308"); Assert.Equal(e, p.WeekEnd, "saat geri alınınca hafta değişmez"); p.Tier = 4; p.League[0] = 200; r = p.RollWeek("20260401"); Assert.False(r.Promoted); Assert.Equal(4, p.Tier);
         }
         [Test] public static void Rakip_puani_gunle_artar_ve_ayni_kalir()
         {
             for (int t = 0; t < 5; t++) foreach (var a in new[] { AgeBand.Under13, AgeBand.Adult }) { var p = P(1, 5); p.Age = a; p.Tier = t; p.RollWeek("20260105"); int[] was = null; for (int d = 5; d < 12; d++) { string k = "202601" + d.ToString("00"); var q = p.Table(k); Assert.True(q.SequenceEqual(p.Table(k))); if (was != null) for (int i = 1; i < 6; i++) Assert.True(q[i] >= was[i]); was = q; } var top = was.Skip(1).OrderByDescending(x => x).ToArray(); Assert.True(Math.Abs(top[1] - Progress.LineOf(t, a)) <= 1.5, $"terfi çizgisi {top[1]}"); p.League[0] = top[1]; Assert.Equal(0, p.WinsToTop("20260111")); Assert.Equal(2, p.Rank("20260111")); p.League[0] = top[1] - 4; Assert.Equal(2, p.WinsToTop("20260111")); }
         }
+        [Test] public static void Rakipler_enseden_izler_ve_gecince_haber_verir()
+        {
+            var p = P(1, 5); p.RollWeek("20260105"); p.NewDay("20260105"); int ahead = 0, close = 0; for (int i = 0; i < 12; i++) { p.Finish(new DayResult { Day = 3, Won = true, Stars = 1, Score = 10, Rival = 8, Sales = 50 }); if (i < 1) continue; var (w, g) = p.Nearest("20260105"); Assert.True(g >= -3 && g <= 3, $"fark {g}"); if (g > 0) ahead++; close++; Assert.True(p.Rank("20260105") <= 2, "en çok bir rakip geçer"); } Assert.True(ahead >= 3 && ahead < close);
+            p.RankSeen = 0; Assert.Equal(-1, p.Overtaken("20260105")); int k = -1; for (int d = 6; d < 12 && k < 0; d++) k = p.Overtaken("202601" + d.ToString("00")); Assert.True(k > 0, "oynamayan geçilir");
+        }
+        [Test] public static void Sapka_ilk_kupayla_bedava_gelir() { var p = P(); Assert.Equal(1, p.WearMax); p.Cups[0] = 1; Assert.Equal(2, p.WearMax); p.Grant(Item.PetWear); Assert.Equal(Progress.WearKinds, p.WearMax); }
         [Test] public static void Ilk_gun_iki_galibiyet_kupayi_acar()
         { for (int t = 0; t < 7; t++) { var p = P(1, 5); string d = "202601" + (5 + t).ToString("00"); p.RollWeek(d); Assert.Equal(CupState.Locked, p.CupNow(d)); p.League[0] = 6; Assert.Equal(CupState.Open, p.CupNow(d), d); } var y = P(1, 2); y.RollWeek("20260105"); y.League[0] = 30; Assert.Equal(CupState.Locked, y.CupNow("20260105"), "kupa 5. günden önce açılmaz"); }
         [Test] public static void Kupa_uc_mac_kaybeden_ayni_turdan_doner()

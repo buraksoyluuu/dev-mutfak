@@ -172,7 +172,7 @@ namespace DevMutfak.Core
         {
             var (d, f) = Config.Locate(r.Day); int old = Stars[f][d - 1];
             r.FirstWin = r.Won && old == 0; if (r.Stars > old) Stars[f][d - 1] = r.Stars;
-            Coins += r.CrateCoins + r.AlbumCoins; Piggy = Math.Min(Config.PiggyCap(Floor), Piggy + (int)(r.Total * Config.PiggyShare)); LastEarn = r.Total; RivalFlag = !r.Won; { var foe = (int)Config.FoeOf(r.Day) + 1; if (r.Won) League[0] += WinPoints; else League[foe] = Math.Min(6, League[foe] + 2); /* yenildiğin rakip o hafta biraz öne geçer */ }
+            Coins += r.CrateCoins + r.AlbumCoins; Piggy = Math.Min(Config.PiggyCap(Floor), Piggy + (int)(r.Total * Config.PiggyShare)); LastEarn = r.Total; RivalFlag = !r.Won; { var foe = (int)Config.FoeOf(r.Day) + 1; if (r.Won) { League[0] += WinPoints; Chase(); } else League[foe] = Math.Min(6, League[foe] + 2); /* yenildiğin rakip o hafta biraz öne geçer */ }
             Skill = Math.Max(.45, Math.Min(2.6, Skill * (r.Won ? Math.Min(1.7, Math.Pow(Math.Max(1, r.Score) / (double)Math.Max(1, r.Rival), r.Day < 3 ? .42 : .75)) : .72))); r.Record = r.Won && Best > 0 && r.Score > Best; Best = Math.Max(Best, r.Score); Tag = r.Missed > 1 ? r.Bottleneck : null; if (r.Rule != null) Taught.Add(r.Rule);
             if (old == 0) Streak = r.Won ? Streak + 1 : 0;
             if (r.Won)
@@ -220,7 +220,7 @@ namespace DevMutfak.Core
         public string Rule;
        
         public int Day, Goal, Demand, Served, Score, Missed, Rival, Stars, Sales, SeedCoins, SpillCoins, CrateCoins, AlbumCoins;
-        public bool Record; public bool Won, FirstWin, ToolGift; public Station Bottleneck;
+        public bool Record; /* arka arkaya tam kesim */ public int Streak; public bool Won, FirstWin, ToolGift; public Station Bottleneck;
         public int Total => Sales + SeedCoins + SpillCoins + CrateCoins + AlbumCoins;
     }
 

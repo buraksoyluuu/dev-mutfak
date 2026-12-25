@@ -10,19 +10,19 @@ namespace DevMutfak.Core
     public sealed class WeekReport { public int Rank, Points, Tier, Coins; public bool Promoted, Won; }
     public enum CupState { Locked, Open, Tomorrow, Won }
 
-    /// <summary>Haftalık lig, kupa finali ve dost büyütme. Rakipler oyunun kendi karakterleridir; puanları takvimle, herkes için aynı kurala göre ilerler.</summary>
+    /// <summary>Haftalık lig, kupa finali ve dost büyütme. Rakipler oyunun kendi karakterleridir; puanları takvimle ilerler, en yakın ikisi oyuncuyu ensesinden izler.</summary>
     public sealed partial class Progress
     {
         public const int CupRounds = 3, WinPoints = 3; public const int CupFrom = 5;
-        public int Tier, CupRound, CupFails; public bool CupIn, CupDone, LeagueSeen; public string WeekStart = "", WeekEnd = "", CupDay = "", CupAdDay = ""; public int[] Cups = new int[5]; public int CupsShown;
+        public int Tier, CupRound, CupFails; public bool CupIn, CupDone, LeagueSeen; public string WeekStart = "", WeekEnd = "", CupDay = "", CupAdDay = ""; public int[] Cups = new int[5]; public int CupsShown, RankSeen;
         private static DateTime Day(string d) => DateTime.ParseExact(d, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture); private static string Key(DateTime d) => d.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Bir rakibin haftalık puan hedefi: terfi çizgisi (ikinci sıra) kademeyle yükselir.</summary>
         private static readonly double[] Line = { 21, 33, 45, 57, 72 }, Share = { 1.22, 1, .78, .56, .36 };
         public static double LineOf(int tier, AgeBand a) => Line[tier] * (a == AgeBand.Under13 ? .72 : 1);
         public int WeekLen => WeekEnd == "" ? 7 : DayGap(WeekStart, WeekEnd); public int WeekLeft(string today) => WeekEnd == "" ? 7 : Math.Max(0, DayGap(today, WeekEnd));
-        /// <summary>Hafta ilk girilen gün başlar, pazartesi biter; pazartesiye 4 günden az kaldıysa sonrakinde biter. Geç başlayan bir şey kaybetmez.</summary>
-        private void OpenWeek(string today) { var d = Day(today); int k = ((int)DayOfWeek.Monday - (int)d.DayOfWeek + 7) % 7; if (k < 4) k += 7; WeekStart = today; WeekEnd = Key(d.AddDays(k)); League = new int[Config.LeagueSize]; CupIn = CupDone = false; CupRound = CupFails = 0; CupDay = CupAdDay = ""; }
+        /// <summary>Hafta ilk girilen gün başlar ve 7 gün sürer. Geç başlayan bir şey kaybetmez.</summary>
+        private void OpenWeek(string today) { var d = Day(today); WeekStart = today; WeekEnd = Key(d.AddDays(7)); RankSeen = 0; League = new int[Config.LeagueSize]; CupIn = CupDone = false; CupRound = CupFails = 0; CupDay = CupAdDay = ""; }
         /// <summary>Hafta bittiyse kapatır ve yenisini açar. Hiç oynanmamış haftanın raporu yoktur. Saat geri alınırsa hafta değişmez.</summary>
         public WeekReport RollWeek(string today)
         {
@@ -39,6 +39,15 @@ namespace DevMutfak.Core
         public int[] Table(string today) => At(Math.Max(0, WeekLen - WeekLeft(today)));
         public static int RankIn(int[] t) { int k = 1; for (int i = 1; i < t.Length; i++) if (t[i] > t[0]) k++; return k; } private int RankAt(int day) => RankIn(At(day));
         public int Rank(string today) => League[0] == 0 ? Config.LeagueSize : RankIn(Table(today));
+        /// <summary>Galibiyetten sonra en iyi iki rakip geride kalmaz: ilki 1–3 puan yakınında (her üçüncü galibiyette önde), ikincisi 4–7 puan geride.</summary>
+        private void Chase() { if (LastDay == "" || WeekEnd == "") return; var t = Table(LastDay); var o = Enumerable.Range(1, t.Length - 1).OrderByDescending(i => t[i]).ToArray(); int me = t[0], n = me / WinPoints; if (n < 2) return; int near = me + (n % 3 == 0 ? 1 : -1 - n % 3), far = me - 4 - n % 4; if (t[o[0]] < near) League[o[0]] += near - t[o[0]]; if (t[o[1]] < far) League[o[1]] += far - t[o[1]]; }
+        /// <summary>En yakın rakip ve puan farkı (artı: önümüzde).</summary>
+        public (int who, int gap) Nearest(string today) { var t = Table(today); int b = 1; for (int i = 2; i < t.Length; i++) if (Math.Abs(t[i] - t[0]) < Math.Abs(t[b] - t[0])) b = i; return (b, t[b] - t[0]); }
+        /// <summary>Son bakıştan beri geçildiysek bizi geçen rakip, yoksa -1.</summary>
+        public int Overtaken(string today) { int r = Rank(today), was = RankSeen; RankSeen = r; if (was == 0 || r <= was) return -1; var t = Table(today); int b = -1; for (int i = 1; i < t.Length; i++) if (t[i] > t[0] && (b < 0 || t[i] < t[b])) b = i; return b; }
+        public int BestCup { get { for (int i = 4; i >= 0; i--) if (Cups[i] > 0) return i; return -1; } }
+        /// <summary>Parti şapkası ilk kupayla herkese bedava; öbür kostümler mağazadan.</summary>
+        public int WearMax => Has(Item.PetWear) ? WearKinds : BestCup >= 0 ? 2 : 1;
         /// <summary>İlk ikiye girmek için kaç galibiyet daha gerekiyor.</summary>
         public int WinsToTop(string today) { var t = Table(today); var o = t.Skip(1).OrderByDescending(x => x).ToArray(); int need = Math.Max(1, o[1]) - t[0]; return need <= 0 ? 0 : (need + WinPoints - 1) / WinPoints; }
 
@@ -66,11 +75,11 @@ namespace DevMutfak.Core
         /// <summary>Sekiz dost da çıktıysa günün ilk galibiyeti yumurta yerine mama getirir.</summary>
         public bool TryTreat(DayResult r, string today) { if (!r.Won || PetTotal < PetCount || LastEggDay == today || AllGrown) return false; LastEggDay = today; Treats++; return true; }
 
-        private void SaveLeague(Dictionary<string, object> j) { List<object> A(int[] a) => a.Select(x => (object)x).ToList(); j["lgT"] = Tier; j["lgS"] = WeekStart; j["lgE"] = WeekEnd; j["cuR"] = CupRound; j["cuF"] = CupFails; j["cuI"] = CupIn ? 1 : 0; j["cuW"] = CupDone ? 1 : 0; j["cuD"] = CupDay; j["cuA"] = CupAdDay; j["cups"] = A(Cups); j["cuS"] = CupsShown; j["lgV"] = LeagueSeen ? 1 : 0; j["trt"] = Treats; j["fed"] = A(Fed); j["wear"] = A(Wears); j["knf"] = KnifeSkin; }
+        private void SaveLeague(Dictionary<string, object> j) { List<object> A(int[] a) => a.Select(x => (object)x).ToList(); j["lgT"] = Tier; j["lgS"] = WeekStart; j["lgE"] = WeekEnd; j["cuR"] = CupRound; j["cuF"] = CupFails; j["cuI"] = CupIn ? 1 : 0; j["cuW"] = CupDone ? 1 : 0; j["cuD"] = CupDay; j["cuA"] = CupAdDay; j["cups"] = A(Cups); j["cuS"] = CupsShown; j["lgV"] = LeagueSeen ? 1 : 0; j["trt"] = Treats; j["fed"] = A(Fed); j["wear"] = A(Wears); j["knf"] = KnifeSkin; j["lgR"] = RankSeen; }
         private void LoadLeague(Dictionary<string, object> j)
         {
             int N(string k, int d = 0) => j.TryGetValue(k, out var v) && v != null ? Convert.ToInt32(v) : d; string S(string k) => j.TryGetValue(k, out var v) ? v as string ?? "" : ""; void A(string k, int[] o, int max) { if (j.TryGetValue(k, out var v) && v is List<object> l) for (int i = 0; i < o.Length && i < l.Count; i++) o[i] = Math.Max(0, Math.Min(max, Convert.ToInt32(l[i]))); }
-            Tier = Math.Max(0, Math.Min(4, N("lgT"))); WeekStart = S("lgS"); WeekEnd = S("lgE"); if (WeekStart.Length != 8 || WeekEnd.Length != 8 || DayGap(WeekStart, WeekEnd) <= 0) WeekStart = WeekEnd = ""; CupRound = Math.Max(0, Math.Min(2, N("cuR"))); CupFails = N("cuF"); CupIn = N("cuI") > 0; CupDone = N("cuW") > 0; CupDay = S("cuD"); CupAdDay = S("cuA"); A("cups", Cups, 9999); CupsShown = N("cuS"); LeagueSeen = N("lgV") > 0; Treats = Math.Max(0, N("trt")); A("fed", Fed, StageAt[2]); A("wear", Wears, WearKinds - 1); KnifeSkin = N("knf", Owns("skin") ? 1 : 0);
+            Tier = Math.Max(0, Math.Min(4, N("lgT"))); WeekStart = S("lgS"); WeekEnd = S("lgE"); if (WeekStart.Length != 8 || WeekEnd.Length != 8 || DayGap(WeekStart, WeekEnd) <= 0) WeekStart = WeekEnd = ""; CupRound = Math.Max(0, Math.Min(2, N("cuR"))); CupFails = N("cuF"); CupIn = N("cuI") > 0; CupDone = N("cuW") > 0; CupDay = S("cuD"); CupAdDay = S("cuA"); A("cups", Cups, 9999); CupsShown = N("cuS"); LeagueSeen = N("lgV") > 0; Treats = Math.Max(0, N("trt")); RankSeen = N("lgR"); A("fed", Fed, StageAt[2]); A("wear", Wears, WearKinds - 1); KnifeSkin = N("knf", Owns("skin") ? 1 : 0);
         }
         /// <summary>Takılı bıçak görünüşü: 0 kademe rengi, 1 ejder, 2 kupa.</summary>
         public int KnifeSkin; public void NextKnife() { do KnifeSkin = (KnifeSkin + 1) % 3; while (KnifeSkin == 1 && !Owns("skin") || KnifeSkin == 2 && !Owns("cupknife")); }

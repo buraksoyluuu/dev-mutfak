@@ -87,7 +87,7 @@ namespace DevMutfak.Core
                 if (pin) { Earn(Price * 3); Emit(Ev.PinataBurst, Price * 3); Clear(.3); } else { Twist = Twist.None; Emit(Ev.ShellOpen); } return false;
             }
             if (Twist == Twist.Ice) return false; /* buz ovularak erir */ if (IsBlunt) return false; // meyve dağıldı, sıradaki şey bileme taşı
-            n = n.Normalized; perfect &= GuideAngle != null; GuideAngle = null;
+            n = n.Normalized; perfect &= GuideAngle != null; GuideWas = GuideAngle != null; GuideAngle = null;
             int blades = Frenzy > 0 ? Math.Max(5, Math.Min(8, Config.Blades(_knife) + 3)) : Config.Blades(_knife);
             if (!Run(n, d, blades))
             {   // boşluk: aynı açıyla en büyük parçanın ortasından
@@ -102,7 +102,7 @@ namespace DevMutfak.Core
             foreach (var c in Chunks) if (c.DieIn <= 0 && c.Share < lim) c.DieIn = _r.Range(.2, .34);
             var left = Chunks.Where(c => c.DieIn <= 0).ToList();
             if (left.Count > 0 && left.Sum(c => c.Share) < Config.CrumbShare) foreach (var c in left) c.DieIn = _r.Range(.25, .45);
-            if (perfect) { _perfect = true; Sharp = Math.Min(1, Sharp + .25); foreach (var c in Chunks) c.DieIn = _r.Range(.1, .3); Emit(Ev.PerfectCut); }
+            _perfRun = perfect ? _perfRun + 1 : Cuts > 1 || GuideWas ? 0 : _perfRun; Result.Streak = Math.Max(Result.Streak, _perfRun); if (perfect) { _perfect = true; Sharp = Math.Min(1, Sharp + .25); foreach (var c in Chunks) c.DieIn = _r.Range(.1, .3); Emit(Ev.PerfectCut); }
             if (IsBlunt)
             {   // körelten son kesik meyveyi bitirir; yarım meyveyle kör bıçak kalmaz
                 if (SecretPos != null) FindSecret(); foreach (var c in Chunks) if (c.DieIn <= 0) c.DieIn = _r.Range(.2, .4); Emit(Ev.Dulled);
@@ -139,6 +139,8 @@ namespace DevMutfak.Core
             }
             return hit;
         }
+        /// <summary>Arka arkaya tam kesimler katlanır: 1,5 → 1,75 → 2.</summary>
+        public double PerfectNow => Math.Min(2, Config.PerfectMul + .25 * Math.Max(0, _perfRun - 1)); private int _perfRun; private bool GuideWas;
         private Chunk NewChunk(Body b, double volume, Vec3 off) { var c = new Chunk { Id = ++_ids, Body = b, Share = volume / WholeVolume, Offset = off, Target = off, Center = b.Center }; Chunks.Add(c); return c; }
         private static double Clamp(double x, double a, double b) => x < a ? a : x > b ? b : x;
 
@@ -343,7 +345,7 @@ namespace DevMutfak.Core
         {
             if (_secretChunk == c.Id) { _secretChunk = -1; SecretPos = null; Emit(Ev.SecretLost); }
             int n = Math.Max(3, Config.Round(c.Share * Config.PiecesPerFood)); Chunks.Remove(c); Emit(Ev.ChunkBurst, c.Id, n);
-            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _blade == Blade.Magnet ? _r.Range(.2, .55) : Staged ? _r.Range(.4, 1) : _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = (Staged ? Scenes.CutMul * KnifeMul : 1) * (Has(Perk.Big) ? Config.PerkBig : 1) * _foodValue * (_iced ? Config.IceMul : 1) * (_perfect ? Config.PerfectMul : 1) * (_blade == Blade.Magnet ? Config.MagnetMul : 1), Called = _foodCalled });
+            for (int i = 0; i < n; i++) _pieces.Add(new Piece { T = _blade == Blade.Magnet ? _r.Range(.2, .55) : Staged ? _r.Range(.4, 1) : _r.Range(.9, 1.7), Food = Slot(JuiceKind), V = (Staged ? Scenes.CutMul * KnifeMul : 1) * (Has(Perk.Big) ? Config.PerkBig : 1) * _foodValue * (_iced ? Config.IceMul : 1) * (_perfect ? Staged ? PerfectNow : Config.PerfectMul : 1) * (_blade == Blade.Magnet ? Config.MagnetMul : 1), Called = _foodCalled });
         }
 
         private void StepPieces(double dt)
