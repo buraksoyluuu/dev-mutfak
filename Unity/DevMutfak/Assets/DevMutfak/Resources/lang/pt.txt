@@ -482,3 +482,4 @@ Win a cup to get the party hat! = Ganhe uma taça para ter o chapéu!
  leads by #! =  está # à frente!
  is level with you! =  está empatado!
  is # behind =  está # atrás
+New find! = Novo achado!

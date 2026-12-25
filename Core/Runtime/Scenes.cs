@@ -43,11 +43,11 @@ namespace DevMutfak.Core
         private static readonly Scene[] BossPlan = { S(Cut, Variant.Bomb), S(Cook), S(Serve, Variant.Boss), S(Final, Variant.Crown) };
         /// <summary>Kupa maçları: kısa ve hızlı, her tur başka bir kural.</summary>
         public static readonly Scene[][] Cup = { new[] { S(Cut, Variant.Monkey, Short), S(Final) }, new[] { S(Cut, Variant.Ice, Short), S(Cook, Variant.Plain, 5), S(Final, Variant.Thief) }, new[] { S(Cut, Variant.Night, Short), S(Serve, Variant.Boss, 16), S(Final, Variant.Crown) } };
-        public static readonly double[] CupYield = { .5, .74, .64 };
+        public static readonly double[] CupYield = { .47, .74, .64 };
         /// <summary>O günün sahneleri. from: sahneli akışın başladığı gün (1'den küçükse eski akış, null). Eski kayıt doğrudan ikinci planla başlar.</summary>
         public static Scene[] For(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? null : k == Plans.Length ? BossPlan : Plans[k]; }
         /// <summary>Her planın verdiği puan farklı; rakip buna göre ayarlanır (bot ölçümü).</summary>
-        private static readonly double[] Yield = { 1, 1.02, .88, 1.15, .52, 1.14, 1.04, 1.06, 1, .9, .84, 1, 1, .96, .92 };
+        private static readonly double[] Yield = { 1, 1.02, .88, 1.15, .52, 1.14, 1.04, 1.06, 1, .9, .81, 1, 1, .96, .92 };
         public static double YieldOf(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? 1 : Yield[k]; }
         private static int PlanOf(int abs, int from)
         {

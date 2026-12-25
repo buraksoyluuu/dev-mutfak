@@ -49,7 +49,7 @@ namespace DevMutfak.Game
             {
                 int q = s0 + i; var (d, sp) = e[q]; bool done = q < at, now = q == at, boss = sp < 0 && d == last; float z = now ? 66 : boss ? 58 : 50; var col = done ? Art.Hex("#a9dfae") : now ? Gold : sp >= 0 ? Art.Hex("#ff9cc8") : boss ? Purple : Art.Hex("#eaf7f8"); var b = Img(box, now ? Color.white : new Color(.16f, .3f, .35f, .22f), x0 + i * step, -42 + z / 2 + 3, z + 6, z + 6, (z + 6) / 2, TC); var n = Img(b.transform, col, 0, 0, z, z, z / 2, Mid);
                 var im = Icon(n.transform, sp >= 0 ? SpecialIcon(SpecialSim.KindOf(sp)) : "face_" + Cards.Model[(int)Config.FoeOf(d)], 0, sp >= 0 ? 0 : 2, z * (sp >= 0 ? .66f : .9f), z * (sp >= 0 ? .66f : .9f), Mid); if (done) im.color = new Color(1, 1, 1, .55f);
-                if (sp < 0) { var nb = Img(b.transform, done ? Green : now ? Red : Ink, 0, -9, 28, 22, 11, BC); Txt(nb.transform, (d - first).ToString(), 15, 0, 0, 28, 22, Mid, TextAnchor.MiddleCenter, true, Color.white); } if (done && sp < 0) { int stv = p.Stars[f][d - first - 1]; for (int k = 0; k < stv; k++) Icon(b.transform, "star", (k - (stv - 1) / 2f) * 15, 6, 17, 17, TC); }
+                if (sp < 0) { var nb = Img(b.transform, done ? Green : now ? Red : Ink, 0, -9, 28, 22, 11, BC); Txt(nb.transform, d.ToString(), 15, 0, 0, 28, 22, Mid, TextAnchor.MiddleCenter, true, Color.white); } if (done && sp < 0) { int stv = p.Stars[f][d - first - 1]; for (int k = 0; k < stv; k++) Icon(b.transform, "star", (k - (stv - 1) / 2f) * 15, 6, 17, 17, TC); }
                 if (q == gift) { var gb = Img(b.transform, Gold, 12, 10, 34, 34, 17, TR); Icon(gb.transform, BladeIcon(bl.Value), 0, 0, 27, 27, Mid); } if (now) _roadNow = b.rectTransform;
             }
             if (end) Icon(box, "cloud", x0 + nShow * step, -10, 66, 66, TC);
@@ -58,6 +58,8 @@ namespace DevMutfak.Game
         private RectTransform _roadNow, _eggTag; private Text _eggTagT;
         /// <summary>Yumurtanın üstündeki balon; null: gizle.</summary>
         public void EggTag(Vector2? at, string s) { if (at == null) { if (_eggTag) Show(_eggTag, false); return; } if (!_eggTag) { _eggTag = Img(_world, Color.white, 0, 0, 120, 34, 16, Mid).rectTransform; var tl = Img(_eggTag, Color.white, 0, -5, 13, 13, 2, BC); tl.rectTransform.localRotation = Quaternion.Euler(0, 0, 45); _eggTagT = Txt(_eggTag, "", 15, 0, 0, 200, 30, Mid, TextAnchor.MiddleCenter, true, Purple); } Show(_eggTag, true); if (_eggTagT.text != s) { _eggTagT.text = s; _eggTag.sizeDelta = new Vector2(28 + s.Length * 8.6f, 34); } var lp = Local(at.Value); float el = Screen.width / (2 * Unit) - _eggTag.sizeDelta.x / 2 - 6; lp.x = Mathf.Clamp(lp.x, -el, el); _eggTag.anchoredPosition = lp + new Vector2(0, 14 + 3 * Mathf.Sin(Time.unscaledTime * 4)); if (_roadNow) _roadNow.localScale = Vector3.one * (1 + .06f * Mathf.Sin(Time.unscaledTime * 5)); }
+        /// <summary>Oyun sürerken bulunan eşya: küçük kart, resmi ve kaçıncı olduğu.</summary>
+        public void Found(int i) { if (i < 0 || i >= Config.AlbumSize) return; DropCard(); var c = Img(_world, Cream, 0, 26, 212, 62, 24, Mid); _card = c.rectTransform; Icon(_card, "item" + i, 8, 0, 52, 52, ML); Txt(_card, L.T("Yeni eşya!", "New find!"), 17, 68, 11, 130, 26, ML, TextAnchor.MiddleLeft, true, Purple); Icon(_card, "shelf", 68, -13, 24, 24, ML); Txt(_card, (i + 1) + "/" + Config.AlbumSize, 16, 98, -13, 90, 24, ML, TextAnchor.MiddleLeft); _cardT = 1.6f; }
         /// <summary>Bulunan eşya: kısa kutlama kartı.</summary>
         public void ItemToast(int i)
         {

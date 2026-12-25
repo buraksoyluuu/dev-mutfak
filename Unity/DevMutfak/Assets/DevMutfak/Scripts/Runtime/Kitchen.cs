@@ -176,7 +176,7 @@ namespace DevMutfak.Game
         /// <summary>Dostun işini yaptığı yer: her güç kendi durağına iner.</summary>
         private Vector3 LeapTo(int i) { switch (i) { case 0: case 6: case 7: return Stage.Root.TransformPoint(Art.V(-.3f, .25f, 6.3f)); case 4: return Stage.Pot.position + new Vector3(0, 1.75f * Stage.PotSize, 0); case 5: return Rival.Root.position + new Vector3(.2f, 2.1f, 0); default: return FruitWorld + new Vector3(-.15f, -.75f, -1.9f); } }
         /// <summary>Dost gücü: takla atarak sahneye dalar, büyür, işini yapar ve yerine döner. Ekrandaki yerini döndürür (yoksa null).</summary>
-        public Vector2? PetHelp(int i) { if (_pet[i] == null || !_pet[i].Root.gameObject.activeSelf) return null; _leap[i] = 0; _pet[i].Kick(9); var w = LeapTo(i) + Vector3.up * 1.6f; Fx.Glitter(_pet[i].Root.position + Vector3.up, 24, Art.Hex("#ffd24a")); var s = Stage.Cam.WorldToScreenPoint(w); return new Vector2(s.x, s.y); }
+        public Vector2? PetHelp(int i) { if (_pet[i] == null || !_pet[i].Root.gameObject.activeSelf) return null; _leap[i] = 0; _pet[i].Kick(9); var w = LeapTo(i) + Vector3.up * 3.4f; Fx.Glitter(_pet[i].Root.position + Vector3.up, 24, Art.Hex("#ffd24a")); var s = Stage.Cam.WorldToScreenPoint(w); return new Vector2(s.x, s.y); }
         private const float LeapGo = .38f, LeapStay = .85f, LeapBack = 1.25f;
         private void TickHelpers(float dt)
         {
@@ -184,9 +184,9 @@ namespace DevMutfak.Game
             {
                 var a = _pet[i]; if (a == null || !a.Root.gameObject.activeSelf) continue; float g = .92f * Animal.Grown(_pr.PetStage(i)), was = _leap[i], t = _leap[i] = Mathf.Min(9, was + dt); var home = Art.V(_home[i].x, 0, _home[i].z); a.Wide = t < LeapBack; a.Joy = t < LeapBack || _cheer > 0 ? 1 : 0;
                 if (t >= LeapBack) { home.y = Mathf.Abs(Mathf.Sin(Time * 3 + i)) * .05f; a.Root.localPosition = home; a.Root.localRotation = Art.Q(0, .25f, 0); a.Root.localScale = Vector3.one * g; a.Tick(dt, Time, false); continue; }
-                var to = LeapTo(i); if (t < LeapGo) { float u = t / LeapGo; var p = Vector3.Lerp(home, to, u); p.y += Mathf.Sin(u * Mathf.PI) * 2.6f; a.Root.position = p; a.Root.localRotation = Art.Q(0, .25f, -u * Mathf.PI * 2); a.Root.localScale = Vector3.one * g * Mathf.Lerp(1, 1.75f, u); }
+                var to = LeapTo(i); if (t < LeapGo) { float u = t / LeapGo; a.Root.position = to + Vector3.up * 7 * (1 - u * u); /* hep kadrajda: gökten düşer */ a.Root.localRotation = Art.Q(0, (1 - u) * 7, 0); a.Root.localScale = Vector3.one * g * Mathf.Lerp(1, 1.75f, u); }
                 else if (t < LeapStay) { if (was < LeapGo) Land(i, to); float u = (t - LeapGo) / (LeapStay - LeapGo); a.Root.position = to + Vector3.up * Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2)) * .35f; a.Root.localRotation = Art.Q(0, Mathf.Sin(u * 12) * .3f, 0); a.Root.localScale = Vector3.one * g * 1.75f; }
-                else { float u = (t - LeapStay) / (LeapBack - LeapStay); var p = Vector3.Lerp(to, home, u); p.y += Mathf.Sin(u * Mathf.PI) * 1.8f; a.Root.position = p; a.Root.localRotation = Art.Q(0, .25f, u * Mathf.PI * 2); a.Root.localScale = Vector3.one * g * Mathf.Lerp(1.75f, 1, u); } a.Tick(dt, Time, false);
+                else { float u = (t - LeapStay) / (LeapBack - LeapStay); a.Root.position = to + Vector3.up * 8 * u * u; a.Root.localRotation = Art.Q(0, u * 7, 0); a.Root.localScale = Vector3.one * g * Mathf.Lerp(1.75f, 1, u); } a.Tick(dt, Time, false);
             }
         }
         private void Land(int i, Vector3 at)

@@ -482,3 +482,4 @@ Win a cup to get the party hat! = Hol einen Pokal für den Partyhut!
  leads by #! =  führt mit #!
  is level with you! =  liegt gleichauf!
  is # behind =  liegt # zurück
+New find! = Neuer Fund!

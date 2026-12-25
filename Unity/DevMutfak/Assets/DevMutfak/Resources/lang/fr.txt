@@ -482,3 +482,4 @@ Win a cup to get the party hat! = Gagne une coupe pour le chapeau !
  leads by #! =  a # points d'avance !
  is level with you! =  est à égalité !
  is # behind =  a # points de retard
+New find! = Trouvaille !

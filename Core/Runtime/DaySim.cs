@@ -102,7 +102,7 @@ namespace DevMutfak.Core
             foreach (var c in Chunks) if (c.DieIn <= 0 && c.Share < lim) c.DieIn = _r.Range(.2, .34);
             var left = Chunks.Where(c => c.DieIn <= 0).ToList();
             if (left.Count > 0 && left.Sum(c => c.Share) < Config.CrumbShare) foreach (var c in left) c.DieIn = _r.Range(.25, .45);
-            _perfRun = perfect ? _perfRun + 1 : Cuts > 1 || GuideWas ? 0 : _perfRun; Result.Streak = Math.Max(Result.Streak, _perfRun); if (perfect) { _perfect = true; Sharp = Math.Min(1, Sharp + .25); foreach (var c in Chunks) c.DieIn = _r.Range(.1, .3); Emit(Ev.PerfectCut); }
+            _perfRun = perfect ? _perfRun + 1 : GuideWas ? 0 : _perfRun; Result.Streak = Math.Max(Result.Streak, _perfRun); if (perfect) { _perfect = true; Sharp = Math.Min(1, Sharp + .25); foreach (var c in Chunks) c.DieIn = _r.Range(.1, .3); Emit(Ev.PerfectCut); }
             if (IsBlunt)
             {   // körelten son kesik meyveyi bitirir; yarım meyveyle kör bıçak kalmaz
                 if (SecretPos != null) FindSecret(); foreach (var c in Chunks) if (c.DieIn <= 0) c.DieIn = _r.Range(.2, .4); Emit(Ev.Dulled);
@@ -329,7 +329,7 @@ namespace DevMutfak.Core
                 if (!golden) _secretsToday++; SecretIsItem = Staged ? !_itemToday && _p.Album < Config.AlbumSize : _p.Secrets % 3 == 2 && _p.Album < Config.AlbumSize; /* günde bir eşya: raf her gün biraz dolar */
                 SecretPos = new Vec3(_r.Range(-.6, .6), _r.Range(-.3, .45), _r.Range(-.95, .95)); _secretChunk = k.Id;
             }
-            GuideAngle = (Day > 1 || _foodN > 3) && _foodN % 3 == 2 ? _r.Range(0, Math.PI) : (double?)null; PickTwist(golden || _foodCalled || ExtraUsed); if (Twist == Twist.Pinata || Twist == Twist.Bomb) NextFood = JuiceKind; Emit(Ev.FoodDropped, FoodKind, JuiceKind);
+            GuideAngle = (Day > 1 || _foodN > 3) && (Staged && Day > 3 ? _foodN % 2 == 0 : _foodN % 3 == 2) ? _r.Range(0, Math.PI) : (double?)null; PickTwist(golden || _foodCalled || ExtraUsed); if (Twist == Twist.Pinata || Twist == Twist.Bomb) NextFood = JuiceKind; Emit(Ev.FoodDropped, FoodKind, JuiceKind);
         }
 
         /// <summary>Kaçıncı meyvenin huylu olacağı günden bellidir: 3. günden zırh, 4. günden bomba, ödül gününde pinyata.</summary>
