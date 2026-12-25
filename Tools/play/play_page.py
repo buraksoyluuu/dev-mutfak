@@ -51,6 +51,16 @@ def write(out):
     r = s.post(f"{H}{e}:commit", params={"changesNotSentForReview": "true"})
     if not r.ok and "changesNotSentForReview" in r.text: r = s.post(f"{H}{e}:commit")
     print("kaydedildi" if r.ok else f"HATA kayıt {r.status_code} {r.text[:600]}"); sys.exit(0 if r.ok else 1)
+def probe():
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import AuthorizedSession
+    s = AuthorizedSession(service_account.Credentials.from_service_account_info(json.loads(os.environ["GOOGLE_PLAY_JSON"]), scopes=["https://www.googleapis.com/auth/androidpublisher"]))
+    U = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.kilimgames.devmutfak/edits"
+    for name, f in (("bos", None), ("iletisim", lambda e: s.patch(e + "/details", json={"defaultLanguage": "en-US", "contactEmail": "minikfabrika.destek@gmail.com"})), ("metin", lambda e: s.put(e + "/listings/en-US", json={"language": "en-US", "title": T["en-US"]["name"], "shortDescription": SHORT["en-US"], "fullDescription": T["en-US"]["desc"]}))):
+        for q in ({}, {"changesNotSentForReview": "true"}):
+            e = f"{U}/{s.post(U, json={}).json()['id']}"; a = f(e).status_code if f else "-"; c = s.post(e + ":commit", params=q); print("DENEME", name, q, a, c.status_code, "" if c.ok else c.json()["error"]["message"][:300])
+            if c.ok: break
 if __name__ == "__main__":
+    if sys.argv[1] == "dene": probe(); sys.exit()
     out = sys.argv[2] if len(sys.argv) > 2 else "/tmp/play"; os.makedirs(out, exist_ok=True); draw(out)
     if sys.argv[1] == "yaz": write(out)
