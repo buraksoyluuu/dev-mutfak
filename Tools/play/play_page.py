@@ -29,7 +29,7 @@ def feature(l):
 def draw(out):
     for l in LANG:
         p = f"{out}/{l}"; os.makedirs(p, exist_ok=True); feature(l).save(p + "/feature.png")
-        for i, t in enumerate(gorsel.CAP[l]): gorsel.one(i, t).crop((0, 0, 1290, 2580)).save(f"{p}/{i + 1}.png")   # Play: uzun kenar en çok 2 kat
+        for i, t in enumerate(gorsel.CAP[l]): gorsel.one(i, t).crop((0, 0, 1287, 2288)).save(f"{p}/{i + 1}.png")   # Play öne çıkarma: tam 9:16
     Image.open(ICON).convert("RGB").resize((512, 512), Image.LANCZOS).save(out + "/icon.png")
 def write(out):
     from google.oauth2 import service_account
