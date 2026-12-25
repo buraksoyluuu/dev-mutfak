@@ -1,7 +1,7 @@
 // Firebase: Analytics (olaylar), Crashlytics (çökme/hata) ve Remote Config (zorunlu / isteğe bağlı güncelleme).
 // AdMobProvider gibi Assembly-CSharp'ta durur; oyun derlemesi SDK'ya bağımlı olmaz, yalnız Track.Sink ve
 // App.RemoteConfig kancalarını kullanır. Çocuk ayarları sabittir: reklam depolama/kişiselleştirme rızası "reddedildi",
-// reklam kimliği toplanmaz (Info.plist / AndroidManifest bayrakları), olaylara kişisel veri ya da installId eklenmez.
+// 13 altında Analytics tamamen kapalıdır (çökme kaydı kalır); reklam kimliği toplanmaz (Info.plist / AndroidManifest bayrakları), olaylara kişisel veri ya da installId eklenmez.
 #if DM_FIREBASE
 using System;
 using System.Collections.Generic;
@@ -20,6 +20,17 @@ namespace DevMutfak.Sdk
     public static class FirebaseBoot
     {
         private static bool _ready;
+        /// <summary>null: yaş daha bilinmiyor (olaylar bekler). false: 13 altı, hiçbir istatistik gönderilmez. true: 13 ve üstü.</summary>
+        private static bool? _measure;
+        private static void Gate()
+        {
+            if (!_ready || _measure == null) return;
+            FirebaseAnalytics.SetAnalyticsCollectionEnabled(_measure.Value);
+            if (_measure == false) { Pending.Clear(); PendingProps.Clear(); return; }
+            foreach (var kv in PendingProps) SetProp(kv.Key, kv.Value);
+            PendingProps.Clear();
+            while (Pending.Count > 0) { var (ev, ps) = Pending.Dequeue(); Log(ev, ps); }
+        }
         private static readonly Queue<(string ev, (string k, object v)[] ps)> Pending = new Queue<(string, (string, object)[])>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -41,13 +52,11 @@ namespace DevMutfak.Sdk
                         { ConsentType.AdPersonalization, ConsentStatus.Denied },
                     });
                     FirebaseAnalytics.SetUserProperty("allow_personalized_ads", "false");
-                    FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
+                    if (_measure != true) FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
                     Crashlytics.ReportUncaughtExceptionsAsFatal = true;
                     Crashlytics.SetCustomKey("lang", Application.systemLanguage.ToString());
                     _ready = true;
-                    foreach (var kv in PendingProps) SetProp(kv.Key, kv.Value);
-                    PendingProps.Clear();
-                    while (Pending.Count > 0) { var (ev, ps) = Pending.Dequeue(); Log(ev, ps); }
+                    Gate();
                     FetchRemote();
                 }
                 catch (Exception e) { Debug.LogWarning("[FB] başlatma: " + e.Message); }
@@ -57,7 +66,9 @@ namespace DevMutfak.Sdk
         private static readonly Dictionary<string, string> PendingProps = new Dictionary<string, string>();
         private static void SendProp(string name, string value)
         {
-            if (!_ready) { PendingProps[name] = value; return; }
+            if (name == "age_band") { _measure = value != "u13"; PendingProps[name] = value; Gate(); return; }
+            if (_measure == false) return;
+            if (!_ready || _measure == null) { PendingProps[name] = value; return; }
             SetProp(name, value);
         }
         private static void SetProp(string name, string value)
@@ -68,7 +79,8 @@ namespace DevMutfak.Sdk
 
         private static void Send(string ev, (string k, object v)[] ps)
         {
-            if (!_ready) { if (Pending.Count < 200) Pending.Enqueue((ev, ps)); return; }
+            if (_measure == false) return;
+            if (!_ready || _measure == null) { if (Pending.Count < 200) Pending.Enqueue((ev, ps)); return; }
             Log(ev, ps);
         }
 

@@ -27,7 +27,8 @@ namespace DevMutfak.EditorTools
             // Firebase Analytics çocuk ayarları: reklam kimliği toplanmaz, reklam kişiselleştirme sinyali kapalı.
             if (!xml.Contains("google_analytics_adid_collection_enabled") && xml.Contains("</application>"))
             {
-                const string meta = "    <meta-data android:name=\"google_analytics_adid_collection_enabled\" android:value=\"false\" />\n" +
+                const string meta = "    <meta-data android:name=\"firebase_analytics_collection_enabled\" android:value=\"false\" />\n" + // yaş sorulmadan istatistik başlamaz
+                                    "    <meta-data android:name=\"google_analytics_adid_collection_enabled\" android:value=\"false\" />\n" +
                                     "    <meta-data android:name=\"google_analytics_default_allow_ad_personalization_signals\" android:value=\"false\" />\n" +
                                     "    <meta-data android:name=\"google_analytics_ssaid_collection_enabled\" android:value=\"false\" />\n";
                 xml = xml.Replace("</application>", meta + "  </application>");

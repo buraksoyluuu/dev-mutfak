@@ -110,7 +110,7 @@ namespace DevMutfak.EditorTools
         [PostProcessBuild(100)]
         public static void OnPostprocess(BuildTarget target, string path)
         {
-            if (target != BuildTarget.iOS) return; var f = Path.Combine(path, "Info.plist"); var p = new PlistDocument(); p.ReadFromFile(f); p.root.SetBoolean("ITSAppUsesNonExemptEncryption", false); p.root.SetString("CFBundleDevelopmentRegion", "en"); foreach (var k in new[] { "GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED", "GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED", "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS" }) p.root.SetBoolean(k, false); var l = p.root.CreateArray("CFBundleLocalizations"); foreach (var x in new[] { "en", "tr", "de", "es", "fr", "pt" }) l.AddString(x); p.WriteToFile(f);
+            if (target != BuildTarget.iOS) return; var f = Path.Combine(path, "Info.plist"); var p = new PlistDocument(); p.ReadFromFile(f); p.root.SetBoolean("FIREBASE_ANALYTICS_COLLECTION_ENABLED", false); p.root.SetBoolean("ITSAppUsesNonExemptEncryption", false); p.root.SetString("CFBundleDevelopmentRegion", "en"); foreach (var k in new[] { "GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED", "GOOGLE_ANALYTICS_IDFV_COLLECTION_ENABLED", "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS" }) p.root.SetBoolean(k, false); var l = p.root.CreateArray("CFBundleLocalizations"); foreach (var x in new[] { "en", "tr", "de", "es", "fr", "pt" }) l.AddString(x); p.WriteToFile(f);
         }
 #endif
     }
