@@ -289,6 +289,7 @@ namespace DevMutfak.Core
             if (Clock - _lastCut < .05) return;
             if (_back > 0 && (_back -= dt) <= 0 && Chunks.Any(c => c.DieIn <= 0)) { var m = new Vec3(_backN.X, _backN.Y * -1, _backN.Z).Normalized; if (Run(m, _backD * -1, 1)) { double lim = Config.BurstVolume(_knife) + Cuts * .018; foreach (var c in Chunks) if (c.DieIn <= 0 && c.Share < lim) c.DieIn = _r.Range(.2, .34); Emit(Ev.BoomerangCut); } }
             double e = 1 - Math.Exp(-13 * dt);
+            if (Cuts > 0 && Clock - _lastCut > Config.GatherAfter) { double sw = 0, mx = 0, my = 0; foreach (var c in Chunks) if (c.DieIn <= 0) { sw += c.Share; mx += (c.Center.X + c.Target.X) * c.Share; my += (c.Center.Y + c.Target.Y) * c.Share; } double off = sw > 0 ? Math.Sqrt(mx * mx + my * my) / sw : 0; if (off > Config.GatherFrom) { double q = (1 - Math.Exp(-5 * dt)) * (off - Config.GatherFrom * .75) / off; var pull = new Vec3(-mx / sw * q, -my / sw * q, 0); foreach (var c in Chunks) if (c.DieIn <= 0) c.Target = new Vec3(c.Target.X + pull.X, c.Target.Y + pull.Y, c.Target.Z); } } // kalan parça kenarda, puan panelinin altında beklemez: ortaya kayar
             foreach (var c in Chunks.ToArray())
             {
                 c.Offset = Vec3.Lerp(c.Offset, c.Target, e);

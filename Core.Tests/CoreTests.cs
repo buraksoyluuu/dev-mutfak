@@ -186,6 +186,14 @@ namespace DevMutfak.Core.Tests
             for (int i = 2; i < 12; i++) { string d = "202601" + i.ToString("00"); Assert.True(p.DailyReady(d)); p.Specials = i; p.PlanDaily(); Assert.True(p.DailyKind != i % 5 && p.DailyKind != (i - 1) % 5, "son özel günle aynı değil"); int al = p.Album; int g = p.DailyGame, z = p.DailyPrize, c0 = p.Coins, t0 = p.Tools[0] + p.Tools[1], sp = p.Specials; kinds.Add(SpecialSim.KindOf(g)); p.FinishDaily(new SpecialSim(g, AgeBand.Under13, 3), d); Assert.True(p.Coins > c0 && (z == 0 || z == 3 && p.Album == al + 1 || p.Tools[0] + p.Tools[1] == t0 + 2), "ödül"); Assert.Equal(sp, p.Specials); Assert.False(p.DailyReady(d)); p = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(d, p.DailyDay); } Assert.Equal(5, kinds.Count);
             var e = new Progress(); var w = new DayResult { Day = 1, Won = true }; Assert.False(e.WarmEgg(w, "a")); e.TryEgg(w, "a"); Assert.True(e.WarmEgg(w, "a") && e.WarmEgg(w, "a") && e.WarmEgg(w, "a")); Assert.False(e.WarmEgg(w, "a")); Assert.False(e.WarmEgg(w, "b"), "hazır yumurta");
         }
+        /// <summary>Burak'ın 1.0.0 kaydı: karpuzun son parçası sol üstte, puan panelinin altında 3 saniye bekledi.</summary>
+        [Test] public static void Kenarda_kalan_parca_ortaya_kayar()
+        {
+            int far = 0; for (ulong seed = 1; seed < 9; seed++) { var d = new DaySim(new Progress { Age = AgeBand.Adult, SceneFrom = 1 }, 1, seed); for (int i = 0; i < 600 && !(d.FoodOn && d.Landed && d.CutNow); i++) d.Step(1 / 60.0); double D() { double s = 0, x = 0, y = 0; foreach (var c in d.Chunks) { s += c.Share; x += (c.Center.X + c.Offset.X) * c.Share; y += (c.Center.Y + c.Offset.Y) * c.Share; } return Math.Sqrt(x * x + y * y) / s; }
+var q = new Rng(seed); for (int k = 0; k < 14 && d.FoodOn; k++) { double a = q.Range(0, 3.14); d.Cut(new Vec3(Math.Cos(a), Math.Sin(a), 0), q.Range(-.6, .6)); for (int i = 0; i < 24; i++) d.Step(1 / 60.0); if (d.Chunks.Count > 0 && D() > Config.GatherFrom + .1) break; }
+                if (d.Chunks.Count == 0 || D() <= Config.GatherFrom + .1) continue; far++; for (int i = 0; i < 130; i++) d.Step(1 / 60.0); if (d.Chunks.Count > 0) Assert.True(D() <= Config.GatherFrom + .01, "parça kenarda kaldı " + D()); }
+            Assert.True(far > 0, "kenarda parça hiç oluşmadı");
+        }
         [Test] public static void Paketler_dogru_verilir()
         {
             var p = new Progress { Age = AgeBand.Adult, LastEarn = 200 }; int t = p.Tools[0], c = p.Coins; Assert.True(p.DealReady("20260101")); int dc = p.DealCoins; p.Grant(Item.Deal); p.DealDay = "20260101"; Assert.Equal(t + 3, p.Tools[0]); Assert.Equal(c + dc, p.Coins); Assert.False(p.DealReady("20260101")); Assert.True(p.DealReady("20260102"));

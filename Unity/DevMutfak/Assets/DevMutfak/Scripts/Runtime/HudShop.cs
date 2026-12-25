@@ -19,7 +19,7 @@ namespace DevMutfak.Game
             switch (i)
             {
                 case Item.Starter: return L.T("Her gün 1 Çılgın + 1 Dev zili. Tek ödeme, süresiz.", "1 Frenzy + 1 Giant bell daily. Pay once, forever."); case Item.NoAds: return L.T("Reklam yok, ödüller hemen senin. Tek ödeme.", "No ads, rewards right away. Pay once."); case Item.Skin: return L.T("Her kesikte ateş patlar", "Fire bursts with every cut"); case Item.Costume: return L.T("Şövalye, Sihirbaz ve Kapkaç ol", "Be the Knight, the Mage or Swipe");
-                case Item.Bag: return L.T("5 Çılgın + 5 Dev zili", "5 Frenzy + 5 Giant bells"); case Item.BagBig: return L.T("18 Çılgın + 18 Dev zili", "18 Frenzy + 18 Giant bells"); case Item.Deal: return L.T("3 Çılgın + 3 Dev zili + ", "3 Frenzy + 3 Giant bells + ") + Num(p.DealCoins) + L.T(" jeton", " coins"); case Item.Card: return L.T("7 gün, her gün: 1 Çılgın + 1 Dev zili + ", "7 days, each day: 1 Frenzy + 1 Giant bell + ") + Num(p.CardCoins) + L.T(" jeton", " coins"); default: return L.T("Oynadıkça doldu: ", "Filled as you played: ") + Num(p.Piggy);
+                case Item.Bag: return L.T("5 Çılgın + 5 Dev zili", "5 Frenzy + 5 Giant bells"); case Item.BagBig: return L.T("18 Çılgın + 18 Dev zili", "18 Frenzy + 18 Giant bells"); case Item.Deal: return L.T("3 Çılgın + 3 Dev zili + ", "3 Frenzy + 3 Giant bells + ") + Num(p.DealCoins) + L.T(" jeton", " coins"); case Item.Card: return L.T("7 gün, her gün: 1 Çılgın + 1 Dev zili + ", "7 days, each day: 1 Frenzy + 1 Giant bell + ") + Num(p.CardCoins) + L.T(" jeton", " coins"); default: return (p.PiggyFull ? L.T("Oynadıkça doldu: ", "Filled as you played: ") : L.T("Oynadıkça doluyor", "Fills up as you play")) + (p.PiggyFull ? Num(p.Piggy) : "");
             }
         }
         private void Fit(RectTransform c, float h) { float room = Screen.height / Unit - 40; if (h > room) c.localScale = Vector3.one * (room / h); }
@@ -27,13 +27,13 @@ namespace DevMutfak.Game
         /// <summary>Üstte günlük şeyler (13+), altta kalıcılar ve jokerler. 13 altı yalnız kalıcı ürünleri görür.</summary>
         public void Shop(Progress p, string today, Action<Item> buy, Action restore)
         {
-            bool kid = p.Band == AgeBand.Under13; var grid = kid ? new List<Item> { Item.NoAds, Item.Starter, Item.Costume, Item.Skin } : new List<Item> { Item.NoAds, Item.Starter, Item.Bag, Item.BagBig, Item.Costume, Item.Skin }; bool pig = !kid && p.PiggyFull; int rows = grid.Count / 2, top = kid ? 0 : pig ? 3 : 2; float H = 62 + top * 90 + rows * 146 + 92; var c = Pop(H, L.T("Mağaza", "Shop")); Fit(c, H); float y = -60;
+            bool kid = p.Band == AgeBand.Under13; var grid = kid ? new List<Item> { Item.NoAds, Item.Starter, Item.Costume, Item.Skin } : new List<Item> { Item.NoAds, Item.Starter, Item.Bag, Item.BagBig, Item.Costume, Item.Skin }; int rows = grid.Count / 2, top = kid ? 0 : 3; float H = 62 + top * 90 + rows * 146 + 92; var c = Pop(H, L.T("Mağaza", "Shop")); Fit(c, H); float y = -60;
             void Bar(Item i, Color bg, Color ink, bool open, string shut)
             {
                 var r = Img(c, bg, 0, y, 340, 82, 20, TC).rectTransform; y -= 90; Icon(r, ItemIcon(i), 10, 0, 54, 54, ML); Txt(r, ItemName(i), 18, 72, -9, 160, 26, TL, TextAnchor.MiddleLeft, true, ink); Wrap(Txt(r, ItemText(i, p), 12, 72, -35, 160, 44, TL, TextAnchor.UpperLeft, false, ink));
                 Btn(r, open ? Green : Art.Hex("#d9d2c2"), open ? Art.Hex("#1d6337") : Sand, -8, 0, 94, 50, MR, 16, () => { if (open) buy(i); }, out var q); Txt(q, open ? Store.Price(i) : shut, open ? 16 : 13, 0, 0, 92, 40, Mid, TextAnchor.MiddleCenter, true, open ? Color.white : Ink);
             }
-            if (!kid) { Bar(Item.Deal, Art.Hex("#ffe08a"), Ink, p.DealReady(today), L.T("Yarın yenisi", "New one tomorrow")); Bar(Item.Card, Purple, Color.white, p.CardLeft == 0, L.T("Kalan: ", "Left: ") + p.CardLeft); if (pig) Bar(Item.Piggy, Art.Hex("#ffd3e4"), Ink, true, ""); }
+            if (!kid) { Bar(Item.Deal, Art.Hex("#ffe08a"), Ink, p.DealReady(today), L.T("Yarın yenisi", "New one tomorrow")); Bar(Item.Card, Purple, Color.white, p.CardLeft == 0, L.T("Kalan: ", "Left: ") + p.CardLeft); Bar(Item.Piggy, Art.Hex("#ffd3e4"), Ink, p.PiggyFull, Num(p.Piggy) + " / " + Num(p.PiggyNeed)); if (!p.PiggyFull) { var bar = Img(c, Color.white, -8, y + 24, 172, 8, 4, TC).rectTransform; Img(bar, Art.Hex("#e2447f"), 0, 0, Mathf.Max(8, 172f * p.Piggy / p.PiggyNeed), 8, 4, ML); } }
             for (int n = 0; n < grid.Count; n++)
             {
                 var k = grid[n]; bool own = p.Has(k); var r = Img(c, Color.white, (n % 2 - .5f) * 174, y - n / 2 * 146, 166, 138, 20, TC).rectTransform; if (k == Item.Costume) for (int q = 0; q < 3; q++) Icon(r, new[] { "face_mage", "face_knight", "face_pirate" }[q], (q - 1) * 40, -6, 42, 42, TC); else if (k == Item.BagBig) { Icon(r, "rage", -20, -6, 42, 42, TC); Icon(r, "bell", 20, -6, 42, 42, TC); } else Icon(r, ItemIcon(k), 0, -6, 42, 42, TC);
@@ -48,8 +48,24 @@ namespace DevMutfak.Game
             var c = Pop(362, why); if (i == Item.Costume) for (int q = 0; q < 3; q++) Icon(c, new[] { "face_mage", "face_knight", "face_pirate" }[q], (q - 1) * 96, -54, 88, 88, TC); else Icon(c, ItemIcon(i), 0, -54, 88, 88, TC); Txt(c, ItemName(i), 21, 0, -144, 330, 28, TC, TextAnchor.MiddleCenter, true, Purple); Wrap(Txt(c, ItemText(i, p), 16, 0, -172, 306, 70, TC, TextAnchor.UpperCenter, false, Teal));
             Btn(c, Green, Art.Hex("#1d6337"), 0, 54, 230, 56, BC, 20, () => buy(i), out var y); Txt(y, Store.Price(i), 24, 0, 0, 220, 46, Mid, TextAnchor.MiddleCenter, true, Color.white); Btn(c, Cream, Cream, 0, 10, 200, 40, BC, 14, ClosePop, out var n); Txt(n, L.T("Şimdi değil", "Not now"), 17, 0, 0, 200, 36, Mid, TextAnchor.MiddleCenter, false, Teal);
         }
-        public void Wait() { var c = Pop(150, L.T("Mağaza açılıyor", "Opening the store")); Txt(c, "· · ·", 40, 0, 26, 200, 50, BC, TextAnchor.MiddleCenter, true, Teal); }
-        public void Toast(string t) => Float(new Vector2(Screen.width * .5f, Screen.height * .5f), t, Color.white, 20, 2.4f);
+        /// <summary>Ödeme penceresi kapanınca "near" ile yeniden çağrılır: oyuncu artık mağazayı değil ürününü bekler.</summary>
+        public void Wait(bool near = false) { var c = Pop(150, near ? L.T("Az kaldı…", "Almost there…") : L.T("Mağaza açılıyor", "Opening the store")); Txt(c, "· · ·", 40, 0, 26, 200, 50, BC, TextAnchor.MiddleCenter, true, Teal); }
+        public void Toast(string t) => Float(new Vector2(Screen.width * .5f, Screen.height * .62f), t, Color.white, 23, 2.6f);
+        /// <summary>Alınan şeyin ödül anı: ne geldiyse tek tek, büyük ve sayısıyla ortaya düşer.</summary>
+        public void Gift(Item i, int rage, int bell, int coins, Action ok)
+        {
+            var l = new List<(string icon, string n)>(); if (coins > 0) l.Add(("coin", "+" + Num(coins))); if (rage > 0) l.Add(("rage", "+" + rage)); if (bell > 0) l.Add(("bell", "+" + bell)); if (l.Count == 0) { if (i == Item.Costume) foreach (var f in new[] { "face_mage", "face_knight", "face_pirate" }) l.Add((f, "")); else l.Add((ItemIcon(i), "")); }
+            bool num = l[0].n != ""; float h = num ? 330 : 300; var c = Pop(h, L.T("Hepsi senin!", "All yours!")); Txt(c, ItemName(i), 18, 0, -52, 330, 26, TC, TextAnchor.MiddleCenter, true, Purple); float step = l.Count == 1 ? 0 : 108; for (int k = 0; k < l.Count; k++) { float x = (k - (l.Count - 1) / 2f) * step, s = l.Count == 1 ? 118 : 90; var b = Img(c, Art.Hex("#fff1c9"), x, -88, s, s, s / 2, TC).rectTransform; Icon(b, l[k].icon, 0, 0, s * .72f, s * .72f, Mid); _gift.Add(b); if (num) { var t = Txt(c, l[k].n, 25, x, -88 - s - 4, 106, 32, TC, TextAnchor.MiddleCenter); _gift.Add(t.rectTransform); } }
+            Btn(c, Green, Art.Hex("#1d6337"), 0, 22, 240, 58, BC, 20, () => { ClosePop(); ok?.Invoke(); }, out var y); Txt(y, L.T("Süper!", "Awesome!"), 23, 0, 0, 230, 48, Mid, TextAnchor.MiddleCenter, true, Color.white); _giftT = 0; TickPop(0); for (int k = 0; k < 4; k++) Burst(k);
+        }
+        private readonly List<RectTransform> _gift = new List<RectTransform>(); private readonly List<(RectTransform r, Vector2 v)> _conf = new List<(RectTransform, Vector2)>(); private float _giftT;
+        private void Burst(int seed) { for (int k = 0; k < 9; k++) { float a = (k + seed * .27f) / 9f * Mathf.PI * 2; var r = Img(_pop, new[] { Gold, Red, Purple, Green }[seed], 0, 30, 11, 11, 3, Mid).rectTransform; r.localRotation = Quaternion.Euler(0, 0, k * 37); _conf.Add((r, new Vector2(Mathf.Cos(a) * (170 + seed * 55), Mathf.Sin(a) * (190 + seed * 60) + 120))); } }
+        /// <summary>Pencere açıkken oyun durur, yalnız bu canlanır.</summary>
+        public void TickPop(float dt)
+        {
+            if (_pop == null || _gift.Count == 0) return; _giftT += dt; for (int k = 0; k < _gift.Count; k++) { if (!_gift[k]) continue; float t = Mathf.Clamp01((_giftT - .08f - k * .13f) / .38f), u = t - 1, s = t <= 0 ? 0 : 1 + 2.7f * u * u * u + 1.7f * u * u; _gift[k].localScale = Vector3.one * (t >= 1 ? 1 + .03f * Mathf.Sin(_giftT * 5 + k) : s); }
+            float q = _giftT / 1.3f; foreach (var (r, v) in _conf) { if (!r) continue; r.anchoredPosition = new Vector2(v.x * q, 30 + v.y * q - 420 * q * q); r.localScale = Vector3.one * Mathf.Max(0, 1 - q); }
+        }
         /// <summary>Bildirim izni: ne haber vereceğini söyler, "sonra" demek serbest.</summary>
         public void AskPush(Action yes, Action no)
         {

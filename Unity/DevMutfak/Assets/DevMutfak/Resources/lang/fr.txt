@@ -387,3 +387,7 @@ Your purchases are up to date = Tes achats sont à jour
 Rate us = Note-nous
 Privacy policy = Confidentialité
 Ad consent = Choix publicitaires
+Fills up as you play = Se remplit en jouant
+Almost there… = Presque fini…
+All yours! = Tout est à toi !
+Awesome! = Super !

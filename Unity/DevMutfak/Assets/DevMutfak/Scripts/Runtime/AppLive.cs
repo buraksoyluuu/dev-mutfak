@@ -60,11 +60,11 @@ namespace DevMutfak.Game
         /// <summary>13 altında önce ebeveyn kapısı. Ürünü mağaza onayı verir (OnBought); burada yalnız pencere ve sevinç var.</summary>
         private void BuyItem(Item i, Action after, string from)
         {
-            string key = Progress.Key(i); void Joy() { if (_res != null && _night && _phase == 2) ShowEvening(); after?.Invoke(); }
+            string key = Progress.Key(i); int c0 = 0, r0 = 0, b0 = 0; void Mark() { c0 = _p.Coins; r0 = _p.Tools[0]; b0 = _p.Tools[1]; } void Won() => _h.Gift(i, _p.Tools[0] - r0, _p.Tools[1] - b0, _p.Coins - c0, Joy); void Joy() { if (_res != null && _night && _phase == 2) ShowEvening(); after?.Invoke(); }
             void Go()
             {
-                Track.Ev("iap_start", ("item", key), ("from", from), ("level", _p.TopDay)); if (Shopping.P == null || string.IsNullOrEmpty(Shopping.P.Price(key))) { if (!TestBuild) { _h.Toast(L.T("Mağazaya ulaşılamadı", "Couldn't reach the store")); return; } OnBought(key, null); Joy(); return; }
-                _h.Wait(); _busy = true; Shopping.P.Buy(key, r => { _busy = false; _h.ClosePop(); if (r == BuyResult.Ok) { Joy(); return; } Track.Ev("iap_fail", ("item", key), ("why", r.ToString())); if (r == BuyResult.Cancel) { if (from == "shop") after?.Invoke(); } else _h.Toast(r == BuyResult.Pending ? L.T("Onay bekleniyor", "Waiting for approval") : L.T("Satın alma tamamlanmadı", "Purchase not completed")); });
+                Track.Ev("iap_start", ("item", key), ("from", from), ("level", _p.TopDay)); if (Shopping.P == null || string.IsNullOrEmpty(Shopping.P.Price(key))) { if (!TestBuild) { _h.Toast(L.T("Mağazaya ulaşılamadı", "Couldn't reach the store")); return; } Mark(); OnBought(key, null); Won(); return; }
+                Mark(); _h.Wait(); _busy = _paying = true; Shopping.P.Buy(key, r => { _busy = _paying = false; _h.ClosePop(); if (r == BuyResult.Ok) { Won(); return; } Track.Ev("iap_fail", ("item", key), ("why", r.ToString())); if (r == BuyResult.Cancel) { if (from == "shop") after?.Invoke(); } else _h.Toast(r == BuyResult.Pending ? L.T("Onay bekleniyor", "Waiting for approval") : L.T("Satın alma tamamlanmadı", "Purchase not completed")); });
             }
             if (_p.Band == AgeBand.Under13) _h.AskParent(Go); else Go();
         }
@@ -72,10 +72,14 @@ namespace DevMutfak.Game
         public void OnBought(string key, string tx)
         {
             if (!(Progress.ItemOf(key) is Item i)) return; if (i <= Progress.LastForever) { if (_p.Has(i)) return; } else if (!_p.FirstTime(tx)) return;
-            _p.Grant(i); if (i == Item.Deal) _p.DealDay = Today; if (i == Item.Card) CardGift(); if (i == Item.Costume) Wear(_res != null && Config.FoeOf(_res.Day) != Foe.Chef ? (int)Config.FoeOf(_res.Day) : 2); Cards.Skin = _p.Owns("skin"); Save(); _s.Chord(0, 2, 4, 7); Haptics.Tap(3); _h.ClosePop(); Track.Ev("iap_grant", ("item", key), ("level", _p.TopDay)); Track.Prop("payer", "1");
+            _p.Grant(i); if (i == Item.Deal) _p.DealDay = Today; if (i == Item.Card) CardGift(true); if (i == Item.Costume) Wear(_res != null && Config.FoeOf(_res.Day) != Foe.Chef ? (int)Config.FoeOf(_res.Day) : 2); Cards.Skin = _p.Owns("skin"); Save(); _s.Chord(0, 2, 4, 7); Haptics.Tap(3); _h.ClosePop(); Track.Ev("iap_grant", ("item", key), ("level", _p.TopDay)); Track.Prop("payer", "1");
         }
         /// <summary>7 günlük kart: günün ilk akşamında ya da alınır alınmaz günlük pay.</summary>
-        private void CardGift() { int c = _p.ClaimCard(Today); if (c < 0) return; Save(); _h.Toast(L.T("Kart hediyen: 1 çılgın, 1 zil, +", "Card gift: 1 frenzy, 1 bell, +") + Hud.Num(c)); _s.Coin(); }
+        private void CardGift(bool quiet = false) { int c = _p.ClaimCard(Today); if (c < 0) return; Save(); if (quiet) return; _h.Toast(L.T("Kart hediyen: 1 çılgın, 1 zil, +", "Card gift: 1 frenzy, 1 bell, +") + Hud.Num(c)); _s.Coin(); }
+
+        private bool _paying, _left;
+        /// <summary>Mağaza penceresi oyunun önüne gelip çekilince bekleme yazısı değişir.</summary>
+        private void OnApplicationFocus(bool on) { if (!_paying) { _left = false; return; } if (!on) _left = true; else if (_left) { _left = false; _h.Wait(true); } }
 
         // ---------- hatırlatmalar ----------
         /// <summary>İzin, haberin işe yarayacağı anda sorulur: yumurta geldi ve yarın çatlayacak. Önce oyunun kendi sorusu, "evet" derse sistem penceresi.</summary>

@@ -86,7 +86,7 @@ namespace DevMutfak.Core
         /// <summary>Geçiş reklamı: reklamsız alana, kayıptan sonra ya da o akşam ödüllü izleyene asla. 13 altında yarı sıklıkta ve yalnız çocuk güvenli.</summary>
         public bool BetweenDue(DayResult r, bool sawTonight) { if (!r.Won || r.Day < Config.BetweenFrom || Owns("noads")) return false; if (++SinceBetween < (Band == AgeBand.Under13 ? Config.BetweenKid : Config.BetweenEvery) || sawTonight) return false; SinceBetween = 0; return true; }
         public static string Key(Item i) => new[] { "starter", "noads", "skin", "costume", "bag", "piggy", "bagbig", "deal", "card" }[(int)i]; public static Item? ItemOf(string key) { for (int i = 0; i < Config.ItemKinds; i++) if (Key((Item)i) == key) return (Item)i; return null; } public bool Has(Item i) => i <= LastForever && Owns(Key(i));
-        public bool PiggyFull => Piggy >= Config.PiggyCap(Floor) * 3 / 4;
+        public int PiggyNeed => Config.PiggyCap(Floor) * 3 / 4; public bool PiggyFull => Piggy >= PiggyNeed;
         /// <summary>İhtiyaç anı: akşam başına en çok bir teklif, aynı ürün üst üste iki akşam çıkmaz. between: az önce geçiş reklamı izlendi.</summary>
         public Item? OfferFor(DayResult r, string today = "")
         {

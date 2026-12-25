@@ -233,7 +233,7 @@ namespace DevMutfak.Game
 
         private void Update()
         {
-            float raw = Mathf.Min(.05f, Time.unscaledDeltaTime); if (_h.AdOpen) { _h.TickAd(raw); return; } if (_busy || _h.PopOpen) return; if (Screen.width != _w || Screen.height != _hgt) { _w = Screen.width; _hgt = Screen.height; _stage.Fit(); }
+            float raw = Mathf.Min(.05f, Time.unscaledDeltaTime); if (_h.AdOpen) { _h.TickAd(raw); return; } if (_busy || _h.PopOpen) { _h.TickPop(raw); return; } if (Screen.width != _w || Screen.height != _hgt) { _w = Screen.width; _hgt = Screen.height; _stage.Fit(); }
             if (Input.GetKeyDown(KeyCode.Escape)) _h.OnPause(); _s.Flow(_flow / 6, _paused || _night || _offer, raw); if (_paused) return; if (_phase == 3) { HatchFrame(raw); return; } if (_sp != null && _night && _phase == 0) { SpecialFrame(raw); return; } _h.ToolAd = ToolAd; float dt = raw; if (_k.Slow > 0) { _k.Slow -= raw; dt *= .3f; } _comboT -= dt; _potT -= dt;
             if (_choose) { _k.Tick(dt, raw); _h.Tick(raw, _sim, _p, _k); return; }
             if (_offer) { _h.Tick(raw, _sim, _p, _k); return; }

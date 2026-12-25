@@ -131,7 +131,7 @@ namespace DevMutfak.Core
         public static int VenueOf(int abs) { var (d, f) = Locate(abs); return (f + (d % 10 == 4 || d % 10 == 5 ? 1 : d % 10 == 7 || d % 10 == 8 ? 2 : 0)) % 3; }
         public const double Star3Lead = 1.2; public const int LeagueSize = 6; // lig: biz, dört rakip, ahtapot
         // reklam: günlük tavan, geçiş reklamı kuralları (Burak onayladı, 21 Aralık)
-        public static int BetweenFrom = 4, BetweenEvery = 2, BetweenKid = 4, OfferGap = 2; public const int AdKinds = 9, ItemKinds = 9, BigTools = 18, DealTools = 3, CardDays = 7; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
+        public static int BetweenFrom = 4, BetweenEvery = 2, BetweenKid = 4, OfferGap = 2; public const double GatherAfter = .8, GatherFrom = .4; public const int AdKinds = 9, ItemKinds = 9, BigTools = 18, DealTools = 3, CardDays = 7; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
         // Tarif: misafir üç bardaklık karışım ister, meyveyi oyuncu seçer
         public const int MixDay = 5, PickDay = 4, MixCups = 3, MixPay = 4; public const double MixEvery = 13, MixPatience = 1.7;
         // bıçaklar

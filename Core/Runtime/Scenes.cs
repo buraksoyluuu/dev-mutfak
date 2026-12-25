@@ -47,7 +47,7 @@ namespace DevMutfak.Core
             if (from < 1) return -1; if (Config.Kind(abs) == DayKind.Boss) return Plans.Length; int a = Math.Min(from, abs), k = from > 1 ? 1 : 0; if (abs < from) { a = 1; k = 1; } for (int d = a; d < abs; d++) if (Config.Kind(d) != DayKind.Boss) k++; return k < Plans.Length ? k : 2 + (k - 2) % (Plans.Length - 2);
         }
         /// <summary>Rakibin o gün hedeflediği puan. Güne bağlıdır, oyuncunun seviyesine değil: geliştirme almayan zorlanır.</summary>
-        public static double Pace(int abs, AgeBand a) { int d = Math.Min(60, abs); double g = d == 1 ? .5 : d == 2 ? .72 : d == 3 ? .84 : 1 + .05 * Math.Min(10, d - 4) + .008 * Math.Max(0, d - 14); return 104 * g * (a == AgeBand.Under13 ? .5 : 1); }
+        public static double Pace(int abs, AgeBand a) { int d = Math.Min(60, abs); double g = d == 1 ? .5 : d == 2 ? (a == AgeBand.Under13 ? .72 : .8) : d == 3 ? (a == AgeBand.Under13 ? .84 : .87) : 1 + .05 * Math.Min(10, d - 4) + .008 * Math.Max(0, d - 14); return 104 * g * (a == AgeBand.Under13 ? .5 : 1); }
     }
 
     public sealed partial class DaySim
