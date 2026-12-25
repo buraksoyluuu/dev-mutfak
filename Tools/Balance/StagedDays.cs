@@ -26,3 +26,22 @@ namespace DevMutfak.Balance
         }
     }
 }
+namespace DevMutfak.Balance
+{
+    /// <summary>Kupa maçları: tur tur ilk denemede kazanma oranı; 6. güne normal oynayarak gelen oyuncu.</summary>
+    public static class CupRuns
+    {
+        public static void Run(int runs)
+        {
+            foreach (var b in Player.All.Take(4)) foreach (int day in new[] { 6, 14, 22 })
+            {
+                var w = new double[3]; var sc = new double[3]; var rv = new double[3]; int all = 0; System.Threading.Tasks.Parallel.For(1, runs + 1, s =>
+                {
+                    var p = new Progress { Age = b.Age, SceneFrom = 1 }; var r = new Rng((ulong)s); for (int k = 1; k < day; k++) for (int t = 0; t < 8; t++) { var d = new DaySim(p, k, (ulong)(s * 1000 + k * 10 + t)); Bot.PlayDay(d, b, r, p); p.Finish(d.Result); while (p.Recommended is Station x && p.Buy(x)) { } if (d.Result.Won) break; if (t == 7) p.Stars[Config.Locate(k).floor][Config.Locate(k).day - 1] = 1; }
+                    bool ok = true; for (int c = 0; c < 3; c++) { var d = new DaySim(p, p.CupLevel, (ulong)(s * 77 + c), c); Bot.PlayDay(d, b, r, p); ok &= d.Result.Won; lock (w) { if (d.Result.Won) w[c]++; sc[c] += d.Score; rv[c] += d.Rival; } } if (ok) lock (w) all++;
+                });
+                Console.WriteLine($"{b.Name,-28} gün {day,2}  " + string.Join("   ", Enumerable.Range(0, 3).Select(c => $"tur {c + 1}: %{100 * w[c] / runs:0} ({sc[c] / runs:0}-{rv[c] / runs:0})")) + $"   üçü birden %{100.0 * all / runs:0}");
+            }
+        }
+    }
+}

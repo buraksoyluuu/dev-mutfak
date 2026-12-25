@@ -11,10 +11,10 @@ namespace DevMutfak.Core
     /// <summary>Gün başında seçilen güç: iki karttan biri.</summary>
     public enum Perk { None, Big, Gold, Calm, Sharp, Final, Giant }
     /// <summary>Reklamın akıştaki yeri. Double: akşam 2 kat, Both: iki gücü birden al, Extra: +15 sn, Coins: eksik jeton, Between: geçiş (yalnız 13+).</summary>
-    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special, Egg, Daily }
+    public enum AdPlace { Double, Both, Extra, Coins, Between, Tool, Special, Egg, Daily, Cup }
     /// <summary>Satılanlar. İlk dördü kalıcıdır ve herkese; ötekiler tükenir ve yalnız 13+.</summary>
-    public enum Item { Starter, NoAds, Skin, Costume, Bag, Piggy, BagBig, Deal, Card }
-    public enum Twist { None, Armor, Bomb, Pinata }
+    public enum Item { Starter, NoAds, Skin, Costume, Bag, Piggy, BagBig, Deal, Card, PetWear, CupKnife }
+    public enum Twist { None, Armor, Bomb, Pinata, Ice }
     public enum Station { Knife, Cook, Serve }
     public enum AgeBand { Under13 = 0, Teen = 1, Adult = 2 }
     public enum Tool { Rage, Bell }
@@ -131,7 +131,7 @@ namespace DevMutfak.Core
         public static int VenueOf(int abs) { var (d, f) = Locate(abs); return (f + (d % 10 == 4 || d % 10 == 5 ? 1 : d % 10 == 7 || d % 10 == 8 ? 2 : 0)) % 3; }
         public const double Star3Lead = 1.2; public const int LeagueSize = 6; // lig: biz, dört rakip, ahtapot
         // reklam: günlük tavan, geçiş reklamı kuralları (Burak onayladı, 21 Aralık)
-        public static int BetweenFrom = 4, BetweenEvery = 2, BetweenKid = 4, OfferGap = 2; public const double GatherAfter = .8, GatherFrom = .4; public const int AdKinds = 9, ItemKinds = 9, BigTools = 18, DealTools = 3, CardDays = 7; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
+        public static int BetweenFrom = 4, BetweenEvery = 2, BetweenKid = 4, OfferGap = 2; public const double GatherAfter = .8, GatherFrom = .4; public const int AdKinds = 10, ItemKinds = 11, BigTools = 18, DealTools = 3, CardDays = 7; public const double CoinGapMax = .4; public const double PiggyShare = .2; public const int BagTools = 5, OfferAds = 4, OfferMax = 3; public static int PiggyCap(int floor) => 1500 * (floor + 1);
         // Tarif: misafir üç bardaklık karışım ister, meyveyi oyuncu seçer
         public const int MixDay = 5, PickDay = 4, MixCups = 3, MixPay = 4; public const double MixEvery = 13, MixPatience = 1.7;
         // bıçaklar
@@ -142,6 +142,8 @@ namespace DevMutfak.Core
         public const double FormLow = .74, FormHigh = 1.1, ChaseRate = .13;
         public const double SurgeSeconds = 5, FinalSeconds = 10; public static double SurgeOver(AgeBand a) => a == AgeBand.Under13 ? 1.8 : 2.2; public const double SurgeMax = 2.4, ShockSeconds = 2.5;
         // Huylu meyveler: zırhlı iki darbede açılır, bombaya dokunulmaz, pinyata vurdukça jeton döker
+        /// <summary>Buz: parmakla ovulan yol (meyve yarıçapı). Eriyen meyve daha sulu olur.</summary>
+        public static double IceRub(AgeBand a) => a == AgeBand.Under13 ? 5 : 7; public const double IceMul = 1.35, MonkeyEvery = 4.2; public static double MonkeyWalk(AgeBand a) => a == AgeBand.Under13 ? 3.4 : 2.5;
         public const int ArmorHits = 2, PinataHits = 8; public const double BombSeconds = 2.3, PinataSeconds = 5, BoomPause = 1.4;
         public const int ThrowPoints = 2; public const double ThiefEvery = 9.5, ThiefWalk = 2.4; public const int ThiefPay = 3, VipCups = 3, VipPay = 3; public const double VipEvery = 11;
 

@@ -66,6 +66,48 @@ namespace DevMutfak.Core.Tests
             var p = new Progress(); p.SetBirthYear(2013, 2026); Assert.Equal(AgeBand.Under13, p.Band); p.SetBirthYear(2012, 2026); Assert.Equal(AgeBand.Teen, p.Band);
             p.SetBirthYear(2008, 2026); Assert.Equal(AgeBand.Teen, p.Band); p.SetBirthYear(2007, 2026); Assert.Equal(AgeBand.Adult, p.Band);
         }
+        // ---------- 1.1: lig, kupa, dost büyütme, yeni kurallar ----------
+        [Test] public static void Lig_haftasi_acilir_biter_ve_ilk_iki_yukselir()
+        {
+            var p = P(1, 5); Assert.True(p.RollWeek("20260101") == null); Assert.Equal("20260105", p.WeekEnd, "perşembe açılan hafta pazartesi biter"); p = P(1, 5); p.RollWeek("20260102"); Assert.Equal("20260112", p.WeekEnd, "cuma açılan hafta uzar");
+            Assert.True(p.RollWeek("20260111") == null); p.League[0] = 90; int c = p.Coins; var r = p.RollWeek("20260113"); Assert.True(r != null && r.Rank == 1 && r.Promoted && p.Coins > c); Assert.Equal(1, p.Tier); Assert.Equal(1, p.Treats); Assert.Equal(0, p.League[0]); Assert.Equal("20260113", p.WeekStart);
+            Assert.True(p.RollWeek("20260301") == null, "oynanmayan haftanın raporu yok"); Assert.Equal(1, p.Tier, "düşme yok"); p.League[0] = 3; r = p.RollWeek("20260309"); Assert.False(r.Promoted); Assert.Equal(1, p.Tier); Assert.True(r.Coins > 0, "herkese ödül"); var e = p.WeekEnd; p.RollWeek("20260308"); Assert.Equal(e, p.WeekEnd, "saat geri alınınca hafta değişmez"); p.Tier = 4; p.League[0] = 200; r = p.RollWeek("20260401"); Assert.False(r.Promoted); Assert.Equal(4, p.Tier);
+        }
+        [Test] public static void Rakip_puani_gunle_artar_ve_ayni_kalir()
+        {
+            for (int t = 0; t < 5; t++) foreach (var a in new[] { AgeBand.Under13, AgeBand.Adult }) { var p = P(1, 5); p.Age = a; p.Tier = t; p.RollWeek("20260105"); int[] was = null; for (int d = 5; d < 12; d++) { string k = "202601" + d.ToString("00"); var q = p.Table(k); Assert.True(q.SequenceEqual(p.Table(k))); if (was != null) for (int i = 1; i < 6; i++) Assert.True(q[i] >= was[i]); was = q; } var top = was.Skip(1).OrderByDescending(x => x).ToArray(); Assert.True(Math.Abs(top[1] - Progress.LineOf(t, a)) <= 1.5, $"terfi çizgisi {top[1]}"); p.League[0] = top[1]; Assert.Equal(0, p.WinsToTop("20260111")); Assert.Equal(2, p.Rank("20260111")); p.League[0] = top[1] - 4; Assert.Equal(2, p.WinsToTop("20260111")); }
+        }
+        [Test] public static void Ilk_gun_iki_galibiyet_kupayi_acar()
+        { for (int t = 0; t < 7; t++) { var p = P(1, 5); string d = "202601" + (5 + t).ToString("00"); p.RollWeek(d); Assert.Equal(CupState.Locked, p.CupNow(d)); p.League[0] = 6; Assert.Equal(CupState.Open, p.CupNow(d), d); } var y = P(1, 2); y.RollWeek("20260105"); y.League[0] = 30; Assert.Equal(CupState.Locked, y.CupNow("20260105"), "kupa 5. günden önce açılmaz"); }
+        [Test] public static void Kupa_uc_mac_kaybeden_ayni_turdan_doner()
+        {
+            var p = P(1, 6); string d = "20260105"; p.RollWeek(d); p.League[0] = 60; Assert.Equal(CupState.Open, p.CupNow(d)); var win = new DayResult { Won = true }; var lose = new DayResult(); Assert.False(p.FinishCup(win, d)); Assert.Equal(1, p.CupRound); p.FinishCup(lose, d); Assert.Equal(CupState.Tomorrow, p.CupNow(d)); Assert.Equal(1, p.CupRound); Assert.True(p.CupAgain(d)); p.CupRetry(d); Assert.Equal(CupState.Open, p.CupNow(d)); p.FinishCup(lose, d); Assert.False(p.CupAgain(d), "günde bir reklam"); Assert.Equal(CupState.Open, p.CupNow("20260106"));
+            int c = p.Coins, t = p.Treats; p.FinishCup(win, d); Assert.True(p.FinishCup(win, d)); Assert.Equal(CupState.Won, p.CupNow(d)); Assert.Equal(1, p.Cups[0]); Assert.True(p.Coins > c && p.Treats == t + 2); var r = p.RollWeek("20260112"); Assert.True(r.Won && r.Promoted); for (int k = 0; k < 5; k++) { p.Tier = k; Assert.Equal(3, new[] { p.CupFoe(0), p.CupFoe(1), p.CupFoe(2) }.Distinct().Count()); }
+        }
+        [Test] public static void Kupa_maci_gunun_kaydina_dokunmaz()
+        { for (int c = 0; c < 3; c++) { var p = P(1, 6); p.RollWeek("20260105"); int st = p.StarSum(0); var d = new DaySim(p, p.CupLevel, 5, c); Assert.Equal(c, d.Cup); var r = new Rng(3); Bot.PlayDay(d, Player.All[0], r, p); Assert.True(d.Over && !d.OfferExtra); Assert.Equal(st, p.StarSum(0)); Assert.True(d.Result.Score > 5 && d.Rival > 5, $"{d.Result.Score}-{d.Rival}"); } }
+        [Test] public static void Lig_kaydi_geri_gelir_ve_eski_kayit_acilir()
+        {
+            var p = P(2, 6); p.RollWeek("20260105"); p.Tier = 3; p.League[0] = 12; p.CupIn = true; p.CupRound = 1; p.CupDay = "20260106"; p.Cups[2] = 4; p.Treats = 3; p.Pets = 5; p.Fed[0] = 4; p.Wears[2] = 2; p.Taught.Add("own-cupknife"); p.KnifeSkin = 2; var q = SaveCodec.Decode(SaveCodec.Encode(p)); Assert.Equal(MiniJson.Serialize(p.ToJson()), MiniJson.Serialize(q.ToJson())); Assert.Equal(2, q.PetStage(0));
+            var old = p.ToJson(); foreach (var k in new[] { "lgT", "lgS", "lgE", "cuR", "cups", "fed", "knf", "trt" }) old.Remove(k); old["league"] = new List<object> { 90L, 80L, 70L, 60L, 50L, 40L }; old["taught"] = new List<object> { "own-skin" }; var o = Progress.FromJson(old); Assert.Equal("", o.WeekEnd); Assert.Equal(1, o.KnifeSkin, "ejder bıçağı takılı kalır"); o.RollWeek("20260105"); Assert.Equal(0, o.League[0]);
+        }
+        [Test] public static void Dost_mamayla_buyur()
+        { var p = P(); p.Pets = 1; Assert.False(p.Feed(0)); p.Treats = 9; Assert.False(p.Feed(3), "olmayan dost yemez"); Assert.False(p.Feed(0)); Assert.True(p.Feed(0)); Assert.Equal(2, p.PetStage(0)); p.Feed(0); p.Feed(0); Assert.True(p.Feed(0)); Assert.Equal(3, p.PetStage(0)); Assert.False(p.Feed(0)); Assert.Equal(4, p.Treats); var w = new DayResult { Won = true }; Assert.False(p.TryTreat(w, "20260105"), "yumurtalar bitmeden günlük mama yok"); p.Pets = 255; Assert.True(p.TryTreat(w, "20260105")); Assert.False(p.TryTreat(w, "20260105")); Assert.True(p.TryTreat(w, "20260106")); }
+        private static (DaySim, Progress) Twisted(int day, AgeBand a = AgeBand.Adult) { var p = P(2, day - 1); p.SceneFrom = 1; p.Age = a; return (new DaySim(p, day, 7), p); }
+        [Test] public static void Buz_kesilmez_ovulunca_erir()
+        {
+            var (d, _) = Twisted(8); Assert.True(d.Plan.Any(s => s.Var == Variant.Ice)); int seen = 0; bool open = false; for (int i = 0; i < 60 * 60 && !d.Over; i++) { d.Step(1 / 60.0); if (d.OfferExtra) break; if (d.CutNow && d.Twist == Twist.Ice && d.Landed) { seen++; int c = d.Cuts; Assert.False(d.Cut(new Vec3(0, 1, 0), 0)); Assert.Equal(c, d.Cuts); d.Rub(.3); if (d.Twist == Twist.None) { open = true; Assert.True(d.Events.Any(e => e.Type == Ev.IceOpen)); } } else if (d.CutNow && i % 20 == 0) d.Cut(new Vec3(0, 1, 0), 0); d.Events.Clear(); } Assert.True(seen > 0 && open);
+        }
+        [Test] public static void Maymun_yakalanmazsa_meyveyi_kapar_yakalanirsa_kacar()
+        {
+            var (d, _) = Twisted(7); bool stole = false; for (int i = 0; i < 60 * 14; i++) { d.Step(1 / 60.0); stole |= d.Events.Any(e => e.Type == Ev.MonkeyStole); d.Events.Clear(); } Assert.True(stole);
+            (d, _) = Twisted(7); int hit = 0; stole = false; for (int i = 0; i < 60 * 14; i++) { d.Step(1 / 60.0); if (d.Monkey > .5 && d.Monkey < 1) { int s = d.Score; Assert.True(d.HitMonkey()); Assert.Equal(s + 2, d.Score); hit++; } stole |= d.Events.Any(e => e.Type == Ev.MonkeyStole); d.Events.Clear(); } Assert.True(hit >= 2 && !stole, $"{hit}");
+        }
+        [Test] public static void Gece_her_meyvede_cizgi_parlar_ve_doner()
+        { var (d, _) = Twisted(9); int lit = 0; double a = 0; for (int i = 0; i < 60 * 80 && !d.Over; i++) { d.Step(1 / 60.0); if (d.OfferExtra) break; d.Events.Clear(); if (d.Mini == null && d.On == SceneKind.Cut && d.CutNow && d.Landed && d.FoodKind != Config.GoldenFood && d.Cuts == 0 && d.FoodOn) { Assert.True(d.GuideAngle != null); if (lit++ == 0) a = d.GuideAngle.Value; if (lit == 40) Assert.True(Math.Abs(d.GuideAngle.Value - a) > .05); } } Assert.True(lit > 40); }
+        [Test] public static void Altin_getiren_dost_gercekten_getirir()
+        { var p = P(2, 3); p.SceneFrom = 1; p.Pets = 2; var d = new DaySim(p, 1, 3); for (int i = 0; i < 200 && !d.FoodOn; i++) d.Step(1 / 60.0); Assert.Equal(Config.GoldenFood, d.FoodKind); }
+
         [Test] public static void Dev_gununu_kazanan_hep_ilerler()
         { var p = P(1, 9); Assert.Equal(10, p.NextDay.Value); Assert.False(p.FloorOpen(1)); p.Stars[0][9] = 1; Assert.True(p.FloorOpen(1)); Assert.Equal(11, p.NextDay.Value); }
         [Test] public static void Sahil_yildizla_kurulur()
@@ -106,7 +148,7 @@ namespace DevMutfak.Core.Tests
             var lost = new DayResult { Day = 7 }; var win = new DayResult { Day = 7, Won = true }; var p = P(2, 6); p.Age = AgeBand.Adult; p.Tools[0] = 1; Assert.True(p.OfferFor(new DayResult { Day = 6, Won = true }) == null, "ihtiyaç yokken teklif yok"); Assert.True(p.OfferFor(win) == Item.Costume, "rakibi yenince kostümü"); p.OfferDay = 0;
             int k0 = p.Tools[0], k1 = p.Tools[1]; p.Tools[0] = p.Tools[1] = 0; Assert.True(p.OfferFor(win) == Item.Bag, "güç bitince"); p.Tools[0] = k0; p.Tools[1] = k1; Assert.True(p.OfferFor(win) == null, "iki akşam üst üste teklif çıkmaz"); p.OfferDay = 0; int t = p.Tools[0]; p.Grant(Item.Bag); Assert.Equal(t + Config.BagTools, p.Tools[0]);
             p.Piggy = Config.PiggyCap(0); p.OfferDay = 0; Assert.True(p.OfferFor(new DayResult { Day = 6, Won = true }) == Item.Piggy); int c = p.Coins; p.Grant(Item.Piggy); Assert.Equal(c + Config.PiggyCap(0), p.Coins); Assert.Equal(0, p.Piggy);
-            var kid = P(2, 6); kid.Age = AgeBand.Under13; kid.FailDay = 7; kid.FailCount = 3; kid.Piggy = Config.PiggyCap(0); for (int i = 0; i < 20; i++) { kid.Tools[0] = kid.Tools[1] = i % 2; kid.NewBlade = i % 3 == 0; kid.OfferDay = 0; var o = kid.OfferFor(i % 2 == 0 ? win : lost); Assert.True(o == null || o <= Progress.LastForever, "13 altına tüketilen ürün satılmaz"); }
+            var kid = P(2, 6); kid.Age = AgeBand.Under13; kid.FailDay = 7; kid.FailCount = 3; kid.Piggy = Config.PiggyCap(0); for (int i = 0; i < 20; i++) { kid.Tools[0] = kid.Tools[1] = i % 2; kid.NewBlade = i % 3 == 0; kid.OfferDay = 0; var o = kid.OfferFor(i % 2 == 0 ? win : lost); Assert.True(o == null || Progress.Forever(o.Value), "13 altına tüketilen ürün satılmaz"); }
         }
         [Test] public static void Ozel_gun_takvimi()
         {

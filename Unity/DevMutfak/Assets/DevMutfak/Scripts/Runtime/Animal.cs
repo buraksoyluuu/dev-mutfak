@@ -6,9 +6,9 @@ namespace DevMutfak.Game
     public sealed class Animal
     {
         public const int Kinds = 6;
-        public static readonly string[] Main = { "#fff4f0", "#c98552", "#ffae42", "#6fd35f", "#ffffff", "#ffe04a" }, Second = { "#ffb3c4", "#f3cfa0", "#fff0d0", "#e4ffc4", "#35304a", "#ff9b2f" };
+        public static readonly string[] Main = { "#fff4f0", "#c98552", "#ffae42", "#6fd35f", "#ffffff", "#ffe04a", "#a8693a" }, Second = { "#ffb3c4", "#f3cfa0", "#fff0d0", "#e4ffc4", "#35304a", "#ff9b2f", "#f7cfa3" }; public const int Monkey = 6;
         // gövde x,y,z · kafa x,y,z · kafa yüksekliği
-        private static readonly float[][] P = { new[] { .4f, .48f, .38f, .46f, .43f, .42f, 1.12f }, new[] { .56f, .56f, .5f, .55f, .48f, .48f, 1.16f }, new[] { .41f, .47f, .39f, .53f, .43f, .44f, 1.1f }, new[] { .52f, .42f, .46f, .59f, .38f, .47f, 1f }, new[] { .55f, .54f, .5f, .57f, .49f, .48f, 1.15f }, new[] { .49f, .45f, .46f, .43f, .4f, .41f, 1.02f } };
+        private static readonly float[][] P = { new[] { .4f, .48f, .38f, .46f, .43f, .42f, 1.12f }, new[] { .56f, .56f, .5f, .55f, .48f, .48f, 1.16f }, new[] { .41f, .47f, .39f, .53f, .43f, .44f, 1.1f }, new[] { .52f, .42f, .46f, .59f, .38f, .47f, 1f }, new[] { .55f, .54f, .5f, .57f, .49f, .48f, 1.15f }, new[] { .49f, .45f, .46f, .43f, .4f, .41f, 1.02f }, new[] { .4f, .46f, .37f, .5f, .45f, .43f, 1.1f } };
 
         public readonly int Kind; public readonly Transform Root, Body, Hold; public float Squash, SquashV, Sad, Joy; public readonly float Phase;
         private readonly Transform[] _eye = new Transform[2], _brow = new Transform[2], _arm = new Transform[2], _ear = new Transform[2]; private readonly Transform _mouth; private float _blink = 2;
@@ -22,7 +22,7 @@ namespace DevMutfak.Game
             Pet = pet; if (pet >= 0) kind = Shape[pet];
             Kind = kind; Phase = kind * 1.7f + Random.value * 3; Root = Art.Node("hayvan" + kind, parent); Art.Contact(Root, 0, .015f, 0, 1.75f, 1.5f); Body = Art.Node("beden", Root);
             Color m = Art.Hex(pet >= 0 ? PetMain[pet] : Main[kind]), m2 = Art.Hex(pet >= 0 ? PetTwo[pet] : Second[kind]), dk = Art.Hex("#1d1216"), white = Art.Hex("#fffdf6"); var p = P[kind]; float bx = p[0], by = p[1], bz = p[2], hx = p[3], hy = p[4], hz = p[5], H = p[6], g = kind == 3 ? .5f : .06f;
-            bool rabbit = kind == 0, bear = kind == 1, cat = kind == 2, frog = kind == 3, panda = kind == 4, chick = kind == 5;
+            bool rabbit = kind == 0, bear = kind == 1, cat = kind == 2, frog = kind == 3, panda = kind == 4, chick = kind == 5, ape = kind == Monkey; _hy = p[4]; _hz = p[5]; _hh = p[6]; _hx = p[3]; _bz = p[2];
             var k = new MeshMaker(); k.Ball(m, g, 0, .5f, 0, bx, by, bz, seg: 22).Ball(panda ? m : m2, g, 0, .46f, .1f, bx * .74f, by * .76f, bz * .9f, seg: 18);
             if (panda) k.Ball(m2, g, 0, .66f, -.01f, bx * .99f, by * .56f, bz * 1.01f, seg: 18);
             k.Ball(m, g, 0, H, 0, hx, hy, hz, seg: 24);
@@ -30,6 +30,7 @@ namespace DevMutfak.Game
             {
                 k.Ball(panda || chick ? m2 : m, g, s * bx * .44f, .08f, .13f, rabbit ? .15f : .18f, .1f, rabbit ? .29f : .22f, seg: 12);
                 if (bear || panda) { k.Ball(panda ? m2 : m, g, s * hx * .72f, H + hy * .76f, -.02f, .18f, .18f, .11f, seg: 12); if (bear) k.Ball(m2, g, s * hx * .72f, H + hy * .76f, .06f, .1f, .1f, .06f, seg: 10); }
+                if (ape) k.Ball(m, g, s * .5f, H + .04f, -.02f, .19f, .21f, .09f, seg: 14).Ball(m2, g, s * .51f, H + .04f, .05f, .11f, .13f, .05f, seg: 12).Ball(m2, g, s * .16f, H + .07f, hz * .8f, .19f, .2f, .1f, seg: 14);
                 if (cat)
                 {
                     k.Rod(m, g, s * .31f, H + .44f, 0, 0, .19f, .36f, Art.Rot(0, 0, -s * .28f), 16, .6f).Rod(Art.Hex("#f7b7a8"), g, s * .31f, H + .42f, .07f, 0, .11f, .24f, Art.Rot(0, 0, -s * .28f), 12, .5f);
@@ -39,7 +40,7 @@ namespace DevMutfak.Game
                 if (panda) k.Ball(m2, g, s * .21f, H + .03f, hz * .8f, .16f, .18f, .09f, Art.Rot(0, 0, s * .35f), 14);
                 k.Ball(Color.Lerp(m, Art.Hex("#f08a86"), .6f), .05f, s * hx * .68f, H - .12f, hz * .66f, .095f, .055f, .05f, seg: 10);
             }
-            float nz = hz + (bear || panda ? .1f : .005f);
+            if (ape) { k.Ball(m2, g, 0, H - .17f, hz * .82f, .3f, .18f, .16f, seg: 16); for (int i = 0; i < 8; i++) { float t = i / 7f; k.Ball(m, g, .18f + .42f * Mathf.Sin(t * 2.6f), .3f + t * .95f, -.38f - .16f * Mathf.Sin(t * 3), .07f, seg: 10); } k.Ball(m, g, 0, H + hy + .03f, 0, .07f, .13f, .05f, seg: 8); } float nz = hz + (ape ? .13f : bear || panda ? .1f : .005f);
             if (chick) { k.Rod(Art.Hex("#f0912c"), .4f, 0, H - .07f, hz + .05f, 0, .12f, .2f, Art.Rot(Mathf.PI / 2, 0, 0), 14, .6f); for (int i = 0; i < 3; i++) k.Ball(m, g, (i - 1) * .07f, H + hy + .06f, 0, .045f, .15f, .045f, Art.Rot(0, 0, -(i - 1) * .45f), 8); }
             else { if (bear || panda) k.Ball(panda ? m : m2, g, 0, H - .13f, hz * .84f, .2f, .15f, .15f, seg: 14); if (!frog) k.Ball(rabbit || cat ? Art.Hex("#e07a86") : dk, .7f, 0, H - .06f, nz, .06f, .042f, .04f, seg: 10); }
             if (rabbit) k.Ball(m2, g, 0, .34f, -bz, .15f, seg: 10);
@@ -73,7 +74,21 @@ namespace DevMutfak.Game
             }
         }
 
-        public void Kick(float v) => SquashV += v;
+        /// <summary>Sevinirken de gözleri açık kalır (yakın çekim).</summary>
+        public bool Wide; public void Kick(float v) => SquashV += v;
+        private float _hx, _hy, _hz, _hh, _bz; private Transform _extra; private int _look = 100;
+        /// <summary>Büyüme aşaması (1–3) ve kostüm (0 yok, 1 parti şapkası, 2 gözlük, 3 pelerin).</summary>
+        public void Dress(int stage, int wear)
+        {
+            int key = stage * 10 + wear; if (key == _look) return; _look = key; if (_extra) Object.Destroy(_extra.gameObject); _extra = null; if (stage < 2 && wear == 0) return; var k = new MeshMaker(); Color gold = Art.Hex("#ffc93c"), red = Art.Hex("#ff4f7e"), ink = Art.Hex("#241a30");
+            if (stage >= 2 && Pet != 6) { k.Ring(stage == 3 ? Art.Hex("#6b3fd1") : red, .2f, 0, .8f, 0, .36f, .07f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 24); if (stage == 2) foreach (int s in new[] { -1, 1 }) k.Ball(red, .2f, s * .15f, .72f, .42f, .13f, .1f, .06f, Art.Rot(0, 0, s * .35f), 10); }
+            if (stage == 3) k.Rod(gold, 1, 0, .62f, .5f, .15f, .15f, .06f, Art.Rot(Mathf.PI / 2, 0, 0), 20).Ball(Art.Hex("#fff3b8"), 1, 0, .62f, .54f, .07f, .07f, .03f, seg: 8);
+            float top = _hh + _hy; if (wear == 1) { var tilt = Art.Rot(0, 0, -.32f); k.Rod(Art.Hex("#5cc4ff"), .3f, .2f, top + .2f, 0, 0, .23f, .6f, tilt, 18).Ball(Art.Hex("#ff5fa8"), .3f, .3f, top + .5f, 0, .1f, seg: 10).Rod(gold, .6f, .12f, top - .06f, 0, .25f, .25f, .07f, tilt, 18); foreach (float q in new[] { -.1f, .06f, .2f }) k.Ball(Color.white, .3f, .2f + q * .3f, top + .15f + q, .15f - q * .3f, .045f, seg: 8); }
+            if (wear == 2) { float ey = Kind == 3 ? _hh + .35f : _hh + .06f, ez = Kind == 3 ? .33f : _hz + .03f; foreach (int s in new[] { -1, 1 }) k.Ball(ink, 1, s * (Kind == 3 ? .29f : .2f), ey, ez, .19f, .15f, .06f, seg: 16).Ball(Color.white, .9f, s * (Kind == 3 ? .29f : .2f) - .06f, ey + .05f, ez + .05f, .05f, .025f, .015f, Art.Rot(0, 0, .5f), 8); k.Box(ink, .8f, 0, ey + .03f, ez, .2f, .05f, .05f, .02f); }
+            if (wear == 3) { for (int i = 0; i < 6; i++) { float t = i / 5f; k.Box(red, .15f, 0, .82f - t * .72f, -_bz - .06f - t * .22f, .5f + t * .55f, .18f, .06f, .03f, Art.Rot(-.3f, 0, 0)); } k.Ball(gold, 1, 0, .8f, _bz * .7f + .1f, .08f, seg: 10).Ring(red, .2f, 0, .82f, 0, .37f, .05f, Art.Rot(Mathf.PI / 2, 0, 0), 1, 22); }
+            _extra = Art.Model("sus", Body, k);
+        }
+        public static float Grown(int stage) => stage >= 3 ? 1.36f : stage == 2 ? 1.17f : 1;
 
         /// <summary>reach: bardak tutarken kollar öne gelir.</summary>
         public void Tick(float dt, float time, bool reach)
@@ -83,7 +98,7 @@ namespace DevMutfak.Game
             _blink -= dt; if (_blink < -.14f) _blink = Random.Range(1.6f, 4.6f); float open = _blink < 0 ? Mathf.Abs(_blink + .07f) / .07f : 1;
             for (int i = 0; i < 2; i++)
             {
-                int s = i * 2 - 1; _eye[i].localScale = new Vector3(1, Joy > .5f ? .32f : Mathf.Max(.08f, open) * (1 - .22f * Sad), 1);
+                int s = i * 2 - 1; _eye[i].localScale = new Vector3(1, Joy > .5f && !Wide ? .32f : Mathf.Max(.08f, open) * (1 - .22f * Sad), 1);
                 _brow[i].gameObject.SetActive(Sad > .1f); _brow[i].localRotation = Art.Q(0, 0, s * (.12f - .62f * Sad));
                 _arm[i].localRotation = reach ? Art.Q(-1.1f, 0, -s * .35f) : Art.Q(Joy > .5f ? -2.4f : Mathf.Sin(time * 2 + Phase) * .06f, 0, s * .45f);
                 if (_ear[i]) _ear[i].localRotation = Art.Q(-.05f - Sad * .75f + Mathf.Sin(time * 2 + i + Phase) * .06f, 0, -s * .16f);

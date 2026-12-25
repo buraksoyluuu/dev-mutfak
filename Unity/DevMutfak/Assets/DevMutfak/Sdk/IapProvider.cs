@@ -17,7 +17,7 @@ namespace DevMutfak.Sdk
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] private static void Open() => _i?.Init();
         private void Init()
         {
-            try { var b = ConfigurationBuilder.Instance(StandardPurchasingModule.Instance()); for (int i = 0; i < Config.ItemKinds; i++) b.AddProduct(Prefix + Progress.Key((Item)i), (Item)i <= Progress.LastForever ? ProductType.NonConsumable : ProductType.Consumable); UnityPurchasing.Initialize(this, b); }
+            try { var b = ConfigurationBuilder.Instance(StandardPurchasingModule.Instance()); for (int i = 0; i < Config.ItemKinds; i++) b.AddProduct(Prefix + Progress.Key((Item)i), Progress.Forever((Item)i) ? ProductType.NonConsumable : ProductType.Consumable); UnityPurchasing.Initialize(this, b); }
             catch (Exception e) { Debug.LogWarning("[Shop] açılamadı: " + e.Message); }
         }
         private static string KeyOf(Product p) { var id = p?.definition?.id ?? ""; return id.StartsWith(Prefix) ? id.Substring(Prefix.Length) : ""; }

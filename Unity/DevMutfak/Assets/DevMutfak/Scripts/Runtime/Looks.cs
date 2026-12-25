@@ -57,7 +57,7 @@ namespace DevMutfak.Game
         /// <summary>Kostüm: yendiğin rakibin kıyafeti. 0 kendi kıyafetin.</summary>
         public static int Dress; public static string HeroModel => Dress == 0 ? "hero" : Model[Dress]; public static int Foe = -1; /* rakiple aynı kostümdeysek yüzümüz kendi yüzümüz kalır */ public static string HeroFace => Dress != 0 && Dress == Foe ? "face_hero" : "face_" + HeroModel;
         // bıçak kademeleri: gözle görülür
-        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static bool Skin; public static Color BladeColor(int l) => Skin ? Art.Hex("#ff5a2a") : Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
+        private static readonly string[] Blade = { "#f4f9ff", "#ffcf3f", "#ff7a2a", "#5fd8ff", "#ff6fd0" }; public static int Tier(int l) => l < 2 ? 0 : l < 4 ? 1 : l < 6 ? 2 : l < 8 ? 3 : 4; public static bool Skin, CupKnife; public static Color BladeColor(int l) => CupKnife ? Art.Hex("#ffd23f") : Skin ? Art.Hex("#ff5a2a") : Art.Hex(Blade[Tier(l)]); public static string BladeName(int l) => new[] { L.T("Çelik bıçak", "Steel knife"), L.T("Altın bıçak!", "Golden knife!"), L.T("Alev bıçağı!", "Flame knife!"), L.T("Buz bıçağı!", "Ice knife!"), L.T("Yıldız bıçağı!", "Star knife!") }[Tier(l)];
     }
 
     /// <summary>Kısa metin: Türkçe ve İngilizce kodda, öbür diller Resources/lang/kod.txt içinde (İngilizce metin = çeviri; # sayı). Listede olmayan telefon dili İngilizce görür; Türkçe yalnız Türkçe telefonda.</summary>
@@ -83,7 +83,7 @@ namespace DevMutfak.Game
     /// <summary>Fiyatlar mağazadan yerel para birimiyle gelir. Mağaza bağlanana kadar temsili fiyat gösterilir; Türkiye'de her zaman TL.</summary>
     public static class Store
     {
-        private static readonly string[] Usd = { "1.99", "4.99", "0.99", "2.99", "0.99", "2.99", "2.99", "0.99", "2.99" }, Try = { "59,99", "129,99", "29,99", "89,99", "29,99", "89,99", "89,99", "29,99", "89,99" };
+        private static readonly string[] Usd = { "1.99", "4.99", "0.99", "2.99", "0.99", "2.99", "2.99", "0.99", "2.99", "2.99", "1.99" }, Try = { "59,99", "129,99", "29,99", "89,99", "29,99", "89,99", "89,99", "29,99", "89,99", "89,99", "59,99" };
         public static string Price(DevMutfak.Core.Item i) { var p = Shopping.P?.Price(DevMutfak.Core.Progress.Key(i)); if (!string.IsNullOrEmpty(p)) return p; if (!App.TestBuild) return "…"; int k = (int)i; return L.Turkish ? "\u20BA" + Try[k] : L.Code == "en" ? "$" + Usd[k] : L.Code == "pt" ? "US$ " + Usd[k].Replace('.', ',') : Usd[k].Replace('.', ',') + " \u20AC"; }
     }
 }

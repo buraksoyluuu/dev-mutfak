@@ -27,7 +27,7 @@ namespace DevMutfak.Balance
     {
         public static void PlayDay(DaySim d, Player b, Rng r, Progress p)
         {
-            double act = 0, cut = 0, tool = 0, mini = 0, tap = d.Staged ? Math.Max(.45, b.Tap) : b.Tap; bool thiefSeen = false, stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
+            double act = 0, cut = 0, tool = 0, mini = 0, tap = d.Staged ? Math.Max(.45, b.Tap) : b.Tap; bool monkey = false, thiefSeen = false, stir = false, gold = false; int held = 0, seen = -1, drops = 0; const double dt = 1 / 30.0;
             if (d.Day >= Config.PerkDay) { var pk = Config.PerksOf(d.Day, 0); d.Perk = r.Next() < .5 ? pk.Item1 : pk.Item2; }
             while (!d.Over)
             {
@@ -48,6 +48,7 @@ namespace DevMutfak.Balance
                     }
                 }
                 if (d.Thief > .45 && !thiefSeen) { thiefSeen = true; if (r.Next() < tap) d.HitThief(); } if (d.Thief <= 0) thiefSeen = false;
+                if (d.Monkey > .55 && d.Monkey < 1 && !monkey) { monkey = true; if (r.Next() < Math.Max(.5, b.Tap)) d.HitMonkey(); } if (d.Monkey <= 0 || d.Monkey >= 1) monkey = false;
                 if (d.FeastReady && d.Customers.Count + d.Queue.Count >= b.FeastAt) d.UseFeast();
                 if (tool > 2.6 && (d.Surging || !d.Ahead && d.DayTime > 15) && b.Tap > 0) { tool = 0; if (!d.UseTool(Tool.Rage)) d.UseTool(Tool.Bell); }
                 if (d.Swapping) { stir = false; act = cut = -b.Act * .8; continue; } if (d.Mini != null) { Mini(d, b, r, dt, ref mini); continue; } if (d.Staged && stir && !d.CookNowOk) stir = false;
@@ -62,8 +63,8 @@ namespace DevMutfak.Balance
                     }
                     if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && (d.Glasses.Count < 4 || d.On == SceneKind.Cook) && d.CanCook) { if (r.Next() < (d.Staged ? Math.Max(.6, b.Stir) : b.Stir)) { stir = true; held = 0; gold = r.Next() < b.Gold; d.StirPot(0); continue; } if (d.TapPot()) continue; }
                 }
-                if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; } if (d.Twist == Twist.Bomb && r.Next() < .75 + b.Perfect * .3) continue;
-                bool perfect = d.GuideAngle != null && r.Next() < b.Perfect; double a = r.Range(0, Math.PI);
+                if (d.Twist == Twist.Ice && d.Landed) { d.Rub(b.Act * (b.Act < .4 ? 7 : 5)); cut = 0; continue; } if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; } if (d.Twist == Twist.Bomb && r.Next() < .75 + b.Perfect * .3) continue;
+                bool perfect = d.GuideAngle != null && r.Next() < b.Perfect * (d.Staged && d.Now.Var == Variant.Night ? .75 : 1); double a = r.Range(0, Math.PI);
                 // kamera eğimi: ekrandaki çizgi, meyvede yatık bir düzlemdir
                 var n3 = new Vec3(Math.Sin(a), Math.Cos(a) * .75, Math.Cos(a) * .66).Normalized; d.Cut(n3, perfect ? 0 : r.Range(-.73, .73), perfect);
             }

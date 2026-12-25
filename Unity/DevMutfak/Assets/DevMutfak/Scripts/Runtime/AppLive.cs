@@ -21,7 +21,7 @@ namespace DevMutfak.Game
         }
         /// <summary>Reklam SDK'sı ancak yaş grubu bilinince başlar: çocuğa çocuk ayarı, izin penceresi yalnız büyüklere.</summary>
         private void AgeKnown() { Ads.P?.Begin((int)_p.Band); Track.Prop("age_band", _p.Band == AgeBand.Under13 ? "u13" : _p.Band == AgeBand.Teen ? "teen" : "adult"); DayTick(); }
-        private void DayTick() { int n = _p.NewDay(Today); if (n < 0) return; Track.Prop("day_n", n.ToString()); Track.Prop("top_level", _p.TopDay.ToString()); Track.Prop("payer", Payer ? "1" : "0"); Track.Ev("day_open", ("n", n), ("played", _p.DaysPlayed), ("level", _p.TopDay), ("egg", _p.EggReady(Today) ? 1 : 0)); Save(); }
+        private void DayTick() { WeekTick(); int n = _p.NewDay(Today); if (n < 0) return; Track.Prop("day_n", n.ToString()); Track.Prop("top_level", _p.TopDay.ToString()); Track.Prop("payer", Payer ? "1" : "0"); Track.Ev("day_open", ("n", n), ("played", _p.DaysPlayed), ("level", _p.TopDay), ("egg", _p.EggReady(Today) ? 1 : 0)); Save(); }
         private bool Payer { get { foreach (int b in _p.Bought) if (b > 0) return true; return false; } }
 
         // ---------- uzaktan ayar ve güncelleme ----------
@@ -71,8 +71,8 @@ namespace DevMutfak.Game
         /// <summary>Mağazanın onayladığı her işlem (yeni, geri yüklenen ya da yarım kalmış) buradan geçer ve hemen kaydedilir. Aynı işlem iki kez verilmez.</summary>
         public void OnBought(string key, string tx)
         {
-            if (!(Progress.ItemOf(key) is Item i)) return; if (i <= Progress.LastForever) { if (_p.Has(i)) return; } else if (!_p.FirstTime(tx)) return;
-            _p.Grant(i); if (i == Item.Deal) _p.DealDay = Today; if (i == Item.Card) CardGift(true); if (i == Item.Costume) Wear(_res != null && Config.FoeOf(_res.Day) != Foe.Chef ? (int)Config.FoeOf(_res.Day) : 2); Cards.Skin = _p.Owns("skin"); Save(); _s.Chord(0, 2, 4, 7); Haptics.Tap(3); _h.ClosePop(); Track.Ev("iap_grant", ("item", key), ("level", _p.TopDay)); Track.Prop("payer", "1");
+            if (!(Progress.ItemOf(key) is Item i)) return; if (Progress.Forever(i)) { if (_p.Has(i)) return; } else if (!_p.FirstTime(tx)) return;
+            _p.Grant(i); if (i == Item.Deal) _p.DealDay = Today; if (i == Item.Card) CardGift(true); if (i == Item.Costume) Wear(_res != null && Config.FoeOf(_res.Day) != Foe.Chef ? (int)Config.FoeOf(_res.Day) : 2); KnifeLook(); Save(); _s.Chord(0, 2, 4, 7); Haptics.Tap(3); _h.ClosePop(); Track.Ev("iap_grant", ("item", key), ("level", _p.TopDay)); Track.Prop("payer", "1");
         }
         /// <summary>7 günlük kart: günün ilk akşamında ya da alınır alınmaz günlük pay.</summary>
         private void CardGift(bool quiet = false) { int c = _p.ClaimCard(Today); if (c < 0) return; Save(); if (quiet) return; _h.Toast(L.T("Kart hediyen: 1 çılgın, 1 zil, +", "Card gift: 1 frenzy, 1 bell, +") + Hud.Num(c)); _s.Coin(); }

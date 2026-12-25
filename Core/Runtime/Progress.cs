@@ -8,7 +8,7 @@ namespace DevMutfak.Core
     public enum LockState { Open, NeedStars, Max }
 
     /// <summary>Kalıcı ilerleme ve kuralları. Jeton harcanır, yıldız kilit açar; her katın mutfağı ve kasası ayrıdır.</summary>
-    public sealed class Progress
+    public sealed partial class Progress
     {
         public int Coins, Floor, Lose, FailDay, FailCount, Streak, Giants, Secrets, Album, LastEarn, ExtraShown, ExtraTaken;
         public AgeBand? Age;                     // yalnız yaş grubu saklanır, doğum yılı saklanmaz
@@ -76,7 +76,7 @@ namespace DevMutfak.Core
         public int Built(int f) { int n = 0; while (n < Config.Builds && StarSum(f) >= Config.BuildStars(f, n)) n++; return n; }
         public int NextBuildIn(int f) { int n = Built(f); return n >= Config.Builds ? 0 : Config.BuildStars(f, n) - StarSum(f); }
         public int FriendCount(int f) { int w = Stars[f].Count(x => x > 0), n = 0; while (n < Config.Friends && w >= Config.FriendDay(f, n)) n++; return n; }
-        public int[] ShownBuilds = new int[Config.Floors.Length], ShownFriends = new int[Config.Floors.Length]; public bool RivalFlag; public int[] AdShown = new int[Config.AdKinds], AdSeen = new int[Config.AdKinds], OfferShown = new int[Config.ItemKinds], Bought = new int[Config.ItemKinds]; public int Piggy, LastOffer = -1, OfferDay, AdPlayDay = -9, Dress; public bool NewBlade; public const Item LastForever = Item.Costume; public int SinceBetween;
+        public int[] ShownBuilds = new int[Config.Floors.Length], ShownFriends = new int[Config.Floors.Length]; public bool RivalFlag; public int[] AdShown = new int[Config.AdKinds], AdSeen = new int[Config.AdKinds], OfferShown = new int[Config.ItemKinds], Bought = new int[Config.ItemKinds]; public int Piggy, LastOffer = -1, OfferDay, AdPlayDay = -9, Dress; public bool NewBlade; public static bool Forever(Item i) => i <= Item.Costume || i >= Item.PetWear; public int SinceBetween;
         public bool Owns(string k) => Taught.Contains("own-" + k);
         /// <summary>Ödüllü teklif gösterilebilir mi: bağlantı değil, günlük tavan.</summary>
         public bool CanAd(string today) => AdsLeft(today) > 0;
@@ -85,18 +85,18 @@ namespace DevMutfak.Core
         public bool AdRested => TopDay - AdPlayDay >= 2;
         /// <summary>Geçiş reklamı: reklamsız alana, kayıptan sonra ya da o akşam ödüllü izleyene asla. 13 altında yarı sıklıkta ve yalnız çocuk güvenli.</summary>
         public bool BetweenDue(DayResult r, bool sawTonight) { if (!r.Won || r.Day < Config.BetweenFrom || Owns("noads")) return false; if (++SinceBetween < (Band == AgeBand.Under13 ? Config.BetweenKid : Config.BetweenEvery) || sawTonight) return false; SinceBetween = 0; return true; }
-        public static string Key(Item i) => new[] { "starter", "noads", "skin", "costume", "bag", "piggy", "bagbig", "deal", "card" }[(int)i]; public static Item? ItemOf(string key) { for (int i = 0; i < Config.ItemKinds; i++) if (Key((Item)i) == key) return (Item)i; return null; } public bool Has(Item i) => i <= LastForever && Owns(Key(i));
+        public static string Key(Item i) => new[] { "starter", "noads", "skin", "costume", "bag", "piggy", "bagbig", "deal", "card", "petwear", "cupknife" }[(int)i]; public static Item? ItemOf(string key) { for (int i = 0; i < Config.ItemKinds; i++) if (Key((Item)i) == key) return (Item)i; return null; } public bool Has(Item i) => Forever(i) && Owns(Key(i));
         public int PiggyNeed => Config.PiggyCap(Floor) * 3 / 4; public bool PiggyFull => Piggy >= PiggyNeed;
         /// <summary>İhtiyaç anı: akşam başına en çok bir teklif, aynı ürün üst üste iki akşam çıkmaz. between: az önce geçiş reklamı izlendi.</summary>
         public Item? OfferFor(DayResult r, string today = "")
         {
             if (r.Day < 3 || !r.Won) return null; /* kaybedilen akşam satış yok: "param için kaybettirildim" duygusu */ bool kid = Band == AgeBand.Under13; Item? o = null; int ads = 0; for (int i = 0; i < AdSeen.Length; i++) ads += AdSeen[i];
-            if (r.Day - OfferDay < Config.OfferGap && OfferDay <= r.Day && OfferDay > 0) return null; void Try(bool when, Item i) { if (o == null && when && !Has(i) && LastOffer != (int)i && OfferShown[(int)i] < Config.OfferMax && !(kid && i > LastForever)) o = i; }
-            bool foe = r.Won && Config.FoeOf(r.Day) != Foe.Chef; Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Bag); Try(Tools[0] + Tools[1] == 0 && r.Day >= 8 && DealReady(today), Item.Deal); Try(DailyN >= 2 && r.Day >= 8 && CardLeft == 0, Item.Card); Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Starter); Try(foe && r.Day >= 4, Item.Costume); Try(ads >= Config.OfferAds * (1 + OfferShown[(int)Item.NoAds]), Item.NoAds); Try(r.Day > 5 && (NewBlade || r.Record), Item.Skin); Try(PiggyFull, Item.Piggy); Try(r.Won && r.Day >= 8, Item.Starter);
+            if (r.Day - OfferDay < Config.OfferGap && OfferDay <= r.Day && OfferDay > 0) return null; void Try(bool when, Item i) { if (o == null && when && !Has(i) && LastOffer != (int)i && OfferShown[(int)i] < Config.OfferMax && !(kid && !Forever(i))) o = i; }
+            bool foe = r.Won && Config.FoeOf(r.Day) != Foe.Chef; Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Bag); Try(Tools[0] + Tools[1] == 0 && r.Day >= 8 && DealReady(today), Item.Deal); Try(DailyN >= 2 && r.Day >= 8 && CardLeft == 0, Item.Card); Try(Tools[0] + Tools[1] == 0 && r.Day >= 5, Item.Starter); Try(foe && r.Day >= 4, Item.Costume); Try(ads >= Config.OfferAds * (1 + OfferShown[(int)Item.NoAds]), Item.NoAds); Try(r.Day > 5 && (NewBlade || r.Record), Item.Skin); Try(PetTotal >= 3 && r.Day >= 7, Item.PetWear); Try(Cups.Sum() > 0, Item.CupKnife); Try(PiggyFull, Item.Piggy); Try(r.Won && r.Day >= 8, Item.Starter);
             if (r.Day > 5) NewBlade = false; LastOffer = o == null ? -1 : (int)o.Value; if (o != null) { OfferShown[(int)o.Value]++; OfferDay = r.Day; } return o;
         }
         /// <summary>Satın alma onaylanınca verilecekler.</summary>
-        public void Grant(Item i) { Bought[(int)i]++; if (i <= LastForever) Taught.Add("own-" + Key(i)); if (i == Item.Starter) for (int k = 0; k < 2; k++) Tools[k]++; if (i == Item.Bag) for (int k = 0; k < 2; k++) Tools[k] += Config.BagTools; if (i == Item.Piggy) { Coins += Piggy; Piggy = 0; } if (i == Item.BagBig) for (int k = 0; k < 2; k++) Tools[k] += Config.BigTools; if (i == Item.Deal) { for (int k = 0; k < 2; k++) Tools[k] += Config.DealTools; Coins += DealCoins; } if (i == Item.Card) CardLeft += Config.CardDays; }
+        public void Grant(Item i) { Bought[(int)i]++; if (Forever(i)) Taught.Add("own-" + Key(i)); if (i == Item.Skin) KnifeSkin = 1; if (i == Item.CupKnife) KnifeSkin = 2; if (i == Item.Starter) for (int k = 0; k < 2; k++) Tools[k]++; if (i == Item.Bag) for (int k = 0; k < 2; k++) Tools[k] += Config.BagTools; if (i == Item.Piggy) { Coins += Piggy; Piggy = 0; } if (i == Item.BagBig) for (int k = 0; k < 2; k++) Tools[k] += Config.BigTools; if (i == Item.Deal) { for (int k = 0; k < 2; k++) Tools[k] += Config.DealTools; Coins += DealCoins; } if (i == Item.Card) CardLeft += Config.CardDays; }
         // ---- günlük fırsat ve 7 günlük kart (13+): içeriği satın almadan önce açıkça yazar, rastgelelik yok ----
         public string DealDay = "", CardDay = ""; public int CardLeft; public bool DealReady(string today) => DealDay != today; public int DealCoins => Config.Round(Math.Max(120, LastEarn * 1.5)); public int CardCoins => Config.Round(Math.Max(60, LastEarn * .6));
         /// <summary>Kartın günlük payı. Girilmeyen gün yanmaz: 7 pay, 7 ayrı günde alınır.</summary>
@@ -124,7 +124,7 @@ namespace DevMutfak.Core
         /// <summary>Özel gün bitti: madalya, jeton; ilk kez bittiyse sıra ilerler ve yeni bıçak açılabilir. Tekrar oynamak yarım öder.</summary>
         public int FinishSpecial(SpecialSim s, bool replay, out Blade? unlocked)
         {
-            unlocked = null; if (NextDay is int nx) SetFloor(Config.Locate(nx).floor); /* ödül, oynanacak adanın kasasına girer */ int k = (int)s.Kind; SpecialBest[k] = Math.Max(SpecialBest[k], s.Medal); double e = Math.Max(40, LastEarn); int c = Config.Round((e * (.15 + .15 * s.Medal) + Math.Min(e * .2, s.Bonus * 2)) * (replay ? .5 : 1)); Coins += c;
+            unlocked = null; if (NextDay is int nx) SetFloor(Config.Locate(nx).floor); /* ödül, oynanacak adanın kasasına girer */ int k = (int)s.Kind; SpecialBest[k] = Math.Max(SpecialBest[k], s.Medal); double e = Math.Max(40, LastEarn); int c = Config.Round((e * (.15 + .15 * s.Medal) + Math.Min(e * .2, s.Bonus * 2)) * (replay ? .5 : 1)); Coins += c; League[0] += Math.Max(1, s.Medal);
             if (!replay) { Specials++; for (int i = 1; i < BladeAt.Length; i++) if (BladeAt[i] == Specials) { unlocked = (Blade)i; Blade = (Blade)i; } } return c;
         }
         /// <summary>Son oynanan özel gün bugün bir kez daha, ödüllü reklamla.</summary>
@@ -172,7 +172,7 @@ namespace DevMutfak.Core
         {
             var (d, f) = Config.Locate(r.Day); int old = Stars[f][d - 1];
             r.FirstWin = r.Won && old == 0; if (r.Stars > old) Stars[f][d - 1] = r.Stars;
-            Coins += r.CrateCoins + r.AlbumCoins; Piggy = Math.Min(Config.PiggyCap(Floor), Piggy + (int)(r.Total * Config.PiggyShare)); LastEarn = r.Total; RivalFlag = !r.Won; { var foe = (int)Config.FoeOf(r.Day) + 1; League[0] += r.Won ? 3 : 0; League[foe] += r.Won ? 1 : 3; var lr = new Rng((ulong)(r.Day * 31 + League[0])); for (int i = 1; i < League.Length; i++) if (i != foe) League[i] += lr.Index(2) == 0 ? 3 : lr.Index(3); }
+            Coins += r.CrateCoins + r.AlbumCoins; Piggy = Math.Min(Config.PiggyCap(Floor), Piggy + (int)(r.Total * Config.PiggyShare)); LastEarn = r.Total; RivalFlag = !r.Won; { var foe = (int)Config.FoeOf(r.Day) + 1; if (r.Won) League[0] += WinPoints; else League[foe] = Math.Min(6, League[foe] + 2); /* yenildiğin rakip o hafta biraz öne geçer */ }
             Skill = Math.Max(.45, Math.Min(2.6, Skill * (r.Won ? Math.Min(1.7, Math.Pow(Math.Max(1, r.Score) / (double)Math.Max(1, r.Rival), r.Day < 3 ? .42 : .75)) : .72))); r.Record = r.Won && Best > 0 && r.Score > Best; Best = Math.Max(Best, r.Score); Tag = r.Missed > 1 ? r.Bottleneck : null; if (r.Rule != null) Taught.Add(r.Rule);
             if (old == 0) Streak = r.Won ? Streak + 1 : 0;
             if (r.Won)
@@ -185,7 +185,8 @@ namespace DevMutfak.Core
         }
 
         // ---- kayıt ----
-        public Dictionary<string, object> ToJson() => new Dictionary<string, object>
+        public Dictionary<string, object> ToJson() { var o = Fields(); SaveLeague(o); return o; }
+        private Dictionary<string, object> Fields() => new Dictionary<string, object>
         {
             ["v"] = 1, ["seq"] = Seq, ["coins"] = Coins, ["floor"] = Floor, ["lose"] = Lose, ["failDay"] = FailDay, ["failCount"] = FailCount,
             ["streak"] = Streak, ["giants"] = Giants, ["secrets"] = Secrets, ["album"] = Album, ["last"] = LastEarn, ["exS"] = ExtraShown, ["exT"] = ExtraTaken, ["age"] = Age == null ? -1 : (int)Age,
@@ -209,7 +210,7 @@ namespace DevMutfak.Core
             var tl = A("tills"); for (int i = 0; i < p.Tills.Length && i < tl.Count; i++) p.Tills[i] = Convert.ToInt32(tl[i]);
             var sb = A("shB"); for (int i = 0; i < p.ShownBuilds.Length && i < sb.Count; i++) p.ShownBuilds[i] = Convert.ToInt32(sb[i]); var sf = A("shF"); for (int i = 0; i < p.ShownFriends.Length && i < sf.Count; i++) p.ShownFriends[i] = Convert.ToInt32(sf[i]); p.RivalFlag = N("flag") > 0; p.Best = (int)N("best"); p.Specials = (int)N("spN"); p.SceneFrom = (int)N("scF"); p.Egg = (int)N("egg", -1); p.Pets = (int)N("pets"); p.EggWins = (int)N("eggW"); p.DailyN = (int)N("dayN"); p.DailyKind = Math.Max(0, Math.Min(4, (int)N("dayK", 2))); p.DailyLast = (int)N("dayL", -1); p.DailyDay = j.TryGetValue("dayD", out var dd) ? dd as string ?? "" : ""; p.ItemsShown = (int)N("itS"); p.StoryShown = (int)N("stS"); p.EggDay = j.TryGetValue("eggD", out var e1) ? e1 as string ?? "" : ""; p.LastEggDay = j.TryGetValue("eggL", out var e2) ? e2 as string ?? "" : ""; p.Blade = (Blade)(int)N("blade"); p.SpecialAdDay = j.TryGetValue("spA", out var spa) ? spa as string ?? "" : ""; var spb = A("spB"); for (int i = 0; i < 5 && i < spb.Count; i++) p.SpecialBest[i] = Convert.ToInt32(spb[i]); p.SinceBetween = (int)N("adB"); p.Piggy = (int)N("pig"); p.LastOffer = (int)N("ofL", -1); p.OfferDay = (int)N("ofD"); p.AdPlayDay = (int)N("adP", -9); p.Dress = (int)N("dress"); string Sx(string k) => j.TryGetValue(k, out var v) ? v as string ?? "" : ""; p.DealDay = Sx("dealD"); p.CardDay = Sx("cardD"); p.CardLeft = Math.Max(0, (int)N("cardN")); foreach (var x in A("tx")) if (x is string tx) p.Tx.Add(tx); p.PushOn = (int)N("pu"); p.PushAsked = (int)N("puN"); p.PushDay = Sx("puD"); p.FirstDay = Sx("d1"); p.LastDay = Sx("dz"); p.DaysPlayed = (int)N("dn"); p.RateDay = Sx("rate"); p.DailyAdDay = Sx("dayA"); var o1 = A("ofS"); var o2 = A("ofB"); for (int i = 0; i < Config.ItemKinds; i++) { if (i < o1.Count) p.OfferShown[i] = Convert.ToInt32(o1[i]); if (i < o2.Count) p.Bought[i] = Convert.ToInt32(o2[i]); } var a1 = A("adS"); var a2 = A("adT"); for (int i = 0; i < Config.AdKinds; i++) { if (i < a1.Count) p.AdShown[i] = Convert.ToInt32(a1[i]); if (i < a2.Count) p.AdSeen[i] = Convert.ToInt32(a2[i]); } var lg = A("league"); for (int i = 0; i < p.League.Length && i < lg.Count; i++) p.League[i] = Convert.ToInt32(lg[i]); p.Skill = j.ContainsKey("skill") ? N("skill") / 1000.0 : 1; p.Styles = j.TryGetValue("styles", out var sy) ? sy as string ?? "" : "";
             var to = A("tools"); for (int i = 0; i < p.Tools.Length && i < to.Count; i++) p.Tools[i] = Convert.ToInt32(to[i]);
-            foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s);
+            foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s); p.LoadLeague(j);
             return p;
         }
     }

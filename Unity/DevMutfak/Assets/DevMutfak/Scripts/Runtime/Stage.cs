@@ -64,7 +64,7 @@ namespace DevMutfak.Game
         }
         public void SetBuilt(int n) { for (int i = 0; i < 3; i++) _far[i].gameObject.SetActive(i > 0 && n >= 8 + i); }
         /// <summary>Günün ışığı: öğle, gün batımı, pembe sabah, mehtap.</summary>
-        public void SetMood(int m) { if (m == 0) return; string[] c = m == 1 ? new[] { "#ffb877", "#c4677a", "#ffcf9e", "#e58a78", "#8b5089" } : m == 2 ? new[] { "#ffd9ea", "#8fa8e0", "#e3dcff", "#a9b8f0", "#7a86cc" } : new[] { "#b9c8ff", "#26356e", "#7fa2e8", "#3f5fae", "#26356e" }; _sun.color = Art.Hex(c[0]).linear; Cam.backgroundColor = Art.Hex(c[1]); _sea.SetColor("_Sh", Art.Hex(c[2]).linear); _sea.SetColor("_Md", Art.Hex(c[3]).linear); _sea.SetColor("_Dp", Art.Hex(c[4]).linear); }
+        public void SetMood(int m) { if (m == 0) return; string[] c = m == 4 ? new[] { "#5a68b8", "#10143c", "#3d5aa8", "#22357e", "#141f55" } : m == 1 ? new[] { "#ffb877", "#c4677a", "#ffcf9e", "#e58a78", "#8b5089" } : m == 2 ? new[] { "#ffd9ea", "#8fa8e0", "#e3dcff", "#a9b8f0", "#7a86cc" } : new[] { "#b9c8ff", "#26356e", "#7fa2e8", "#3f5fae", "#26356e" }; _sun.color = Art.Hex(c[0]).linear; Cam.backgroundColor = Art.Hex(c[1]); _sea.SetColor("_Sh", Art.Hex(c[2]).linear); _sea.SetColor("_Md", Art.Hex(c[3]).linear); _sea.SetColor("_Dp", Art.Hex(c[4]).linear); }
 
         private static Vector2[] Curve(Vector2[] p, int n)
         {

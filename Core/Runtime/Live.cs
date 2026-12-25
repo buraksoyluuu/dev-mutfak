@@ -24,7 +24,7 @@ namespace DevMutfak.Core
         public static bool MustUpdate(string mine) => Older(mine, MinVersion); public static bool ShouldUpdate(string mine) => !MustUpdate(mine) && Older(mine, RecVersion);
     }
 
-    public enum Note { Egg, Card, Daily, Rival, Blade, Pets, Story }
+    public enum Note { Egg, Card, Daily, Rival, Blade, Pets, Story, Cup }
 
     /// <summary>
     /// Cihazda kurulan hatırlatmalar: oyunda gerçekten bekleyen bir şeyi haber verir. Satış, reklam ya da suçlama yok; günde en çok bir tane,
@@ -38,7 +38,7 @@ namespace DevMutfak.Core
         {
             var l = new List<(Note, DateTime, int)>(); if (p.PushOn != 1 || p.Age == null) return l; var used = new HashSet<Note>(); var h = Hour(p.Band); int next = p.NextDay ?? p.TopDay; var foe = (int)Config.FoeOf(next); var (blade, days) = p.NextPrize;
             void Add(int d, Note n, int arg = 0) { if (used.Add(n)) l.Add((n, now.Date.AddDays(d) + h, arg)); }
-            if (p.Egg >= 0) Add(1, Note.Egg, p.Egg); else if (p.CardLeft > 0) Add(1, Note.Card); else if (p.DailyDay != "") Add(1, Note.Daily, p.DailyGame % 5); else Add(1, Note.Rival, foe);
+            if (p.Egg >= 0) Add(1, Note.Egg, p.Egg); else if (p.CupIn && !p.CupDone && Progress.DayGap(now.ToString("yyyyMMdd", CultureInfo.InvariantCulture), p.WeekEnd) > 1) Add(1, Note.Cup); else if (p.CardLeft > 0) Add(1, Note.Card); else if (p.DailyDay != "") Add(1, Note.Daily, p.DailyGame % 5); else Add(1, Note.Rival, foe);
             if (p.DailyDay != "" && !used.Contains(Note.Daily)) Add(2, Note.Daily, p.DailyGame % 5); else Add(2, Note.Rival, foe);
             Add(4, Note.Rival, foe); if (blade != null && days <= 3) Add(6, Note.Blade, (int)blade.Value); else if (p.PetTotal > 0) Add(6, Note.Pets, FirstPet(p)); Add(9, Note.Pets, FirstPet(p)); Add(14, Note.Story); return l;
         }
