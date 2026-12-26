@@ -27,7 +27,7 @@ namespace DevMutfak.Game
         private Transform _bladeBox;
         public static string BladeIcon(Blade b) => new[] { "knife", "chain", "boomerang", "magnet" }[(int)b];
         public static string BladeName(Blade b) => new[] { L.T("Düz bıçak", "Plain knife"), L.T("Zincir bıçak", "Chain knife"), L.T("Bumerang bıçak", "Boomerang knife"), L.T("Mıknatıs bıçak", "Magnet knife") }[(int)b];
-        public static string BladeText(Blade b) => new[] { "", L.T("Kesik öbür parçaya sıçrar", "Cuts jump to the next piece"), L.T("Geri döner, bir daha keser", "Comes back and cuts again"), L.T("Parçalar kazana uçar", "Pieces fly to the pot") }[(int)b];
+        public static string BladeText(Blade b) => new[] { "", L.T("Kısa çizgi bile boydan keser", "Even a short line cuts all the way"), L.T("Geri döner, bir daha su sıçratır", "Comes back for a second splash"), L.T("Parçalar kazana uçar", "Pieces fly to the pot") }[(int)b];
         /// <summary>Güç ekranının üstünde bıçak sırası; kazanılmayan soluk durur.</summary>
         public void Blades(Progress p, Action<Blade> pick)
         {

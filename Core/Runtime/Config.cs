@@ -62,6 +62,12 @@ namespace DevMutfak.Core
         // Kes
         public const int PiecesPerFood = 112, MaxPieces = 420, HoneTaps = 3;
         public const double BladeGap = .46, CutCooldown = .1, FrenzySeconds = 6, PerfectMul = 1.5, GoldenMul = 3, MinCutShare = .07, CrumbShare = .14, StoneDrop = .45, StoneAuto = 7;
+        // İnce kesim (sahneli gün): kesik yalnız parmağın geçtiği parçayı böler; parça lokma kadar kalınca düşer, el çekilince bant kalanları taşır.
+        public static double Bite(AgeBand a) => a == AgeBand.Under13 ? .075 : .05; public const double FineMin = .01, FineGap = .085, FineWear = 2.6, FineStep = .05, StyleX = 1.5, StyleZ = 1.75, StyleStar = 2, SprayShare = .1; public const int FineSteps = 10;
+        /// <summary>El çekildikten kaç saniye sonra kalan parçalar kazana gider.</summary>
+        public static double IdleAfter(int cuts) => cuts < 3 ? 2.4 : 1.3;
+        /// <summary>Çizginin parçayı bölmesi için geçmesi gereken pay.</summary>
+        public static double Cover(AgeBand a) => a == AgeBand.Under13 ? .28 : .42;
         public static double Wear(int l) => 24 + 5 * l;
         public static int Blades(int l) => Math.Min(7, 1 + (l + 1) / 2);
         public static double BurstVolume(int l) => Math.Min(.24, .08 + .02 * l);

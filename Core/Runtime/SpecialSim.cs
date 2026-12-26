@@ -74,9 +74,9 @@ namespace DevMutfak.Core
         // ---------- Dev Meyve: kat kat soy, çekirdeğe in; çekirdekte her kaydırma jeton ----------
         private void NewWeak() => WeakAngle = _r.Range(.15, 1) * (_r.Next() < .5 ? -1 : 1) + (_r.Next() < .3 ? Math.PI / 2 : 0);
         /// <summary>Ekrandaki kaydırma açısı (radyan, yukarı pozitif). Parlayan çizgi boyunca kesmek üç vuruş sayılır.</summary>
-        public bool Swipe(double angle)
+        public bool Swipe(double angle, bool onLine = true)
         {
-            if (Over || Kind != Special.Giant || Clock - _lastHit < .1) return false; _lastHit = Clock; double q = Math.Abs(Math.IEEERemainder(angle - WeakAngle, Math.PI)); bool weak = q < (Kid ? .5 : .36);
+            if (Over || Kind != Special.Giant || Clock - _lastHit < .1) return false; _lastHit = Clock; double q = Math.Abs(Math.IEEERemainder(angle - WeakAngle, Math.PI)); bool weak = onLine && q < (Kid ? .5 : .36);
             if (Core) { Bonus++; Score++; Emit(SEv.Treasure, 1); if (Score >= (Short ? Layers + 8 : Medals[2])) End(); return true; }
             Hp -= weak ? 3 : 1; Emit(weak ? SEv.Weak : SEv.Hit, Layer); if (weak) NewWeak(); if (Hp > 0) return true;
             Layer++; Score = Layer; Hp = LayerHp; NewWeak(); Emit(SEv.Layer, Layer); return true;

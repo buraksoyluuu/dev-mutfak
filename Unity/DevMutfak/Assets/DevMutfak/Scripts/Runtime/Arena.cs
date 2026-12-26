@@ -47,7 +47,7 @@ namespace DevMutfak.Game
         public string Foe => Cards.Model[_bossKind];
         public void Open(SpecialSim s, int foe)
         {
-            Sim = s; _bossKind = foe; _t = 0; _shake = _sq = _sv = _gap = 0; _beat = 0; _handFood = -1; Root.gameObject.SetActive(true); for (int i = 0; i < 5; i++) _set[i].gameObject.SetActive(i == (int)s.Kind); Clean(); foreach (var a in _an) { a.Root.gameObject.SetActive(false); a.Root.localScale = Vector3.one; a.Joy = a.Sad = 0; } if (_boss != null) _boss.Root.gameObject.SetActive(false); for (int i = 0; i < _open.Length; i++) _open[i] = 0;
+            Sim = s; HitPx = null; _bossKind = foe; _t = 0; _shake = _sq = _sv = _gap = 0; _beat = 0; _handFood = -1; Root.gameObject.SetActive(true); for (int i = 0; i < 5; i++) _set[i].gameObject.SetActive(i == (int)s.Kind); Clean(); foreach (var a in _an) { a.Root.gameObject.SetActive(false); a.Root.localScale = Vector3.one; a.Joy = a.Sad = 0; } if (_boss != null) _boss.Root.gameObject.SetActive(false); for (int i = 0; i < _open.Length; i++) _open[i] = 0;
             string[] sky = { "#ffb4c8", "#35b6c9", "#a99be8", "#2a1a52", "#f08a4b" }, sand = { "#ffe0a6", "#f6d59a", "#f3e4ff", "#5a3f9c", "#f0b06a" }, sh = { "#ffd9e4", "#8ee6d3", "#d5ccff", "#4a3a94", "#ffc27a" }, md = { "#f59ab6", "#27bcc4", "#9c8fe0", "#38297a", "#e0703f" }, dp = { "#e07a9c", "#0f86a8", "#7d6fc9", "#2a1a52", "#b34a35" }, sun = { "#fff0dc", "#ffe2b0", "#ffffff", "#cfc4ff", "#ffd0a0" }; int k = (int)s.Kind;
             _sand.color = Art.Hex(sand[k]).linear; _sea.SetColor("_Sh", Art.Hex(sh[k]).linear); _sea.SetColor("_Md", Art.Hex(md[k]).linear); _sea.SetColor("_Dp", Art.Hex(dp[k]).linear); _sea.SetFloat("_Ice", 0);
             Vector3[] at = { new Vector3(0, 7.2f, 16.8f), new Vector3(0, 10.5f, 14.2f), new Vector3(0, 6.4f, 14), new Vector3(0, 13, 12.6f), new Vector3(0, 8f, 16) }, to = { new Vector3(0, 2.7f, 0), new Vector3(0, .5f, -.6f), new Vector3(0, 2.2f, 0), new Vector3(0, 1.2f, -.3f), new Vector3(0, 3.1f, -1) }; _at = O + Art.V(at[k].x, at[k].y, at[k].z); _to = O + Art.V(to[k].x, to[k].y, to[k].z); _st.LookAt(_at, _to, Art.Hex(sky[k]), Art.Hex(sun[k]));
@@ -65,6 +65,8 @@ namespace DevMutfak.Game
         public static readonly Vector3 GiantAt = new Vector3(0, 2.6f, 0), DiscAt = new Vector3(0, 3.35f, 0); private const float DiscScale = 1.2f;
         public Vector2 Center => Scr(O + (Sim.Kind == Special.FewCuts ? DiscAt : Sim.Kind == Special.Dance ? new Vector3(0, 1.4f, 0) : GiantAt));
         public float RadiusPx { get { float r = Sim.Kind == Special.FewCuts ? (float)Slicer.Radius * DiscScale : 1.7f; var c = O + (Sim.Kind == Special.FewCuts ? DiscAt : GiantAt); return Scr(c + Vector3.right * r).x - Scr(c).x; } }
+        /// <summary>Son vuruşun ekrandaki yeri: su oradan sıçrar.</summary>
+        public Vector2? HitPx; private Vector3 HitWorld(float r) { var g = O + GiantAt; if (HitPx == null) return g + new Vector3(0, .2f, -r); var o = _st.Cam.transform.position; var d = (_st.Cam.ScreenToWorldPoint(new Vector3(HitPx.Value.x, HitPx.Value.y, 10)) - o).normalized; return o + d * ((g - o).magnitude - r * .85f); }
         public Vector2 HandPx => Scr(O + Art.V(0, .5f, 4.4f));
         public Vector2 CatcherPx(Catcher c, double ahead) => Scr(O + Art.V((float)Sim.XAt(c, ahead), .8f, (float)c.Z));
         public Vector2 ShotPx(Core.Shot s) => Scr(ShotAt(s));
@@ -83,7 +85,7 @@ namespace DevMutfak.Game
             {
                 var e = Sim.Events[i]; switch (e.Type)
                 {
-                    case SEv.Hit: case SEv.Weak: { var f = FoodLook.All[LayerFood[Mathf.Min(e.A, 3)]]; _sv = e.Type == SEv.Weak ? -9 : -5; _shake = e.Type == SEv.Weak ? .16f : .06f; Fx.Splash(O + GiantAt + new Vector3(0, .2f, -LayerSize[Mathf.Min(e.A, 3)]), e.Type == SEv.Weak ? 26 : 9, e.Type == SEv.Weak ? 5.5f : 3, f.F2, f.F1); break; }
+                    case SEv.Hit: case SEv.Weak: { var f = FoodLook.All[LayerFood[Mathf.Min(e.A, 3)]]; _sv = e.Type == SEv.Weak ? -9 : -5; _shake = e.Type == SEv.Weak ? .16f : .06f; Fx.Splash(HitWorld(LayerSize[Mathf.Min(e.A, 3)]), e.Type == SEv.Weak ? 26 : 9, e.Type == SEv.Weak ? 5.5f : 3, f.F2, f.F1); break; }
                     case SEv.Layer: { int l = e.A - 1; _open[l] = .001f; _gap = 0; _shake = .35f; _sv = -12; var f = FoodLook.All[LayerFood[l]]; Fx.Splash(O + GiantAt, 60, 7, f.F2, f.F1); Fx.Glitter(O + GiantAt, 50, Hud.Gold); Cheer(1.4f); break; }
                     case SEv.Treasure: _sv = -8; _shake = .1f; Fx.Splash(O + GiantAt, 14, 5.5f, Art.Hex("#ffd24a"), Art.Hex("#fff0b0")); break;
                     case SEv.Thrown: _handFood = -1; break;

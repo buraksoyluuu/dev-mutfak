@@ -19,7 +19,7 @@ namespace DevMutfak.Core
     {
         /// <summary>Üçüncü yıldız gerçek bir hedef: rakibi yarı yarıya geçmek ister.</summary>
         public const double Star2 = 1.15, Star3 = 1.42;
-        public const double Swap = 1.25, CutTime = 15, CookTime = 6, DanceTime = 9.5, ServeTime = 12, FinalTime = 10, BossTime = 20, Short = 10; public const double CutMul = 1.4, GoldMul = 2; public const int HelpCups = 5, FinalCups = 9, Batch = 3, SpareMax = 5;
+        public const double Swap = 1.25, CutTime = 15, CookTime = 6, DanceTime = 9.5, ServeTime = 12, FinalTime = 10, BossTime = 20, Short = 10; public const double CutMul = .66, GoldMul = 2; public const int HelpCups = 5, FinalCups = 9, Batch = 3, SpareMax = 5;
         private static Scene S(SceneKind k, Variant v = Variant.Plain, double t = 0) => new Scene(k, v, t > 0 ? t : k == SceneKind.Cut ? CutTime : k == SceneKind.Cook ? v == Variant.Dance ? DanceTime : CookTime : k == SceneKind.Serve ? v == Variant.Boss ? BossTime : ServeTime : FinalTime);
         private const SceneKind Cut = SceneKind.Cut, Cook = SceneKind.Cook, Serve = SceneKind.Serve, Final = SceneKind.Final;
         /// <summary>İlk on gün sırayla; sonra üçüncüden başa dönülür. Finalden önce hep biriktirilir, iki dağıtma art arda gelmez.</summary>
@@ -47,7 +47,7 @@ namespace DevMutfak.Core
         /// <summary>O günün sahneleri. from: sahneli akışın başladığı gün (1'den küçükse eski akış, null). Eski kayıt doğrudan ikinci planla başlar.</summary>
         public static Scene[] For(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? null : k == Plans.Length ? BossPlan : Plans[k]; }
         /// <summary>Her planın verdiği puan farklı; rakip buna göre ayarlanır (bot ölçümü).</summary>
-        private static readonly double[] Yield = { 1, 1.02, .88, 1.15, .52, 1.14, 1.04, 1.06, 1, .9, .81, 1, 1, .96, .92 };
+        private static readonly double[] Yield = { 1, 1.02, .88, 1.15, .52, 1.14, 1.04, 1.06, 1, .84, .64, 1, 1, .9, .9 };
         public static double YieldOf(int abs, int from) { int k = PlanOf(abs, from); return k < 0 ? 1 : Yield[k]; }
         private static int PlanOf(int abs, int from)
         {
@@ -161,7 +161,7 @@ namespace DevMutfak.Core
             }
         }
         private double JuiceMul => (Has(Perk.Big) ? Config.PerkBig : 1) * KnifeMul;
-        private double KnifeMul => 1 + .07 * Math.Min(20, _knife);
+        private double KnifeMul => 1 + .26 * Math.Min(20, _knife);
         /// <summary>Kazandan n bardak çıkar; altınsa biri altın.</summary>
         private void Pour(int n, bool gold) { int made = 0; for (int q = 0; q < n; q++) { int j = Array.IndexOf(Pot, Pot.Max()); if (Pot[j] < Config.PerGlass) break; Pot[j] -= Config.PerGlass; Glasses.Add(new Glass { Food = j, Gold = gold && q == 0, FlyIn = .3 }); made++; } if (made == 0) return; Point(made + (gold ? 1 : 0)); }
 

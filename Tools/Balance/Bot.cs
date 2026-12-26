@@ -63,10 +63,11 @@ namespace DevMutfak.Balance
                     }
                     if (d.CookBatch > 0 && (d.CookBatch > 1 || d.Customers.Count > 0) && (d.Glasses.Count < 4 || d.On == SceneKind.Cook) && d.CanCook) { if (r.Next() < (d.Staged ? Math.Max(.6, b.Stir) : b.Stir)) { stir = true; held = 0; gold = r.Next() < b.Gold; d.StirPot(0); continue; } if (d.TapPot()) continue; }
                 }
-                if (d.Twist == Twist.Ice && d.Landed) { d.Rub(b.Act * (b.Act < .4 ? 7 : 5)); cut = 0; continue; } if (cut < b.CutEvery) continue; cut = 0; if (d.StoneOn) { d.Hone(); continue; } if (d.Twist == Twist.Bomb && r.Next() < .75 + b.Perfect * .3) continue;
+                if (d.Twist == Twist.Ice && d.Landed) { d.Rub(b.Act * (b.Act < .4 ? 7 : 5)); cut = 0; continue; } if (cut < b.CutEvery) continue; cut = d.Staged && d.Cuts > 0 ? b.CutEvery * .45 : 0; if (d.StoneOn) { d.Hone(); continue; } if (d.Twist == Twist.Bomb && r.Next() < .75 + b.Perfect * .3) continue;
                 bool perfect = d.GuideAngle != null && r.Next() < b.Perfect * (d.Staged && d.Now.Var == Variant.Night ? .75 : 1); double a = r.Range(0, Math.PI);
                 // kamera eğimi: ekrandaki çizgi, meyvede yatık bir düzlemdir
-                var n3 = new Vec3(Math.Sin(a), Math.Cos(a) * .75, Math.Cos(a) * .66).Normalized; d.Cut(n3, perfect ? 0 : r.Range(-.73, .73), perfect);
+                var n3 = new Vec3(Math.Sin(a), Math.Cos(a) * .75, Math.Cos(a) * .66).Normalized; double off = perfect ? 0 : r.Range(-.73, .73); if (d.Staged && d.Cuts > 0 && !perfect) { var big = d.Chunks.Where(c => c.DieIn <= 0).OrderByDescending(c => c.Share).FirstOrDefault(); if (big != null) off = n3.Dot(big.Center) + n3.Dot(big.Offset) + r.Range(-.25, .25); }
+                if (d.Cut(n3, off, perfect) && d.Staged && d.Cuts >= 2) { double u = r.Next(); if (u < b.Perfect * .5) d.Master(1); else if (u < b.Perfect * .6) d.Master(2); }
             }
         }
 

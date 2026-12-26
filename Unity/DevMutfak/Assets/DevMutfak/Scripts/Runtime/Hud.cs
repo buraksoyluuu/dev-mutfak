@@ -135,7 +135,7 @@ namespace DevMutfak.Game
         /// <summary>El, verilen yolu tekrar tekrar çizer (kaydır, çevir, savur). null: gizle.</summary>
         public void Hand(Vector2[] path) { if (path == null) { _path = null; Show(_hand, false); return; } if (_path == null) _handT = 0; _path = path; Show(_hand, true); }
         /// <summary>Savuran parmağın izi.</summary>
-        public void Trail(Vector2 a, Vector2 b) { Vector2 p = Local(a), q = Local(b); float l = (q - p).magnitude; if (l < 3) return; int i = _di++ % _dot.Length; _dotT[i] = 0; var r = _dot[i].rectTransform; r.anchoredPosition = (p + q) * .5f; r.sizeDelta = new Vector2(l + 14, 14); r.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(q.y - p.y, q.x - p.x) * Mathf.Rad2Deg); _dot[i].gameObject.SetActive(true); }
+        public void Trail(Vector2 a, Vector2 b) => Trail(a, b, new Color(1, 1, 1, .8f)); public void Trail(Vector2 a, Vector2 b, Color col) { Vector2 p = Local(a), q = Local(b); float l = (q - p).magnitude; if (l < 3) return; int i = _di++ % _dot.Length; _dotT[i] = 0; var r = _dot[i].rectTransform; r.anchoredPosition = (p + q) * .5f; r.sizeDelta = new Vector2(l + 14, 14); r.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(q.y - p.y, q.x - p.x) * Mathf.Rad2Deg); _dot[i].color = col; _dot[i].gameObject.SetActive(true); }
         private readonly Image[] _dot = new Image[14]; private readonly float[] _dotT = new float[14]; private int _di;
         public bool HandShown => _path != null;
         private void TickHand(float dt)
