@@ -23,10 +23,10 @@ namespace DevMutfak.Game
         private void Commit(Finger f, Vector2 a, Vector2 b, float r)
         {
             if (!Fine || (b - a).magnitude < r * MinSeg) return; if (_segFood != _sim.FoodNo) { _segs.Clear(); _segFood = _sim.FoodNo; } bool kid = _p.Band == AgeBand.Under13; var ids = _k.Crossed(a, b, (float)Config.Cover(_p.Band), kid ? r * .22f : 0, out var shift); a += shift; b += shift;
-            if (ids.Count == 0) { _k.Nick((a + b) * .5f); return; } var v = b - a; float l = Mathf.Max(1, v.magnitude), ang = Mathf.Atan2(v.y, v.x); var m = _k.FruitOnScreen(); float off = Mathf.Abs((m.x - a.x) * v.y - (m.y - a.y) * v.x) / l;
-            _k.CutPlane(a, b, out var n, out var d); bool perfect = _sim.GuideAngle != null && l > r * 1.1f && Slicer.IsPerfect(-ang, _sim.GuideAngle.Value, off / r); int blades = 1, cuts = _sim.Cuts; if (!_sim.Cut(n, d, perfect, ids)) return; foreach (var e in _sim.Events) if (e.Type == Ev.Cut) blades = e.A;
+            void Mark() { _segs.Add(new Seg { A = a, B = b, Touch = f.Id, T = Time.unscaledTime }); Shape(r); Drain(); } if (ids.Count == 0) { _k.Nick((a + b) * .5f); return; } var v = b - a; float l = Mathf.Max(1, v.magnitude), ang = Mathf.Atan2(v.y, v.x); var m = _k.FruitOnScreen(); float off = Mathf.Abs((m.x - a.x) * v.y - (m.y - a.y) * v.x) / l;
+            _k.CutPlane(a, b, out var n, out var d); bool perfect = _sim.GuideAngle != null && l > r * 1.1f && Slicer.IsPerfect(-ang, _sim.GuideAngle.Value, off / r); int blades = 1, cuts = _sim.Cuts; if (!_sim.Cut(n, d, perfect, ids)) { _k.Nick((a + b) * .5f); if (_sim.Cuts == cuts && _sim.FoodOn) Mark(); return; } /* aralığın içinden geçen çizgi de şekle sayılır */ foreach (var e in _sim.Events) if (e.Type == Ev.Cut) blades = e.A;
             Haptics.Tap(1); _combo = _comboT > 0 ? _combo + 1 : 0; _comboT = .8f; _s.Cut(_combo); _k.Strike(n, d, blades, (a + b) * .5f, Mathf.Clamp(l / (r * 2.1f) + .12f, .4f, 1)); _k.Juice(a, b); _h.Slash((a + b) * .5f, ang, l * 1.06f, blades, r * .42f, false);
-            _segs.Add(new Seg { A = a, B = b, Touch = f.Id, T = Time.unscaledTime }); Shape(r); Drain();
+            Mark();
         }
 
         // ---------- usta kesimi: çizilen şekli tanır ----------

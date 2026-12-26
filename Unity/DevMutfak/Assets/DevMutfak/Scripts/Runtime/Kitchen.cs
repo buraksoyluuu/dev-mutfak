@@ -43,7 +43,7 @@ namespace DevMutfak.Game
 
         public void Begin(DaySim sim, Progress p)
         {
-            foreach (var c in _chunks.Values) Drop(c); _chunks.Clear(); foreach (var g in _guests.Values) Free(g); _guests.Clear(); foreach (var g in _leaving) Free(g); _leaving.Clear(); foreach (var g in _glasses.Values) Object.Destroy(g.T.gameObject); _glasses.Clear(); foreach (var f in _fly) Object.Destroy(f.T.gameObject); _fly.Clear(); _cheer = 0; Stage.Swirl = Stage.Foam = 0; Slices.Clear(); if (_giant != null) { Back(_giant); _giant = null; }
+            foreach (var c in _chunks.Values) Drop(c); _chunks.Clear(); foreach (var x in _toss) Drop(x.C); _toss.Clear(); foreach (var g in _guests.Values) Free(g); _guests.Clear(); foreach (var g in _leaving) Free(g); _leaving.Clear(); foreach (var g in _glasses.Values) Object.Destroy(g.T.gameObject); _glasses.Clear(); foreach (var f in _fly) Object.Destroy(f.T.gameObject); _fly.Clear(); _cheer = 0; Stage.Swirl = Stage.Foam = 0; Slices.Clear(); if (_giant != null) { Back(_giant); _giant = null; }
             int fo = (int)sim.Foe; if (_foes[fo] == null) _foes[fo] = new Actor(Cards.Model[fo], Stage.Root, .92f); Rival = _foes[fo]; for (int i = 0; i < 4; i++) if (_foes[i] != null) On(_foes[i].Root, i == fo); _loot.SetParent(Rival.Root, false); _blade = p.Level(Station.Knife); KnifeSharp.color = Color.Lerp(Cards.BladeColor(_blade), Color.white, .55f).linear;
             Helpers(sim.Staged ? p.Pets : 0, p); _mky = 0; _mkOut = 9; if (_monkey != null) _monkey.Root.gameObject.SetActive(false); Sim = sim; Slow = 0; _rv = Stage.RivalAt; _down = false; _cheerT = 0; Rival.Play("Interact"); _crate = 0; Mood(); Stage.SetBuilt(p.Built(Config.Locate(sim.Day).floor)); Stage.Focus(sim.Staged ? sim.Plan[0].Kind : (SceneKind?)null, true); Stage.SetLevels(p.Level(Station.Cook), p.Level(Station.Serve)); Stage.ShowCrate(0); foreach (var k in _knives) k.gameObject.SetActive(false);
         }
@@ -96,7 +96,7 @@ namespace DevMutfak.Game
                 case Ev.Spray: Slices.Burst(new Vector3(_x, R + _up, FruitZ), e.A, Sim.FoodKind, System.Array.IndexOf(Sim.Foods, Sim.JuiceKind)); break;
                 case Ev.Style: ShakeAmount = .16f; Fx.Glitter(FruitWorld + new Vector3(0, .5f, -.8f), 40 + 30 * e.A, Art.Hex("#ffd24a")); Fx.Splash(FruitWorld, 24, 5, look.F2, look.F1); break;
                 case Ev.ChunkBurst:
-                    if (_chunks.TryGetValue(e.A, out var c)) { var b = Center(c); Slices.Burst(b, e.B, Sim.FoodKind, System.Array.IndexOf(Sim.Foods, Sim.JuiceKind)); Fx.Splash(Stage.Belt.TransformPoint(Art.V(b.x, b.y, b.z)), 7, 2.6f, look.F2, look.F1); Drop(c); _chunks.Remove(e.A); }
+                    if (_chunks.TryGetValue(e.A, out var c)) { var b = Center(c); bool whole = Sim.Staged && Sim.Frenzy <= 0; Slices.Burst(b, whole ? Mathf.Max(1, e.B / 5) : e.B, Sim.FoodKind, System.Array.IndexOf(Sim.Foods, Sim.JuiceKind)); Fx.Splash(Stage.Belt.TransformPoint(Art.V(b.x, b.y, b.z)), 7, 2.6f, look.F2, look.F1); if (whole) Toss(c, e.B); else Drop(c); _chunks.Remove(e.A); }
                     break;
                 case Ev.SecretFound: Fx.Glitter(FruitWorld, 36, e.A == 1 ? Art.Hex("#ff6fb5") : Art.Hex("#f8c044")); break;
                 case Ev.PotTap: Stage.PotKick += 3.6f; Stage.Heat = Mathf.Min(1, Stage.Heat + .36f); Fx.Steam(PotTop, 1, Stage.PotSize); break;
@@ -142,8 +142,8 @@ namespace DevMutfak.Game
             var o = new List<int>(); shift = Vector2.zero; float len = Mathf.Max(1, (b - a).magnitude); Vector2 u = (b - a) * (1 / len), w = new Vector2(-u.y, u.x); float near = help; var cam = Stage.Cam;
             foreach (var c in Sim.Chunks)
             {
-                if (c.DieIn > 0 || !_chunks.TryGetValue(c.Id, out var cv)) continue; var V = c.Body.V; int n = V.Count; if (_sx.Length < n) { _sx = new float[n * 2]; _sy = new float[n * 2]; } float lo = 1e9f, hi = -1e9f, ymin = 1e9f, ymax = -1e9f, cx = 0;
-                for (int i = 0; i < n; i++) { var s = cam.WorldToScreenPoint(cv.T.TransformPoint(Art.V(V[i].P))); float x = (s.x - a.x) * u.x + (s.y - a.y) * u.y, y = (s.x - a.x) * w.x + (s.y - a.y) * w.y; _sx[i] = x; _sy[i] = y; cx += x / n; if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
+                if (c.DieIn > 0 || !_chunks.ContainsKey(c.Id)) continue; var off = Art.V(c.Offset); /* açılma salınımı sayılmaz: seçilen parça, kesilen düzlemle aynı yerde */ var V = c.Body.V; int n = V.Count; if (_sx.Length < n) { _sx = new float[n * 2]; _sy = new float[n * 2]; } float lo = 1e9f, hi = -1e9f, ymin = 1e9f, ymax = -1e9f, cx = 0;
+                for (int i = 0; i < n; i++) { var s = cam.WorldToScreenPoint(Fruit.TransformPoint(Art.V(V[i].P) + off)); float x = (s.x - a.x) * u.x + (s.y - a.y) * u.y, y = (s.x - a.x) * w.x + (s.y - a.y) * w.y; _sx[i] = x; _sy[i] = y; cx += x / n; if (y < ymin) ymin = y; if (y > ymax) ymax = y; }
                 for (int i = 0; i < n; i++) { int j = i % 3 == 2 ? i - 2 : i + 1; if (_sy[i] < 0 == _sy[j] < 0) continue; float x = _sx[i] + (_sx[j] - _sx[i]) * _sy[i] / (_sy[i] - _sy[j]); if (x < lo) lo = x; if (x > hi) hi = x; }
                 if (hi > lo) { if (Mathf.Min(hi, len) - Mathf.Max(lo, 0) >= (hi - lo) * cover) o.Add(c.Id); continue; }
                 float gap = ymin > 0 ? ymin : ymax; if (cx > 0 && cx < len && Mathf.Abs(gap) < near) { near = Mathf.Abs(gap); shift = w * (gap + Mathf.Sign(gap) * (ymax - ymin) * .3f); }
@@ -153,6 +153,22 @@ namespace DevMutfak.Game
         private float[] _sx = new float[512], _sy = new float[512];
         public Vector2 ChunkOnScreen(Chunk c) { var s = Stage.Cam.WorldToScreenPoint(Fruit.TransformPoint(Art.V(c.Center) + Art.V(c.Offset))); return new Vector2(s.x, s.y); }
         /// <summary>Kesik kabul edildikten sonra bıçaklar iner, su sıçrar.</summary>
+        private sealed class Tossed { public ChunkView C; public Vector3 A, Mid, Axis; public Quaternion Q; public float T, Life; public int N, Food; } private readonly List<Tossed> _toss = new List<Tossed>();
+        /// <summary>Kesilen parça kestiğin biçimiyle kazana uçar; ancak kazanda dağılır.</summary>
+        private void Toss(ChunkView c, int n)
+        {
+            float z = FoodLook.All[Sim.FoodKind].Z; var m = c.M.bounds.center; var w = Stage.Root.InverseTransformPoint(c.T.TransformPoint(m)); var q = c.T.rotation; c.T.SetParent(Stage.Root, false);
+            var x = new Tossed { C = c, A = w, Mid = new Vector3(m.x, m.y, m.z * z), Q = q, N = n, Food = Sim.FoodKind, Life = .5f + Mathf.Min(.2f, n * .006f), Axis = new Vector3(Random.Range(-1f, 1f), Random.Range(-.4f, .4f), Random.Range(-1f, 1f)) }; _toss.Add(x); TossAt(x);
+        }
+        private void TossAt(Tossed x)
+        {
+            float t = Mathf.Min(1, x.T), s = 1 - .45f * t * t; var p = Vector3.Lerp(x.A, Stage.Root.InverseTransformPoint(PotWorld), t); p.y += Mathf.Sin(t * Mathf.PI) * 1.3f; var r = Quaternion.AngleAxis(t * 150, x.Axis) * x.Q;
+            x.C.T.localScale = new Vector3(s, s, s * FoodLook.All[x.Food].Z); x.C.T.localRotation = r; x.C.T.localPosition = p - r * (x.Mid * s);
+        }
+        private void TickToss(float dt)
+        {
+            for (int i = _toss.Count - 1; i >= 0; i--) { var x = _toss[i]; x.T += dt / x.Life; if (x.T < 1) { TossAt(x); continue; } var k = FoodLook.All[x.Food]; Fx.Splash(PotWorld, 6 + x.N / 2, 3.2f, k.F2, k.F1); Stage.PotKick += .25f + x.N * .02f; Drop(x.C); _toss.RemoveAt(i); }
+        }
         private float _open = 9;
         /// <summary>Kesik çizgisi boyunca su fışkırır.</summary>
         public void Juice(Vector2 a, Vector2 b) { var look = FoodLook.All[Sim.FoodKind]; var o = Stage.Cam.transform.position; for (int i = 0; i < 7; i++) { var q = a + (b - a) * ((i + .5f) / 7); var w = o + (Stage.Cam.ScreenToWorldPoint(new Vector3(q.x, q.y, 10)) - o).normalized * ((FruitWorld - o).magnitude - R); Fx.Splash(w, 5, 2.6f, look.F2, look.F1); } }
@@ -241,7 +257,7 @@ namespace DevMutfak.Game
 
         private void TickFruit(float dt)
         {
-            var s = Sim; Fruit.gameObject.SetActive(s.FoodOn); _gone.Clear(); foreach (var k in _chunks.Keys) { bool live = false; foreach (var c in s.Chunks) if (c.Id == k) { live = true; break; } if (!live) _gone.Add(k); } foreach (int k in _gone) { Drop(_chunks[k]); _chunks.Remove(k); }
+            var s = Sim; TickToss(dt); Fruit.gameObject.SetActive(s.FoodOn); _gone.Clear(); foreach (var k in _chunks.Keys) { bool live = false; foreach (var c in s.Chunks) if (c.Id == k) { live = true; break; } if (!live) _gone.Add(k); } foreach (int k in _gone) { Drop(_chunks[k]); _chunks.Remove(k); }
             if (!s.FoodOn) return; var look = FoodLook.All[s.FoodKind];
             foreach (var c in s.Chunks)
             {
@@ -251,7 +267,7 @@ namespace DevMutfak.Game
             float drop = 0; if (!s.Landed) { float u = 1 - (float)s.DropIn / .63f; drop = u < 0 ? 6 : 6 * (1 - u * u); } if (Hold) { } else if (look.Move == "roll" && s.Cuts == 0 && s.Landed && s.Twist == Twist.None) _roll += dt * 2.2f; else if (s.Landed) _roll = Mathf.Lerp(_roll, s.Cuts > 0 ? 0 : Mathf.Sin(Time * 1.6f) * .05f, Mathf.Min(1, dt * 6));
             Fruit.localPosition = Art.V(_x, (R + .02f) * (1 + q) + drop + _up, FruitZ); Fruit.localScale = new Vector3(1 - q * .6f, 1 + q, (1 - q * .4f) * look.Z); Fruit.localRotation = Art.Q(0, 0, _roll);
             _stop -= dt; _open += dt; float fan = s.Cuts > 0 && s.Staged ? 4 + 15 * Mathf.Sin(Mathf.PI * Mathf.Clamp01(_open / .5f)) : 0; var eye = Fruit.InverseTransformPoint(Stage.Cam.transform.position).normalized; /* kesik çiçek gibi açılır, içi görünür, sonra yerine oturur */
-            foreach (var c in s.Chunks) { var w = _chunks[c.Id]; w.Age += dt; var off = Art.V(c.Offset); var mid = Art.V(c.Center); var side = mid - eye * Vector3.Dot(mid, eye); float far = side.magnitude; var turn = fan > 0 && far > .02f ? Quaternion.AngleAxis(fan * Mathf.Min(1, far / .25f), Vector3.Cross(eye, side * (1 / far))) : Quaternion.identity; w.T.localRotation = turn; off += mid - turn * mid + (far > .02f ? side * (1 / far) * (fan * .006f) : Vector3.zero); off.y += Mathf.Sin(Mathf.Min(1, w.Age / .28f) * Mathf.PI) * (s.Cuts > 0 ? .16f : 0); w.T.localPosition = off; bool show = s.Twist != Twist.Bomb && s.Twist != Twist.Pinata && s.Shell == 0; if (w.T.gameObject.activeSelf != show) w.T.gameObject.SetActive(show); }
+            foreach (var c in s.Chunks) { var w = _chunks[c.Id]; w.Age += dt; var off = Art.V(c.Offset); var mid = Art.V(c.Center); var side = mid - eye * Vector3.Dot(mid, eye); float far = side.magnitude; var turn = fan > 0 && far > .02f ? Quaternion.AngleAxis(fan * Mathf.Min(1.3f, .3f + far), Vector3.Cross(eye, side * (1 / far))) : Quaternion.identity; w.T.localRotation = turn; off += mid - turn * mid + (far > .02f ? side * (1 / far) * (fan * .006f) : Vector3.zero); off.y += Mathf.Sin(Mathf.Min(1, w.Age / .28f) * Mathf.PI) * (s.Cuts > 0 ? .16f : 0); w.T.localPosition = off; bool show = s.Twist != Twist.Bomb && s.Twist != Twist.Pinata && s.Shell == 0; if (w.T.gameObject.activeSelf != show) w.T.gameObject.SetActive(show); }
             On(_armor, s.Twist == Twist.Armor && s.Shell > 1); On(_armor2, s.Twist == Twist.Armor && s.Shell == 1); On(_bomb, s.Twist == Twist.Bomb); On(_pin, s.Twist == Twist.Pinata); if (s.Twist != Twist.None) { float iz = 1 / look.Z, bg = 1.24f, pl = s.Twist == Twist.Bomb ? 1 + .07f * Mathf.Abs(Mathf.Sin(tt * 7)) : 1; _armor.localScale = _armor2.localScale = new Vector3(bg, bg, bg * iz); _armor.localRotation = _armor2.localRotation = _bomb.localRotation = Art.Q(-.55f, 0, s.Twist == Twist.Bomb ? Mathf.Sin(tt * 9) * .06f : 0); _bomb.localScale = _pin.localScale = new Vector3(pl, pl, pl * iz) * bg; _spark.localScale = Vector3.one * (1 + .4f * Mathf.Sin(tt * 31)); _pin.localRotation = Art.Q(-.5f, Mathf.Sin(tt * 3) * .35f, Mathf.Sin(tt * 5) * .12f); }
             bool sec = s.SecretPos != null; _seed.gameObject.SetActive(sec && !s.SecretIsItem); _item.gameObject.SetActive(sec && s.SecretIsItem); if (sec) { var g = s.SecretIsItem ? _item : _seed; g.localPosition = Art.V(s.SecretPos.Value); g.localRotation = Art.Q(-.9f, Time * 2, 0); }
             for (int i = 0; i < 8; i++) { if (_kt[i] >= 1) continue; _kt[i] += dt / (Sim.Staged ? .2f : .28f); float a = Mathf.Min(1, _kt[i] / .3f), o2 = Mathf.Clamp01((_kt[i] - .75f) / .25f), h = Mathf.Lerp(2.3f, -.35f, 1 - (1 - a) * (1 - a)) + o2 * 2.2f; _knives[i].localPosition = _kp[i] + _ke[i] * (1.25f + h); _knives[i].localScale = Vector3.one * (1 - o2 * .6f) * _ks[i]; if (_kt[i] >= 1) _knives[i].gameObject.SetActive(false); }
