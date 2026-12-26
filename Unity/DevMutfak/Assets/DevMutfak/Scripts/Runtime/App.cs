@@ -51,7 +51,7 @@ namespace DevMutfak.Game
 
         public void StartDay(int abs)
         {
-            _h.EggTag(null, null); _isl.Nest(false); _nest = false; _petQ.Clear(); _sawTonight = false; _ar.Close(); _h.CloseSpecial(); _sp = null; _cupMatch = false; _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = _offer = _choose = false; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _res = null; _touch.Clear(); if (_p.SceneFrom == 0) _p.SceneFrom = _p.TopDay == 1 ? 1 : _p.NextDay ?? 1; _sim = new DaySim(_p, abs, (ulong)DateTime.UtcNow.Ticks); Track.Ev("level_start", ("level", abs), ("tries", _p.FailsOn(abs))); _k.Begin(_sim, _p); var (d, f) = Config.Locate(abs);
+            _h.EggTag(null, null); _isl.Nest(false); _nest = false; _petQ.Clear(); _foundLater = 0; _sawTonight = false; _ar.Close(); _h.CloseSpecial(); _sp = null; _cupMatch = false; _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = _offer = _choose = false; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _res = null; _touch.Clear(); if (_p.SceneFrom == 0) _p.SceneFrom = _p.TopDay == 1 ? 1 : _p.NextDay ?? 1; _sim = new DaySim(_p, abs, (ulong)DateTime.UtcNow.Ticks); Track.Ev("level_start", ("level", abs), ("tries", _p.FailsOn(abs))); _k.Begin(_sim, _p); var (d, f) = Config.Locate(abs);
             var (t, sub, ic) = Mission(_sim.Mission, abs); bool stg = _sim.Staged; if (stg) t = Headline(_sim.Plan); _h.Quiet = stg; Cards.Foe = (int)_sim.Foe; _h.Foe("face_" + Cards.Model[(int)_sim.Foe]); _h.PerkIcon(null); _h.BladeTint = Trail; if (abs < Config.PerkDay) { if (!stg) _h.Intro(L.T("Bölüm ", "Level ") + d, t, sub, ic); } else { _offer = _choose = true; var (a, b) = Config.PerksOf(abs, _p.FailsOn(abs)); _h.Choose(L.T("Bölüm ", "Level ") + abs, t, _sim.Foe, a, b, Picked, stg ? Hud.SceneNames(_sim.Plan) : null); _h.League(_p.Table(Today), Hud.LeagueName(_p.Tier)); if (_p.BestCup >= 0) _h.MyCup(_p.BestCup); if (_p.Specials > 0) _h.Blades(_p, PickBlade); if (abs > 3 && abs % 2 == 0 && AdOk && (_p.Owns("noads") || _p.AdRested)) { _h.BothButton(); _p.AdShown[(int)AdPlace.Both]++; } } Save();
         }
         private bool _choose; public bool Choosing => _choose;
@@ -238,7 +238,7 @@ namespace DevMutfak.Game
             if (Input.GetKeyDown(KeyCode.Escape)) _h.OnPause(); _s.Flow(_flow / 6, _paused || _night || _offer, raw); if (_paused) return; if (_phase == 3) { HatchFrame(raw); return; } if (_sp != null && _night && _phase == 0) { SpecialFrame(raw); return; } _h.ToolAd = ToolAd; float dt = raw; if (_k.Slow > 0) { _k.Slow -= raw; dt *= .3f; } _comboT -= dt; _potT -= dt;
             if (_choose) { _k.Tick(dt, raw); _h.Tick(raw, _sim, _p, _k); return; }
             if (_offer) { _h.Tick(raw, _sim, _p, _k); return; }
-            if (!_night) { if (_sim.Mini != null) MiniFrame(raw); else { Pointers(); bool hold = false; foreach (var fg in _touch.Values) hold |= fg.Pts.Count > 0; _sim.Holding = _k.Hold = hold; _sim.Step(dt); if (_petQ.Count > 0 && (_petT -= dt) <= 0) PetHelps(); } if (_sim.OfferExtra) Offer(); Drain(); if (_sim.Over) End(); else if (_sim.Mini == null) Guide(raw); if ((_flowT -= dt) < 0) _flow = Mathf.Max(0, _flow - dt * .8f); } else Night(raw);
+            if (!_night) { if (_sim.Mini != null) MiniFrame(raw); else { Pointers(); bool hold = false; foreach (var fg in _touch.Values) hold |= fg.Pts.Count > 0; _sim.Holding = _k.Hold = hold; _sim.Step(dt); if (_petQ.Count > 0 && (_petT -= dt) <= 0) PetHelps(); } if (_foundLater > 0 && !_sim.CutNow && !_sim.Swapping && _sim.Mini == null && (_foundT -= dt) <= 0) { _h.Found(_foundLater - 1); _foundLater = 0; } /* eşya kartı kesimi örtmesin */ if (_sim.OfferExtra) Offer(); Drain(); if (_sim.Over) End(); else if (_sim.Mini == null) Guide(raw); if ((_flowT -= dt) < 0) _flow = Mathf.Max(0, _flow - dt * .8f); } else Night(raw);
             if (_sim.Mini == null || _night) _k.Tick(dt, raw); _h.Tick(raw, _sim, _p, _k);
         }
         // ---------- sahneli gün ----------
@@ -265,7 +265,7 @@ namespace DevMutfak.Game
                     case Ev.FoodLanded: _s.Thud(); break; case Ev.StoneLanded: _s.Thud(); Haptics.Tap(2); break; case Ev.Dulled: _s.Dull(); break;
                     case Ev.HoneStroke: _s.Hone(e.A); Haptics.Tap(1); Learn("stone"); break; case Ev.Honed: _k.Slow = .3f; FruitTag(L.T("Keskin!", "Sharp!"), 40); Haptics.Tap(3); break; case Ev.FrenzyStart: _s.Chord(0, 2, 3, 5, 7); break; case Ev.StoneGone: _s.Note(4); break;
                     case Ev.Cut: Flow(0); Learn("cut"); break; case Ev.Style: { _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); FruitTag((e.A == 1 ? L.T("X kesim! x", "X cut! x") : e.A == 2 ? L.T("Z kesim! x", "Z cut! x") : L.T("Yıldız kesim! x", "Star cut! x")) + (e.A == 1 ? L.T("1,5", "1.5") : e.A == 2 ? L.T("1,75", "1.75") : "2"), 34 + 5 * e.A); break; } case Ev.PerfectCut: _s.Chord(3, 5, 7); { string mul = _sim.Staged ? _sim.PerfectNow.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture).Replace(".", L.Comma) : L.T("1,5", "1.5"); FruitTag(L.T("Tam kesim! x", "Perfect! x") + mul, _sim.PerfectNow >= 2 ? 40 : 32); } Haptics.Tap(2); break; case Ev.ChunkBurst: _s.Pop(); break;
-                    case Ev.SecretFound: _s.Chord(3, 5, 7); Haptics.Tap(3); if (e.A == 1) _h.Found(e.B - 1); else FruitTag("+" + e.B, 40); break;
+                    case Ev.SecretFound: _s.Chord(3, 5, 7); Haptics.Tap(3); if (e.A == 1) { if (_sim.Staged && _sim.CutNow) { _foundLater = e.B; _foundT = .5f; } else _h.Found(e.B - 1); } else FruitTag("+" + e.B, 40); break;
                     case Ev.PotTap: _s.Pot((float)_sim.CookProgress); Haptics.Tap(0); if (++_taps % 5 == 0) Learn("stir"); break; case Ev.FoamUp: _s.Foam(); Haptics.Tap(1); break;
                     case Ev.Cooked: if (_k.Stage.Swirl > .2f) { _s.Burst(); Haptics.Tap(2); Learn("stir"); Flow(1); } else { _s.Cooked(); if (_potT > 0) Flow(1); } break;
                     case Ev.GoldGlass: if (Calm) { _s.Chord(4, 5, 7); break; } { var g = _k.PotOnScreen(); _h.Float(new Vector2(g.x, g.y + g.z), L.T("Altın bardak! x2", "Golden cup! x2"), Hud.Gold, 30); _s.Chord(4, 5, 7); break; }
@@ -288,7 +288,7 @@ namespace DevMutfak.Game
         private void Once(string k, string s) { _did.TryGetValue("say-" + k, out int n); if (n > 1) return; _did["say-" + k] = n + 1; _h.Say(s, 1.6f); }
         /// <summary>Finalde yazı kalabalığı olmaz: yalnız zincir görünür.</summary>
         private bool Calm => false;
-        private void FruitTag(string s, int size) { if (Calm) return; var m = _k.FruitOnScreen(); _h.Float(new Vector2(m.x, m.y - m.z * .35f), s, Hud.Gold, size); }
+        private void FruitTag(string s, int size) { if (Calm) return; var m = _k.FruitOnScreen(); _h.Float(new Vector2(m.x, m.y - m.z * (_sim.Staged ? 1.75f : .35f)), s, Hud.Gold, size); }
         private float _potT; private int _taps; // dokunarak oynayana el işareti sürekli çıkmasın
 
         // ---------- dokunma: kesme, kazan ve müşteri aynı anda, farklı parmaklarla ----------

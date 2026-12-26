@@ -24,7 +24,7 @@ namespace DevMutfak.Game
         public void StartCup(bool fromEvening)
         {
             if (!_cupMatch) { var r = _res; bool eve = fromEvening && r != null; _cupBack = () => { _cupMatch = false; if (!eve) { StartDay(_p.NextDay ?? _p.TopDay); return; } _res = r; _night = true; _phase = 2; _growT = .8f; _paused = _offer = _choose = false; _stage.Look(true); _isl.Open(_p, _p.Floor, true); ShowEvening(); }; }
-            _cupMatch = true; int round = _p.CupRound; _h.EggTag(null, null); _isl.Nest(false); _petQ.Clear(); _ar.Close(); _h.CloseSpecial(); _sp = null; _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = false; _offer = _choose = true; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _touch.Clear();
+            _cupMatch = true; int round = _p.CupRound; _h.EggTag(null, null); _isl.Nest(false); _petQ.Clear(); _foundLater = 0; _ar.Close(); _h.CloseSpecial(); _sp = null; _isl.Close(); _stage.Look(false); _phase = 0; _h.HidePanel(); _h.Hand(null); _night = _paused = false; _offer = _choose = true; _flow = 0; _flowAt = -1; _flowSaid = 0; _idle = 0; _h.ShowPause(false); _touch.Clear();
             _sim = new DaySim(_p, _p.CupLevel, (ulong)DateTime.UtcNow.Ticks, round); _k.Begin(_sim, _p); _h.Quiet = true; Cards.Foe = (int)_sim.Foe; _h.Foe("face_" + Cards.Model[(int)_sim.Foe]); _h.PerkIcon(null); _h.BladeTint = Trail; _s.Chord(0, 4, 7);
             _h.CupRoad(_p, _sim.Plan, () => { if (!_choose) return; _choose = _offer = false; _h.HidePanel(); Track.Ev("cup_match", ("round", round + 1), ("tier", _p.Tier)); _s.Chord(2, 4, 7); Haptics.Tap(2); }, () => _cupBack());
         }

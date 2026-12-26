@@ -148,7 +148,7 @@ namespace DevMutfak.Core
         private double Fine => Staged ? (1 + Config.FineStep * Math.Min(Cuts, Config.FineSteps)) * _style : 1;
         private double PieceValue => (Staged ? Scenes.CutMul * KnifeMul * (1 + .1 * (Config.Blades(_knife) - 1)) : 1) * (Has(Perk.Big) ? Config.PerkBig : 1) * _foodValue * (_iced ? Config.IceMul : 1) * (_perfect ? Staged ? PerfectNow : Config.PerfectMul : 1) * Fine * (_blade == Blade.Magnet ? Config.MagnetMul : 1);
         /// <summary>Usta kesimi: 1 X, 2 Z, 3 yıldız. Meyve başına her şekil bir kez; en büyüğü sayılır.</summary>
-        public bool Master(int kind) { if (Over || !Staged || !CutNow || !FoodOn || Cuts < 1 || (_styled & 1 << kind) != 0) return false; _styled |= 1 << kind; double m = kind == 1 ? Config.StyleX : kind == 2 ? Config.StyleZ : Config.StyleStar; if (m <= _style) return false; _style = m; Emit(Ev.Style, kind); return true; }
+        public bool Master(int kind) { if (Over || !Staged || !CutNow || !FoodOn || Cuts < 1 || (_styled & 1 << kind) != 0) return false; _styled |= 1 << kind; double m = kind == 1 ? Config.StyleX : kind == 2 ? Config.StyleZ : Config.StyleStar; if (m <= _style) return false; _style = m; for (int i = 0; i < kind; i++) Spray(); Emit(Ev.Style, kind); return true; }
         private Chunk NewChunk(Body b, double volume, Vec3 off) { var c = new Chunk { Id = ++_ids, Body = b, Share = volume / WholeVolume, Offset = off, Target = off, Center = b.Center }; Chunks.Add(c); return c; }
         private static double Clamp(double x, double a, double b) => x < a ? a : x > b ? b : x;
 
