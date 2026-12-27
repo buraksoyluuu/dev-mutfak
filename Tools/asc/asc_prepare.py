@@ -44,7 +44,8 @@ def names():
 def texts():
     have = {l["attributes"]["locale"]: l["id"] for l in pages(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")}
     for l, t in T.items():
-        a = {"description": t["desc"], "keywords": t["keywords"], "promotionalText": t["promo"], "supportUrl": SITE + ("/destek/" if l == "tr" else "/support/")}
+        a = {"description": t["desc"], "keywords": t["keywords"], "promotionalText": t["promo"], "supportUrl": SITE + ("/destek/" if l == "tr" else "/support/"), "marketingUrl": SITE + "/"}
+        if t.get("new") and VERSION != "1.0.0": a["whatsNew"] = t["new"]
         b = {"data": {"type": "appStoreVersionLocalizations", "attributes": a}}
         if l in have: b["data"]["id"] = have[l]; call("PATCH", f"/v1/appStoreVersionLocalizations/{have[l]}", b)
         else: a["locale"] = l; b["data"]["relationships"] = {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}; call("POST", "/v1/appStoreVersionLocalizations", b)
