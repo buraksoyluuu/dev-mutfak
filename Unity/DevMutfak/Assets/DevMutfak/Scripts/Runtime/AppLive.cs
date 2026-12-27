@@ -17,7 +17,7 @@ namespace DevMutfak.Game
         private void LiveStart()
         {
             var old = new Dictionary<string, string>(); try { if (File.Exists(RemoteFile)) foreach (var l in File.ReadAllLines(RemoteFile)) { int i = l.IndexOf('='); if (i > 0) old[l.Substring(0, i)] = l.Substring(i + 1); } } catch (Exception e) { Debug.LogWarning("[DM] uzak ayar okunamadı: " + e.Message); }
-            Core.Remote.Apply(old); if (_p.Age != null) AgeKnown(); var o = Push.P?.Opened; if (!string.IsNullOrEmpty(o)) Track.Ev("push_open", ("note", o));
+            Core.Remote.Apply(old); if (_p.Age != null) AgeKnown(); PushBack();
         }
         /// <summary>Reklam SDK'sı ancak yaş grubu bilinince başlar: çocuğa çocuk ayarı, izin penceresi yalnız büyüklere.</summary>
         private void AgeKnown() { Ads.P?.Begin((int)_p.Band); Track.Prop("age_band", _p.Band == AgeBand.Under13 ? "u13" : _p.Band == AgeBand.Teen ? "teen" : "adult"); DayTick(); }
@@ -86,8 +86,32 @@ namespace DevMutfak.Game
         private void MaybeAskPush() { if (_h.PopOpen || !_p.AskPush(Today)) return; Save(); Track.Ev("push_ask", ("n", _p.PushAsked)); _h.AskPush(() => PushOn(), () => Track.Ev("push_later")); }
         private void PushOn() { void Set(bool ok) { _busy = false; _p.PushOn = ok ? 1 : 2; Track.Ev("push_os", ("ok", ok ? 1 : 0)); Toggles(); Save(); Remind(); if (!ok) _h.Toast(L.T("Bildirimi telefon ayarlarından açabilirsin", "You can allow it in your phone settings")); } if (Push.P == null) Set(true); else { _busy = true; Push.P.Ask(Set); } }
         /// <summary>Oyundan her çıkışta baştan kurulur: gelen haber hep oyundaki gerçek durumu anlatır.</summary>
-        private void Remind() { if (Push.P == null || _p == null) return; try { Push.P.Set(Messages(_p, DateTime.Now), L.T("Oyun haberleri", "Game news")); } catch (Exception e) { Debug.LogWarning("[DM] hatırlatma: " + e.Message); } }
-        public static List<Push.Msg> Messages(Progress p, DateTime now) { var l = new List<Push.Msg>(); foreach (var (n, at, arg) in Reminders.Plan(p, now)) { var (t, b) = Hud.NoteText(n, arg); l.Add(new Push.Msg { At = at, Title = t, Text = b, Key = n.ToString().ToLowerInvariant() }); } return l; }
+        private void Remind() { if (Push.P == null || _p == null) return; try { var all = Messages(_p, DateTime.Now); Push.P.Set(all, L.T("Oyun haberleri", "Game news")); var at = new List<DateTime>(); foreach (var m in all) at.Add(m.At); _p.Planned(at); Save(); } catch (Exception e) { Debug.LogWarning("[DM] hatırlatma: " + e.Message); } }
+        public static List<Push.Msg> Messages(Progress p, DateTime now) { var l = new List<Push.Msg>(); foreach (var (n, at, arg) in Reminders.Plan(p, now)) { var (t, b) = Hud.NoteText(n, arg); l.Add(new Push.Msg { At = at, Title = t, Text = b, Key = n.ToString().ToLowerInvariant() + "|" + at.ToString("yyyyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture) }); } return l; }
+        private string _route; private float _pushT; private Action _afterPop;
+        /// <summary>Oyuna her dönüşte: çıkmış haberler sayılır, haberden gelindiyse yeri belirlenir, oynarken haber çıkmasın diye plan yarına kurulur.</summary>
+        private void PushBack() { if (Push.P == null || _p == null) return; ReadOpened(); int n = _p.PushBack(DateTime.Now); if (_route != null) _p.PushMiss = 0; if (n > 0) Track.Ev("push_fired", ("n", n), ("miss", _p.PushMiss)); _pushT = 2; Remind(); }
+        private void ReadOpened() { var k = _p.OpenedBy(Push.P?.Opened); if (k == null) return; _route = k; Track.Ev("push_open", ("note", k)); Save(); }
+        /// <summary>Haberin yeri: iPhone dokunuşu oyuna birkaç kare geç bildirir, bu yüzden iki saniye bakılır. Oynanan bölüm asla bölünmez.</summary>
+        private void PushTick(float dt)
+        {
+            if (_afterPop != null && !_h.PopOpen) { var a = _afterPop; _afterPop = null; a(); return; } if (_pushT <= 0 || Push.P == null) return; _pushT -= dt; ReadOpened(); if (_route == null || _h.PopOpen || _h.AdOpen || _busy || _p.Age == null) return;
+            if (_phase == 2 && _night) { string r = _route; _route = null; if (r == "food") OpenPets(); else if (r == "league") OpenLeague(); else if (r == "cup" && _p.CupNow(Today) == CupState.Open) StartCup(true); } else if (!_night && !_cupMatch && _sim != null && _sim.DayTime < 1 || _sp != null && _spIn > 0) GoRoute(); else _route = null;
+        }
+        /// <summary>Mama dostlara, lig puan tablosuna, kupa kupaya, rövanş ve yeni meyve o bölüme götürür. Öbürleri olağan açılışta zaten sırada.</summary>
+        private bool GoRoute()
+        {
+            string r = _route; _route = null; switch (r)
+            {
+                case "food": if (_p.PetTotal == 0) return false; Backdrop(); OpenPets(); _afterPop = Begin; return true;
+                case "league": Backdrop(); OpenLeague(); _afterPop = Begin; return true;
+                case "cup": if (_p.CupNow(Today) != CupState.Open) return false; StartCup(false); return true;
+                case "stuck": case "newkind": if (!(_p.NextDay is int d)) return false; StartDay(d); return true;
+                default: return false;
+            }
+        }
+        /// <summary>Uzun aradan dönene hediye, haberden gelsin gelmesin verilir.</summary>
+        private bool BackGift(Action then) { if (_p.GiftDays < Reminders.GiftAfter) return false; int days = _p.GiftDays; var g = _p.ClaimGift(); Save(); Track.Ev("back_gift", ("days", days), ("coins", g.coins)); Backdrop(); _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); _h.BackGift(_p.PetTotal > 0, g.coins, g.tools, g.treats, then); return true; }
         private void OnApplicationQuit() => Remind();
     }
 }

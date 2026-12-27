@@ -20,10 +20,10 @@ namespace DevMutfak.Sdk
         public void Set(List<Push.Msg> all, string channel)
         {
 #if UNITY_ANDROID
-            AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel(Channel, channel, channel, Importance.Default)); AndroidNotificationCenter.CancelAllScheduledNotifications();
+            AndroidNotificationCenter.RegisterNotificationChannel(new AndroidNotificationChannel(Channel, channel, channel, Importance.Default)); AndroidNotificationCenter.CancelAllScheduledNotifications(); AndroidNotificationCenter.CancelAllDisplayedNotifications();
             foreach (var m in all) AndroidNotificationCenter.SendNotification(new AndroidNotification { Title = m.Title, Text = m.Text, FireTime = m.At, SmallIcon = "dm_small", IntentData = m.Key }, Channel);
 #elif UNITY_IOS
-            iOSNotificationCenter.RemoveAllScheduledNotifications(); iOSNotificationCenter.ApplicationBadge = 0; int i = 0;
+            iOSNotificationCenter.RemoveAllScheduledNotifications(); iOSNotificationCenter.RemoveAllDeliveredNotifications(); iOSNotificationCenter.ApplicationBadge = 0; int i = 0;
             foreach (var m in all) iOSNotificationCenter.ScheduleNotification(new iOSNotification { Identifier = "dm_" + i++, Title = m.Title, Body = m.Text, Data = m.Key, ShowInForeground = false, Trigger = new iOSNotificationCalendarTrigger { Year = m.At.Year, Month = m.At.Month, Day = m.At.Day, Hour = m.At.Hour, Minute = m.At.Minute, Repeats = false } });
 #endif
         }

@@ -108,7 +108,7 @@ namespace DevMutfak.Core
         public bool AskPush(string today) { if (PushOn != 0 || PushAsked >= 3 || PushDay != "" && DayGap(PushDay, today) < 3) return false; PushDay = today; PushAsked++; return true; }
         public static int DayGap(string a, string b) => DateTime.TryParseExact(a, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var x) && DateTime.TryParseExact(b, "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var y) ? (int)(y - x).TotalDays : 0;
         /// <summary>Yeni takvim günü başladıysa kaçıncı gün olduğunu döndürür (ilk gün 0), yoksa -1.</summary>
-        public int NewDay(string today) { if (LastDay == today) return -1; if (FirstDay == "") FirstDay = today; LastDay = today; DaysPlayed++; return DayGap(FirstDay, today); }
+        public int NewDay(string today) { if (LastDay == today) return -1; if (FirstDay == "") FirstDay = today; if (LastDay != "" && DayGap(LastDay, today) >= Reminders.GiftAfter) GiftDays = DayGap(LastDay, today); LastDay = today; DaysPlayed++; return DayGap(FirstDay, today); }
         /// <summary>Mağaza puanı: 13+, ikinci günden sonra, 3 yıldızlı bir galibiyette, en çok 90 günde bir.</summary>
         public bool AskRate(DayResult r, string today) { if (Band == AgeBand.Under13 || !r.Won || r.Stars < 2 || r.Day < 5 || DaysPlayed < 2 || RateDay != "" && DayGap(RateDay, today) < 90) return false; RateDay = today; return true; }
         /// <summary>Günün oyunu bir kez daha: günde bir, ödüllü reklamla.</summary>
@@ -185,7 +185,7 @@ namespace DevMutfak.Core
         }
 
         // ---- kayıt ----
-        public Dictionary<string, object> ToJson() { var o = Fields(); SaveLeague(o); return o; }
+        public Dictionary<string, object> ToJson() { var o = Fields(); SaveLeague(o); SavePush(o); return o; }
         private Dictionary<string, object> Fields() => new Dictionary<string, object>
         {
             ["v"] = 1, ["seq"] = Seq, ["coins"] = Coins, ["floor"] = Floor, ["lose"] = Lose, ["failDay"] = FailDay, ["failCount"] = FailCount,
@@ -210,7 +210,7 @@ namespace DevMutfak.Core
             var tl = A("tills"); for (int i = 0; i < p.Tills.Length && i < tl.Count; i++) p.Tills[i] = Convert.ToInt32(tl[i]);
             var sb = A("shB"); for (int i = 0; i < p.ShownBuilds.Length && i < sb.Count; i++) p.ShownBuilds[i] = Convert.ToInt32(sb[i]); var sf = A("shF"); for (int i = 0; i < p.ShownFriends.Length && i < sf.Count; i++) p.ShownFriends[i] = Convert.ToInt32(sf[i]); p.RivalFlag = N("flag") > 0; p.Best = (int)N("best"); p.Specials = (int)N("spN"); p.SceneFrom = (int)N("scF"); p.Egg = (int)N("egg", -1); p.Pets = (int)N("pets"); p.EggWins = (int)N("eggW"); p.DailyN = (int)N("dayN"); p.DailyKind = Math.Max(0, Math.Min(4, (int)N("dayK", 2))); p.DailyLast = (int)N("dayL", -1); p.DailyDay = j.TryGetValue("dayD", out var dd) ? dd as string ?? "" : ""; p.ItemsShown = (int)N("itS"); p.StoryShown = (int)N("stS"); p.EggDay = j.TryGetValue("eggD", out var e1) ? e1 as string ?? "" : ""; p.LastEggDay = j.TryGetValue("eggL", out var e2) ? e2 as string ?? "" : ""; p.Blade = (Blade)(int)N("blade"); p.SpecialAdDay = j.TryGetValue("spA", out var spa) ? spa as string ?? "" : ""; var spb = A("spB"); for (int i = 0; i < 5 && i < spb.Count; i++) p.SpecialBest[i] = Convert.ToInt32(spb[i]); p.SinceBetween = (int)N("adB"); p.Piggy = (int)N("pig"); p.LastOffer = (int)N("ofL", -1); p.OfferDay = (int)N("ofD"); p.AdPlayDay = (int)N("adP", -9); p.Dress = (int)N("dress"); string Sx(string k) => j.TryGetValue(k, out var v) ? v as string ?? "" : ""; p.DealDay = Sx("dealD"); p.CardDay = Sx("cardD"); p.CardLeft = Math.Max(0, (int)N("cardN")); foreach (var x in A("tx")) if (x is string tx) p.Tx.Add(tx); p.PushOn = (int)N("pu"); p.PushAsked = (int)N("puN"); p.PushDay = Sx("puD"); p.FirstDay = Sx("d1"); p.LastDay = Sx("dz"); p.DaysPlayed = (int)N("dn"); p.RateDay = Sx("rate"); p.DailyAdDay = Sx("dayA"); var o1 = A("ofS"); var o2 = A("ofB"); for (int i = 0; i < Config.ItemKinds; i++) { if (i < o1.Count) p.OfferShown[i] = Convert.ToInt32(o1[i]); if (i < o2.Count) p.Bought[i] = Convert.ToInt32(o2[i]); } var a1 = A("adS"); var a2 = A("adT"); for (int i = 0; i < Config.AdKinds; i++) { if (i < a1.Count) p.AdShown[i] = Convert.ToInt32(a1[i]); if (i < a2.Count) p.AdSeen[i] = Convert.ToInt32(a2[i]); } var lg = A("league"); for (int i = 0; i < p.League.Length && i < lg.Count; i++) p.League[i] = Convert.ToInt32(lg[i]); p.Skill = j.ContainsKey("skill") ? N("skill") / 1000.0 : 1; p.Styles = j.TryGetValue("styles", out var sy) ? sy as string ?? "" : "";
             var to = A("tools"); for (int i = 0; i < p.Tools.Length && i < to.Count; i++) p.Tools[i] = Convert.ToInt32(to[i]);
-            foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s); p.LoadLeague(j);
+            foreach (var x in A("taught")) if (x is string s) p.Taught.Add(s); p.LoadLeague(j); p.LoadPush(j);
             return p;
         }
     }

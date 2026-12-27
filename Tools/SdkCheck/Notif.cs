@@ -11,7 +11,7 @@ namespace Unity.Notifications.Android
     public static class AndroidNotificationCenter
     {
         public static void RegisterNotificationChannel(AndroidNotificationChannel c) { }
-        public static void CancelAllScheduledNotifications() { }
+        public static void CancelAllDisplayedNotifications() { } public static void CancelAllScheduledNotifications() { }
         public static AndroidNotificationIntentData GetLastNotificationIntent() => null;
         public static int SendNotification(AndroidNotification n, string channel) => 0;
     }
@@ -25,7 +25,7 @@ namespace Unity.Notifications.iOS
     public class iOSNotification { public string Identifier, Title, Body, Data; public bool ShowInForeground; public iOSNotificationTrigger Trigger; }
     public static class iOSNotificationCenter
     {
-        public static void RemoveAllScheduledNotifications() { }
+        public static void RemoveAllDeliveredNotifications() { } public static void RemoveAllScheduledNotifications() { }
         public static iOSNotification GetLastRespondedNotification() => null; public static int ApplicationBadge { get; set; }
         public static void ScheduleNotification(iOSNotification n) { }
     }
