@@ -175,3 +175,14 @@ CAP = {
 for l, t in T.items():
     for k, n in (("name", 30), ("subtitle", 30), ("keywords", 100), ("promo", 170), ("desc", 4000)):
         assert len(t[k]) <= n, (l, k, len(t[k]))
+
+# 1.0.0'dan sonra gelen yenilikler
+NEW = {
+    "en-US": "• Slice exactly where you swipe. Draw an X, a Z or a star for bonus juice!\n• Weekly league and a three-match cup final\n• Your friends dive in to help, and grow when you feed them\n• New levels: a thief monkey, frozen fruit and night slicing\n• New shop items: Friend outfits and Champion knife\n• Reminders you control, and a welcome-back gift",
+    "tr": "• Meyve tam çizdiğin yerden kesilir. X, Z ya da yıldız çiz, fazladan su kap!\n• Haftalık lig ve üç maçlık kupa finali\n• Dostların sahneye inip yardım eder, mama verdikçe büyür\n• Yeni bölümler: hırsız maymun, buzlu meyve, gece kesimi\n• Mağazada yeni: Dost kostümleri ve Kupa bıçağı\n• Kapatıp açabildiğin hatırlatmalar ve dönüş hediyesi",
+    "de-DE": "• Die Frucht teilt sich genau dort, wo du wischst. Zeichne ein X, ein Z oder einen Stern für Extrasaft!\n• Wöchentliche Liga und ein Pokalfinale mit drei Spielen\n• Deine Freunde helfen mit und wachsen, wenn du sie fütterst\n• Neue Level: diebischer Affe, gefrorenes Obst und Schneiden bei Nacht\n• Neu im Shop: Freunde-Outfits und Pokalmesser\n• Erinnerungen, die du steuerst, und ein Willkommensgeschenk",
+    "es-ES": "• La fruta se corta justo por donde deslizas. ¡Dibuja una X, una Z o una estrella y gana más zumo!\n• Liga semanal y una final de copa de tres partidos\n• Tus amigos bajan a ayudarte y crecen si les das de comer\n• Niveles nuevos: mono ladrón, fruta congelada y corte nocturno\n• Novedades en la tienda: Trajes de amigos y Cuchillo campeón\n• Avisos que tú controlas y un regalo de bienvenida",
+    "fr-FR": "• Le fruit se coupe là où tu glisses. Dessine un X, un Z ou une étoile pour plus de jus !\n• Une ligue chaque semaine et une finale de coupe en trois matchs\n• Tes amis viennent t'aider et grandissent quand tu les nourris\n• Nouveaux niveaux : singe voleur, fruits gelés et coupe de nuit\n• Nouveau en boutique : Tenues des amis et Couteau champion\n• Des rappels que tu contrôles et un cadeau de retour",
+    "pt-BR": "• A fruta se corta bem onde você desliza. Desenhe um X, um Z ou uma estrela e ganhe mais suco!\n• Liga semanal e uma final de taça com três partidas\n• Seus amigos descem para ajudar e crescem quando você os alimenta\n• Fases novas: macaco ladrão, fruta congelada e corte noturno\n• Novidades na loja: Trajes dos amigos e Faca campeã\n• Lembretes que você controla e um presente de volta",
+}
+for _l, _n in NEW.items(): T[_l]["new"] = _n

@@ -4,14 +4,14 @@ import hashlib, os, re, sys, requests
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "store"))
 from asc_iap import call, app_id, API, S, token
 from listing import T, SITE
-VERSION, SHOTS = os.environ.get("VERSION", "1.0.0"), os.environ.get("SHOTS", "/tmp/magaza"); BAD = []
+VERSION, SHOTS = os.environ.get("VERSION", "1.3.0"), os.environ.get("SHOTS", "/tmp/magaza"); BAD = []
 NOTES = """Giant Juice is an offline arcade cooking game: slice falling fruit, stir the pot, serve the animals. No account or login.
 
 AGES: a neutral age screen appears on first launch (no birthday is stored, only the band under 13 / 13-17 / 18+).
-UNDER 13: every ad request is tagged child-directed and under the age of consent, max rating G, non-personalized. Purchases and outbound links are behind a parental gate and only permanent items are shown. Choose 18+ to see eight of the nine items right away.
+UNDER 13: every ad request is tagged child-directed and under the age of consent, max rating G, non-personalized. Purchases and outbound links are behind a parental gate and only permanent items are shown. Choose 18+ to see all eleven items; under 13 sees the six permanent ones.
 ADS: Google AdMob. Rewarded ads are optional and always behind a button. Interstitials appear only between levels, never after a lost level. The app does not use the IDFA and does not track users.
-IN-APP PURCHASES: finish level 1, close the egg screen, then tap the shop button on the right side of the evening screen. "Restore purchases" is at the bottom of the shop. The ninth item, Piggy bank, holds coins saved while playing, so it joins the same shop only when the bank is three quarters full (1,125 coins, usually after about 10-13 levels; not shown to players under 13).
-NOTIFICATIONS: local reminders only, asked when the first egg arrives, switchable in the pause menu.
+IN-APP PURCHASES: finish level 1, close the egg screen, then tap the shop button on the right side of the evening screen. "Restore purchases" is at the bottom of the shop. Piggy bank holds coins saved while playing: it is listed from the start with a fill bar, and its price button turns on when the bank is three quarters full (1,125 coins, usually after about 10-13 levels). New in 1.3.0: Friend outfits and Champion knife, both permanent cosmetics in the same shop.
+NOTIFICATIONS: local reminders only, asked when the first egg arrives, switchable in the pause menu. They only report things waiting in the game (an egg, a treat, the weekly league), never offers. Under 13: at most one a day and no league messages.
 PRIVACY POLICY: also linked in the pause menu."""
 def pages(path, params=None):
     out = []
@@ -25,6 +25,9 @@ def step(name, fn):
     try: fn(); print("✓", name)
     except BaseException as e: BAD.append(name); print("!!", name, type(e).__name__, str(e)[:200])
 aid = app_id(); app = call("GET", f"/v1/apps/{aid}")["data"]
+EDIT = ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")
+if not any(v["attributes"].get("appStoreState") in EDIT for v in pages(f"/v1/apps/{aid}/appStoreVersions")):
+    call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": "MANUAL", "copyright": "2026 Kilim Games"}, "relationships": {"app": {"data": {"type": "apps", "id": aid}}}}}); print("yeni sürüm açıldı", VERSION)
 info = next(i for i in pages(f"/v1/apps/{aid}/appInfos") if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) not in ("READY_FOR_DISTRIBUTION", "READY_FOR_SALE", "REPLACED_WITH_NEW_INFO"))
 ver = next(v for v in pages(f"/v1/apps/{aid}/appStoreVersions") if v["attributes"].get("appStoreState") in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY")); vid = ver["id"]
 print("ana dil", app["attributes"].get("primaryLocale"), "| sürüm", ver["attributes"]["versionString"])
