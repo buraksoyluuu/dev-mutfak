@@ -1,0 +1,44 @@
+    RTC_WAKEUP #2: Alarm{cd765f8 type 0 when 1799525400000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+1d22h38m43s117ms expectedMaxWhenElapsed=+3d9h37m48s974ms whenElapsed=+1d22h38m43s117ms maxWhenElapsed=+3d9h37m48s974ms when=2027-01-09 20:10:00.000
+      window=+1d10h59m5s857ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{e982ad1: PendingIntentRecord{27c1936 com.kilimgames.devmutfak broadcastIntent}}
+    ELAPSED_WAKEUP #1: Alarm{797d0b type 2 when 142120108 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.matchstick.register_intent_action
+      type=2 expectedWhenElapsed=+1d15h21m32s722ms expectedMaxWhenElapsed=+2d20h57m31s240ms whenElapsed=+1d15h21m32s722ms maxWhenElapsed=+2d20h57m31s240ms when=+1d15h21m32s722ms
+--
+    RTC_WAKEUP #0: Alarm{18e9a4 type 0 when 1799957400000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+6d22h38m43s117ms expectedMaxWhenElapsed=+12d3h37m48s974ms whenElapsed=+6d22h38m43s117ms maxWhenElapsed=+12d3h37m48s974ms when=2027-01-14 20:10:00.000
+      window=+5d4h59m5s857ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{aa3a30d: PendingIntentRecord{c6892c2 com.kilimgames.devmutfak broadcastIntent}}
+Batch{949c8d3 num=1 start=1205150502 end=2108696358}:
+    RTC_WAKEUP #0: Alarm{5ccfc10 type 0 when 1800562200000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+13d22h38m43s116ms expectedMaxWhenElapsed=+24d9h37m48s972ms whenElapsed=+13d22h38m43s116ms maxWhenElapsed=+24d9h37m48s972ms when=2027-01-21 20:10:00.000
+      window=+10d10h59m5s856ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{1746309: PendingIntentRecord{6b1190e com.kilimgames.devmutfak broadcastIntent}}
+Batch{dde1f2f num=1 start=1625371289 end=1625371289 flgs=0x5}:
+    RTC_WAKEUP #0: Alarm{8f90e1 type 0 when 1800982420786 com.google.android.gms}
+      tag=*walarm*:com.google.android.gms.reminders.notification.ACTION_REFRESH_ALIAS_LOCATION_REMINDERS
+--
+    RTC_WAKEUP #0: Alarm{c7726c5 type 0 when 1801944600000 com.kilimgames.devmutfak}
+      tag=*walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+      type=0 expectedWhenElapsed=+29d22h38m43s117ms expectedMaxWhenElapsed=+52d9h37m48s967ms whenElapsed=+29d22h38m43s117ms maxWhenElapsed=+52d9h37m48s967ms when=2027-02-06 20:10:00.000
+      window=+22d10h59m5s850ms repeatInterval=0 count=0 flags=0x0
+      operation=PendingIntent{de9b81a: PendingIntentRecord{b77f4b com.kilimgames.devmutfak broadcastIntent}}
+Batch{5ec3d28 num=1 start=314393347688 end=314393347688 flgs=0x1}:
+    RTC_WAKEUP #0: Alarm{8468c8c type 0 when 2113750397185 com.google.android.apps.wellbeing}
+      tag=*walarm*:ACTION_FORCE_STOP_RESCHEDULE
+--
+    com.kilimgames.devmutfak, u0: -1m12s500ms, -2m2s573ms, 
+    com.android.providers.calendar, u0: -1m11s878ms, -2m1s724ms, -3m24s386ms, -4m59s863ms, -6m17s461ms, 
+    com.google.android.apps.messaging, u0: -1m12s500ms, -2m2s573ms, -3m22s744ms, -5m2s970ms, 
+    com.google.android.gms, u0: -27s279ms, -1m2s434ms, -1m9s571ms, -1m12s500ms, -1m16s884ms, -1m22s504ms, -1m32s525ms, -1m42s529ms, -1m52s533ms, -2m2s573ms, -2m6s739ms, -2m12s612ms, -2m22s625ms, -2m32s632ms, -2m42s662ms, -2m52s677ms, -3m2s681ms, -3m12s685ms, -3m22s744ms, -3m29s390ms, -3m32s773ms, -3m42s782ms, -3m52s790ms, -4m2s810ms, -4m12s867ms, -4m13s734ms, -4m22s911ms, -4m32s921ms, -4m42s930ms, -4m52s934ms, -4m53s785ms, -5m2s970ms, -5m4s866ms, -5m12s974ms, -5m14s2ms, -5m22s983ms, -5m33s96ms, -5m43s137ms, -5m56s433ms, -6m2s218ms, -6m11s201ms, -6m16s390ms, -6m16s937ms, -6m28s748ms, 
+--
+  u0a167:com.kilimgames.devmutfak +37ms running, 7 wakeups:
+    +37ms 7 wakes 7 alarms, last -1m12s500ms:
+      *walarm*:com.kilimgames.devmutfak/com.unity.androidnotifications.UnityNotificationManager
+
+  Stats:
+    REBATCH_ALL_ALARMS: count=333, total=37.6ms, avg=0.113ms, max calls/s=22 max dur/s=3.4ms max time=3.2ms
