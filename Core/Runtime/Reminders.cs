@@ -30,7 +30,7 @@ namespace DevMutfak.Core
         public static List<(Note note, DateTime at, int arg)> Plan(Progress p, DateTime now)
         {
             var l = new List<(Note, DateTime, int)>(); if (p.PushOn != 1 || p.Age == null || Level == 0) return l;
-            bool kid = p.Band == AgeBand.Under13, rare = Level == 1 || p.PushMiss >= MissMax; int next = p.NextDay ?? p.TopDay, foe = (int)Config.FoeOf(next); var (blade, left) = p.NextPrize; var used = new Dictionary<Note, int>(); Note last = Note.Story;
+            bool kid = p.Band == AgeBand.Under13, rare = Level == 1 || p.PushMiss >= MissMax; int next = p.NextDay ?? p.TopDay, foe = (int)Config.FoeOf(next); var (blade, left) = p.NextPrize; var used = new Dictionary<Note, int>(); /* dün çıkan tür bugün yinelenmez; yumurta ve kupa hariç */ Note last = Note.Story, was = Enum.TryParse(p.PushLast, true, out Note w) && w != Note.Egg && w != Note.Cup ? w : Note.Story;
             string Key(int d) => now.Date.AddDays(d).ToString("yyyyMMdd", CultureInfo.InvariantCulture); bool On(Note n) => !Mute.Contains(n.ToString().ToLowerInvariant()); int Used(Note n) => used.TryGetValue(n, out int k) ? k : 0;
             bool InWeek(int d) => p.WeekEnd != "" && Progress.DayGap(Key(d), p.WeekEnd) > 0;
             // Gerçekten bekleyenler, sonra genel çağrılar. real: ikinci haber yalnız bekleyen bir şey varsa gider.
@@ -56,7 +56,7 @@ namespace DevMutfak.Core
             {
                 foreach (var n in new[] { Note.Egg, Note.Cup, Note.Food, Note.Stuck, Note.Card, Note.NewKind, Note.Daily, Note.Rival, Note.Blade, Note.Pets, Note.Story })
                 {
-                    if (real && n >= Note.Rival && n <= Note.Story) continue; bool twice = n == Note.Rival || n == Note.Daily || n == Note.Pets; if (!On(n) || n == last || Used(n) > (twice && !real ? 1 : 0) || !Fits(n, d, out int arg)) continue;
+                    if (real && n >= Note.Rival && n <= Note.Story) continue; bool twice = n == Note.Rival || n == Note.Daily || n == Note.Pets; if (!On(n) || n == last || d == 1 && n == was || Used(n) > (twice && !real ? 1 : 0) || !Fits(n, d, out int arg)) continue;
                     if (Used(n) > 0 && (arg < 0 || !Spent(d))) continue; l.Add((n, at, Used(n) > 0 ? arg + Alt : arg)); used[n] = Used(n) + 1; last = n; return true;
                 }
                 return false;
@@ -80,15 +80,15 @@ namespace DevMutfak.Core
     public sealed partial class Progress
     {
         // ---- hatırlatma belleği: hepsi cihazda kalır ----
-        public int[] Hours = new int[24]; public int PushMiss, GiftDays; public string PushSeen = ""; public List<string> PushPlan = new List<string>();
+        public int[] Hours = new int[24]; public int PushMiss, GiftDays; public string PushSeen = "", PushLast = ""; public List<string> PushPlan = new List<string>();
         /// <summary>Oynanan saat; eski alışkanlık zamanla silinir.</summary>
         public void PlayedAt(int hour) { if (hour < 0 || hour > 23) return; Hours[hour]++; if (Hours.Sum() > 40) for (int i = 0; i < 24; i++) Hours[i] /= 2; }
         /// <summary>En çok oynanan saat; beş bölümden önce -1.</summary>
         public int UsualHour { get { if (Hours.Sum() < 5) return -1; int b = 0, v = -1; for (int i = 0; i < 24; i++) { int s = Hours[i] * 2 + Hours[(i + 1) % 24] + Hours[(i + 23) % 24]; if (s > v) { v = s; b = i; } } return b; } }
         /// <summary>Kurulan haberlerin saatleri; oyuna dönünce kaçının çıktığı buradan sayılır.</summary>
-        public void Planned(IEnumerable<DateTime> at) => PushPlan = at.Select(x => x.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture)).ToList();
+        public void Planned(IEnumerable<(DateTime at, string kind)> all) => PushPlan = all.Select(x => x.at.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture) + x.kind).ToList();
         /// <summary>Oyuna dönüldü: çıkmış haber sayısını verir ve üst üste açılmayanları sayar.</summary>
-        public int PushBack(DateTime now) { string k = now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture); int n = PushPlan.RemoveAll(x => string.CompareOrdinal(x, k) <= 0); PushMiss = Math.Min(99, PushMiss + n); return n; }
+        public int PushBack(DateTime now) { string k = now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture); bool Out(string x) => x.Length >= 12 && string.CompareOrdinal(x, 0, k, 0, 12) <= 0; foreach (var x in PushPlan) if (Out(x)) PushLast = x.Substring(12); int n = PushPlan.RemoveAll(Out); PushMiss = Math.Min(99, PushMiss + n); return n; }
         /// <summary>Haberden açıldıysa türünü verir; aynı haber ikinci kez sayılmaz.</summary>
         public string OpenedBy(string data) { if (string.IsNullOrEmpty(data) || data == PushSeen) return null; PushSeen = data; PushMiss = 0; return data.Split('|')[0]; }
         /// <summary>Mamayla büyüyebilecek ilk dost, yoksa -1.</summary>
@@ -101,10 +101,10 @@ namespace DevMutfak.Core
         /// <summary>Bir haftadan uzun aradan dönene hediye: jeton, birer güç, iki haftadan sonra mama. Alınınca biter.</summary>
         public (int coins, int tools, int treats) ClaimGift() { if (GiftDays < Reminders.GiftAfter) return (0, 0, 0); int d = GiftDays; GiftDays = 0; int c = Config.Round(Math.Max(100, LastEarn) * (d >= 30 ? 2 : d >= 14 ? 1.5 : 1)), m = Hungry < 0 ? 0 : d >= 30 ? 2 : d >= 14 ? 1 : 0; Coins += c; Treats += m; for (int i = 0; i < 2; i++) Tools[i]++; return (c, 1, m); }
 
-        private void SavePush(Dictionary<string, object> j) { j["hrs"] = Hours.Select(x => (object)x).ToList(); j["pMi"] = PushMiss; j["pSe"] = PushSeen; j["pPl"] = PushPlan.Select(x => (object)x).ToList(); j["gfD"] = GiftDays; }
+        private void SavePush(Dictionary<string, object> j) { j["hrs"] = Hours.Select(x => (object)x).ToList(); j["pMi"] = PushMiss; j["pSe"] = PushSeen; j["pLa"] = PushLast; j["pPl"] = PushPlan.Select(x => (object)x).ToList(); j["gfD"] = GiftDays; }
         private void LoadPush(Dictionary<string, object> j)
         {
-            int N(string k) => j.TryGetValue(k, out var v) && v != null ? Math.Max(0, Convert.ToInt32(v)) : 0; if (j.TryGetValue("hrs", out var h) && h is List<object> l) for (int i = 0; i < 24 && i < l.Count; i++) Hours[i] = Math.Max(0, Convert.ToInt32(l[i])); PushMiss = N("pMi"); GiftDays = N("gfD"); PushSeen = j.TryGetValue("pSe", out var s) ? s as string ?? "" : ""; if (j.TryGetValue("pPl", out var q) && q is List<object> z) PushPlan = z.OfType<string>().ToList();
+            int N(string k) => j.TryGetValue(k, out var v) && v != null ? Math.Max(0, Convert.ToInt32(v)) : 0; if (j.TryGetValue("hrs", out var h) && h is List<object> l) for (int i = 0; i < 24 && i < l.Count; i++) Hours[i] = Math.Max(0, Convert.ToInt32(l[i])); PushMiss = N("pMi"); GiftDays = N("gfD"); PushSeen = j.TryGetValue("pSe", out var s) ? s as string ?? "" : ""; PushLast = j.TryGetValue("pLa", out var la) ? la as string ?? "" : ""; if (j.TryGetValue("pPl", out var q) && q is List<object> z) PushPlan = z.OfType<string>().ToList();
         }
     }
 }

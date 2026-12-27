@@ -10,7 +10,7 @@ namespace DevMutfak.Game
         private WeekReport _week; private bool _cupMatch; private Action _cupBack; public bool CupMatch => _cupMatch; public bool CupShow => _phase == 5 && _night;
         private void WeekTick() { var w = _p.RollWeek(Today); if (w == null) return; _week = w; Track.Ev("week_end", ("rank", w.Rank), ("points", w.Points), ("tier", w.Tier), ("up", w.Promoted ? 1 : 0), ("cup", w.Won ? 1 : 0)); Track.Prop("league", _p.Tier.ToString()); Save(); }
         /// <summary>Biten haftanın kutlaması; sonra akış kaldığı yerden sürer.</summary>
-        private bool ShowWeek(Action then) { WeekTick(); if (_week == null) return false; var w = _week; _week = null; Backdrop(); _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); _h.WeekPop(w, then); return true; }
+        private bool ShowWeek(Action then) { WeekTick(); if (_week == null) return false; var w = _week; _week = null; _pushT = 0; Backdrop(); _s.Chord(0, 2, 4, 5, 7); Haptics.Tap(3); _h.WeekPop(w, then); return true; }
         private void Backdrop() { _ar.Close(); _h.CloseSpecial(); _sp = null; _night = true; _phase = 5; _paused = _offer = _choose = false; _h.HidePanel(); _h.HideBars(); _h.EggTag(null, null); _stage.Look(true); int f = _p.TopFloor; _isl.Open(_p, f, true); _isl.ShowPets(_p); _isl.ShowEgg(-1, false); }
 
         private void OpenLeague(bool hello = false) { Track.Ev("league_open", ("rank", _p.Rank(Today)), ("tier", _p.Tier)); _p.LeagueSeen = true; _s.Pop(); _h.LeaguePop(_p, Today, hello, () => StartCup(true), _p.CupAgain(Today) && AdOk ? CupAd : (Action)null); }
